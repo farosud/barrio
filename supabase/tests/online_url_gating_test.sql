@@ -9,7 +9,7 @@ select test_helpers.create_user('cohosti') as cohost_id \gset
 select test_helpers.create_user('organizador') as organizer_id \gset
 select test_helpers.create_user('asistente') as going_id \gset
 select test_helpers.create_user('curioso') as lurker_id \gset
-select test_helpers.create_community('faro') as faro_id \gset
+select test_helpers.create_community('faro-test') as faro_id \gset
 
 select test_helpers.add_membership(:'faro_id'::uuid, :'host_id'::uuid, 'trusted_host');
 select test_helpers.add_membership(:'faro_id'::uuid, :'cohost_id'::uuid, 'member');
