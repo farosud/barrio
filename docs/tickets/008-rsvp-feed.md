@@ -26,6 +26,12 @@ Let members RSVP to plans and see "esta semana en faro": the next 7 days, ranked
 - Paid RSVPs and checkout (P2).
 - Day view refinements and "todas" across communities (later).
 
+## IRL + online in the feed (added 12 Dec 2026)
+
+- Feed cards and the event detail show a small chip "online" or "híbrido" for events whose \`location_type\` is \`online\` or \`hybrid\`. Online events show "online" instead of a place.
+- The feed has a format filter: **todos / presencial / online**. "online" shows online and hybrid events; "presencial" shows in-person and hybrid events; "todos" shows everything. The filter combines with the day strip.
+- The event detail shows the online link only to members who RSVP'd "going" (see ticket 006); others see "se muestra cuando te anotás con voy".
+
 ## Acceptance criteria
 
 - Members can RSVP, change and cancel; counts update correctly; the waitlist promotes in order on cancellation.
@@ -33,6 +39,9 @@ Let members RSVP to plans and see "esta semana en faro": the next 7 days, ranked
 - Feed shows only published events in the member's community for the next 7 days, and hides events hosted by blocked people.
 - At most 2 cards of the same type in the top 5.
 - A member who skipped onboarding still gets a feed from popularity.
+- Online and hybrid events show their chip in the feed and detail.
+- The format filter shows the right events for todos, presencial and online, with hybrid events in both presencial and online.
+- The online link is hidden until the member RSVPs "going", and appears right after.
 
 ## Spec references
 

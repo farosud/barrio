@@ -12,6 +12,10 @@ The first community is **Faro**, Emi's Crecimiento community (4,000+ people).
 
 The full spec lives outside this repo on Emi's shared workspace (`barrio-full-spec.md`, sections 1 to 11, with mockups 00 to 22). Tickets reference spec sections by number.
 
+## Product principle: IRL + online
+
+Barrio supports digital events as well as in-person ones. The goal is more and better connections, both IRL and online. Plans can be presencial, online or híbrido (calls, podcasts or live sessions where people join as listeners or speakers), and online links are only shown to people who RSVP'd.
+
 ## Approved decisions (12 Dec 2026)
 
 - **Ship P0a first, P0b later.** P0a is the core weekly loop; the rest of the spec's P0 follows in P0b (backlog in `docs/tickets/README.md`).
@@ -30,6 +34,10 @@ The full spec lives outside this repo on Emi's shared workspace (`barrio-full-sp
   - Ticket 012 (recommended plan ideas and scout) is in **P0**, placed in P0a after ticket 008.
   - Scout invites members **by default**; each member can opt out with the profile switch "que Barrio me sugiera para planes · activado" (ticket 004).
   - Each suggested-plan idea card shows a small image on top, related to the plan's theme.
+- **Requests added 12 Dec 2026 (Emi):**
+  - Onboarding gets a social links step ("¿dónde te encontramos?") for LinkedIn, X and optionally GitHub, accepting handles or URLs (ticket 004).
+  - The onboarding agent prompt is rewritten to ask for a social and personality profile, forbids private info, and asks for archetypes and online preferences (ticket 004).
+  - Events can be presencial, online or híbrido, with an RSVP-gated online link and a feed filter todos / presencial / online (tickets 006 and 008).
 - **Process:** Claude Code on Emi's laptop, pstack workflow, small PRs tied to tickets, Emi approves every merge, nobody pushes to `main`.
 
 ## P0a scope

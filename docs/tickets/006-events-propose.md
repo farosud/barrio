@@ -11,6 +11,10 @@ Let members propose plans from scratch or from any public event link (Luma, Meet
 
 ## Scope
 
+- **IRL + online:** events can be presencial, online or híbrido. Data model: \`location_type\` enum (\`in_person\` | \`online\` | \`hybrid\`, default \`in_person\`) and \`online_url\` (text, nullable). \`online_url\` is required when \`location_type\` is \`online\` or \`hybrid\`; the physical place is not used for \`online\`.
+  - Propose form has a format selector: **Presencial / Online / Híbrido**. Online shows a field for the call or stream link (Meet, Zoom, X Spaces, YouTube, Discord or any http(s) URL) and hides the address. Híbrido shows both the place and the link.
+  - New event types: **llamada grupal** and **podcast / en vivo** (people can join as listeners or speakers).
+  - **\`online_url\` is RSVP-gated:** only members with an RSVP of "going" (and the host/organisers) can read it. It is not returned in feed, event detail, API or MCP responses for anyone else, enforced in the API/service layer and RLS views, with tests.
 - Event fields for P0a: title, type, description, cover, start and end (community time zone), zone, optional private address hidden until RSVP, capacity, visibility (community by default), co-hosts, tags.
 - **Max people ('cupo máximo'):** a required whole-number field on the form (1 to 9999, digits only, quick picks 6, 12, 20, 40). When it is full, new RSVPs go to the waitlist (ticket 008). It is the event's capacity field, shown as "X de N" on cards and detail.
 - Propose flow (mockup 06): paste a link or choose "crear sin link" (an explicit button, so creating a plan without any link is obvious), type picker showing what the member can publish, details, then "publicar en faro" or "enviar a revisión".
@@ -34,6 +38,9 @@ Let members propose plans from scratch or from any public event link (Luma, Meet
 ## Acceptance criteria
 
 - A member can create a casual meetup that publishes immediately, in under 60 seconds on mobile.
+- The format selector switches the form: Online hides the address and shows the link field; Híbrido shows both; Presencial shows only the address.
+- An online or hybrid event cannot be submitted without a valid http(s) link; the saved event has the matching `location_type`.
+- `online_url` is only returned to members who RSVP'd "going", the host and organisers; other members, and the read-only MCP, get the event without the link (tested).
 - A member's workshop or dinner proposal is saved as pending approval.
 - With "repeat weekly" on, the chosen number of weekly occurrences is created with correct dates in the community time zone.
 - Importing a public link from a test fixture fills title, date, place and cover, and keeps the source URL, for a Luma fixture, a Meetup fixture, an Eventbrite fixture, a Partiful fixture and a generic page with JSON-LD; a page with no event data falls back to manual entry with a message.
