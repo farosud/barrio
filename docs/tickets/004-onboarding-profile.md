@@ -16,6 +16,13 @@ Collect what Barrio needs to recommend plans, one question per screen, with an o
 - P0a personal-data stripping: regex pass for emails, phones, URLs, DNI/CUIT patterns and street addresses, and show what was removed ("sacamos 2 datos personales"). The raw paste is never stored, only the stripped summary.
 - Review card ("esto entendimos de vos") with editable chips.
 - Profile in vos > perfil: display name, bio, interests (starter taxonomy), goals, availability grid, zones, privacy toggles (mockup 14).
+- **Social links nudge** ("sumá tus redes para que te conozcamos mejor"): optional X/Twitter, GitHub and LinkedIn handles on the profile.
+  - Fields accept a bare handle, an @handle or a profile URL, and are normalised on save (strip URL prefix and "@").
+  - A profile completion indicator ("perfil completo al 67%") counts interests, city, availability and the three handles (6 items).
+  - Saved handles show as chips with a small mark (X, GH, in) on the profile.
+  - A dismissible light nudge card shows in the weekly feed until all three handles are added (dismissal lasts the session in the prototype; persist it per member in the app).
+  - Handles are optional and private by default. They are not shown to other members unless the member turns on a privacy toggle for them.
+  - In P0a we only store the handles. We do not fetch or scrape the linked accounts; any enrichment from them is a P1 decision that needs explicit consent and is out of scope here.
 
 ## Out of scope
 
@@ -23,6 +30,7 @@ Collect what Barrio needs to recommend plans, one question per screen, with an o
 - Named-entity and small-model stripping passes (after P0a).
 - Embeddings and learned ranking (P1).
 - Agent connections screen (P1 for writes; the read-only MCP is ticket 011).
+- Reading or enriching anything from the linked X, GitHub or LinkedIn accounts (P1, with consent).
 
 ## Acceptance criteria
 
@@ -31,7 +39,10 @@ Collect what Barrio needs to recommend plans, one question per screen, with an o
 - Emails, phones, URLs, DNI/CUIT and street addresses in a pasted answer are removed before saving, covered by tests with sample pastes.
 - Every onboarding answer is editable from the profile.
 - Private fields (agent summary, zones, availability) are not visible to other members.
+- A member can add, edit and remove X, GitHub and LinkedIn handles from the profile; the completion indicator updates on save; handles show as chips.
+- The feed nudge appears while fewer than three handles are saved and can be dismissed.
+- Social handles are never visible to other members unless the member allows it.
 
 ## Spec references
 
-- Section 3.2 (onboarding, questions, agent prompt), section 3.3 (profiles and interests), mockups 02, 03, 14.
+- Section 3.2 (onboarding, questions, agent prompt), section 3.3 (profiles and interests), mockups 02, 03, 14. Social links nudge: clickable prototype (Emi review, 12 Dec 2026), not part of the spec mockups.

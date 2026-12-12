@@ -22,6 +22,10 @@ The full spec lives outside this repo on Emi's shared workspace (`barrio-full-sp
 - **Feed cards show a reason line and no match percentage.**
 - **P0a gets a simple "repeat weekly" option on events** for Faro's recurring plans. Full series stay in P1.
 - **One MCP server** for all communities.
+- **Requirements added 12 Dec 2026 (after the clickable prototype review):**
+  - Profile nudges members to add X, GitHub and LinkedIn handles so we learn a bit more about them (ticket 004). Stored only; no scraping in P0a.
+  - Proposing a plan has a max people field, accepts any link or no link at all, and lets the host choose "mandar a todos en Faro" or "scoutear gente a la que le copa esto" (ticket 006).
+  - After the form, "planes recomendados para vos" shows idea cards based on who the member is and what they like, and "usar esta idea" prefills the form with scout as the suggested audience; scout shows about 5 suggested members with a one-line reason each (new ticket 012, **recommended P0b**, rule-based v0; learned or social-informed matching is P1).
 - **Process:** Claude Code on Emi's laptop, pstack workflow, small PRs tied to tickets, Emi approves every merge, nobody pushes to `main`.
 
 ## P0a scope
@@ -31,7 +35,8 @@ The full spec lives outside this repo on Emi's shared workspace (`barrio-full-sp
 - Profile and interests
 - Faro as one invite-only community, invite links and codes
 - Fixed default roles and the event permission matrix
-- Proposing events from scratch or from a Luma link, with "repeat weekly"
+- Proposing events from scratch ("crear sin link") or from any public event link (Luma, Meetup, Eventbrite, Partiful or another site), with a max people field, "repeat weekly" and an audience choice (everyone in Faro; the scout option arrives with ticket 012)
+- Optional social links (X, GitHub, LinkedIn) on the profile, with a completion indicator and a feed nudge
 - Approval queue
 - RSVP and waitlist
 - Weekly feed v0 with a reason line on every card
@@ -39,6 +44,10 @@ The full spec lives outside this repo on Emi's shared workspace (`barrio-full-sp
 - Email reminders and ICS
 - Report and block
 - Read-only MCP server
+
+## P0b candidates (added 12 Dec 2026)
+
+- Ticket 012: recommended plan ideas and scout matching (recommended P0b; Emi decides).
 
 ## Parked
 
