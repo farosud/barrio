@@ -50,3 +50,7 @@ jobs:
       - name: Test
         if: steps.app.outputs.present == 'true'
         run: pnpm test
+
+      - name: Build
+        if: steps.app.outputs.present == 'true'
+        run: pnpm build
