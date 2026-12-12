@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
+import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { createClient } from "@/lib/supabase/server";
 import { authErrorMessage } from "@/lib/auth/messages";
+import { getMemberCommunities } from "@/lib/communities/service";
 
 // Reads the member's session and searchParams per request - never prerendered.
 export const instant = false;
@@ -28,14 +30,19 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     .eq("id", data.user.id)
     .single();
 
+  const communities = await getMemberCommunities(supabase);
+
   return (
-    <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
-      <AuthError message={authErrorMessage(params.error)} />
-      <p className="text-text-primary">
-        {userRow?.email_verified_at
-          ? "confirmaste tu email. en breve: contanos quién sos."
-          : "todavía no confirmaste tu email - podés seguir mirando, pero vas a necesitar confirmarlo para anotarte a planes o proponer uno."}
-      </p>
-    </AuthShell>
+    <div className="flex flex-1 flex-col">
+      <CommunitySwitcher communities={communities} />
+      <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
+        <AuthError message={authErrorMessage(params.error)} />
+        <p className="text-text-primary">
+          {userRow?.email_verified_at
+            ? "confirmaste tu email. en breve: contanos quién sos."
+            : "todavía no confirmaste tu email - podés seguir mirando, pero vas a necesitar confirmarlo para anotarte a planes o proponer uno."}
+        </p>
+      </AuthShell>
+    </div>
   );
 }
