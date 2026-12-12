@@ -7,7 +7,7 @@ select plan(5);
 select test_helpers.create_user('alice') as alice_id \gset
 select test_helpers.create_user('bob') as bob_id \gset
 select test_helpers.create_user('carla') as carla_id \gset
-select test_helpers.create_community('faro') as faro_id \gset
+select test_helpers.create_community('faro-test') as faro_id \gset
 
 select test_helpers.add_membership(:'faro_id'::uuid, :'alice_id'::uuid, 'member');
 select test_helpers.add_membership(:'faro_id'::uuid, :'bob_id'::uuid, 'member');
