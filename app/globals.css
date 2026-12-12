@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+:root {
+  /* Barrio design tokens — spec section 7 */
+  --bg-base: #0d0d0f;
+  --bg-card: #18181b;
+  --bg-sheet: #141416;
+  --text-primary: #ffffff;
+  --text-muted: #8b8b92;
+  --accent-warm: #ff9a4d;
+  --highlight: #ffd9a8;
+  --glass: #ffffff;
+  --success: #4ade80;
+  --success-surface: #1c2b20;
+  --warning: #ffc14d;
+  --warning-surface: #2b2416;
+}
+
+@theme inline {
+  --color-bg-base: var(--bg-base);
+  --color-bg-card: var(--bg-card);
+  --color-bg-sheet: var(--bg-sheet);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-accent-warm: var(--accent-warm);
+  --color-highlight: var(--highlight);
+  --color-glass: var(--glass);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
