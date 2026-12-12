@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for app code
+        id: app
+        run: |
+          if [ -f package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No package.json yet (the app is scaffolded in ticket 001). Skipping install, typecheck, lint and test."
+          fi
+
+      - uses: pnpm/action-setup@v4
+        if: steps.app.outputs.present == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        if: steps.app.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        if: steps.app.outputs.present == 'true'
+        run: pnpm typecheck
+
+      - name: Lint
+        if: steps.app.outputs.present == 'true'
+        run: pnpm lint
+
+      - name: Test
+        if: steps.app.outputs.present == 'true'
+        run: pnpm test
