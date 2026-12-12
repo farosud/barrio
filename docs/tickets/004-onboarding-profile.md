@@ -38,10 +38,12 @@ Collect what Barrio needs to recommend plans, one question per screen, with an o
 - Leaving mid-onboarding and coming back resumes at the saved screen.
 - Emails, phones, URLs, DNI/CUIT and street addresses in a pasted answer are removed before saving, covered by tests with sample pastes.
 - Every onboarding answer is editable from the profile.
+- **Scout suggestions switch:** "que Barrio me sugiera para planes · activado" on the profile. It is **on by default** (members are invited to scouted plans unless they opt out) and can be turned off at any time. The switch is stored per member and read by ticket 012.
 - Private fields (agent summary, zones, availability) are not visible to other members.
 - A member can add, edit and remove X, GitHub and LinkedIn handles from the profile; the completion indicator updates on save; handles show as chips.
 - The feed nudge appears while fewer than three handles are saved and can be dismissed.
 - Social handles are never visible to other members unless the member allows it.
+- A new member's scout switch is on; turning it off is saved and survives reload, and that member is then excluded from scout previews and invites (with ticket 012).
 
 ## Spec references
 
