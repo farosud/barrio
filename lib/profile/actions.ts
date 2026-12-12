@@ -56,14 +56,16 @@ export async function updateSocialsAction(formData: FormData): Promise<void> {
   };
 
   const values: Partial<Record<SocialNetwork, string>> = {};
+  // Carries every field's raw input back on the redirect, not just the one
+  // that failed, so fixing one error doesn't lose what was typed elsewhere.
   const errorParams = new URLSearchParams();
   let hasError = false;
 
   for (const network of Object.keys(raw) as SocialNetwork[]) {
     const result = normalizeSocialHandle(network, raw[network]);
+    errorParams.set(network, raw[network]);
     if (result.error) {
       hasError = true;
-      errorParams.set(network, raw[network]);
       errorParams.set(`${network}_error`, result.error);
     } else {
       // Unlike onboarding, the profile form is the edit surface for every
