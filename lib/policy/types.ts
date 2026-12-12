@@ -19,10 +19,12 @@ export type EventType =
 
 /**
  * What happens when a member of a given role proposes an event of a given
- * type: it publishes immediately, it is saved pending approval, or the
- * member cannot create that event type at all.
+ * type: it publishes immediately, it is saved pending approval, it can only
+ * be suggested (as an idea for an organizer to pick up), or the member cannot
+ * do anything with that event type. Home events and trips also need the
+ * safety checklist, see requiresSafetyChecklist.
  */
-export type EventPermissionOutcome = "publish" | "pending" | "none";
+export type EventPermissionOutcome = "publish" | "pending" | "suggest" | "none";
 
 export type LocationType = "in_person" | "online" | "hybrid";
 

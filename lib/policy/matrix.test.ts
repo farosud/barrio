@@ -4,7 +4,9 @@ import {
   canManageRole,
   canProposeEventType,
   canPublishImmediately,
+  canSuggestEventType,
   getEventPermission,
+  requiresSafetyChecklist,
 } from "./matrix";
 import type { EventPermissionOutcome, EventType, MemberRole } from "./types";
 
@@ -30,8 +32,8 @@ const EXPECTED: Record<MemberRole, Record<EventType, EventPermissionOutcome>> = 
     dinner: "pending",
     workshop: "pending",
     home: "none",
-    trip: "none",
-    paid: "none",
+    trip: "suggest",
+    paid: "suggest",
   },
   trusted_host: {
     casual_meetup: "publish",
@@ -41,7 +43,7 @@ const EXPECTED: Record<MemberRole, Record<EventType, EventPermissionOutcome>> = 
     workshop: "publish",
     home: "pending",
     trip: "pending",
-    paid: "none",
+    paid: "pending",
   },
   organizer: {
     casual_meetup: "publish",
@@ -51,7 +53,7 @@ const EXPECTED: Record<MemberRole, Record<EventType, EventPermissionOutcome>> = 
     workshop: "publish",
     home: "publish",
     trip: "publish",
-    paid: "none",
+    paid: "publish",
   },
   admin: {
     casual_meetup: "publish",
@@ -61,7 +63,7 @@ const EXPECTED: Record<MemberRole, Record<EventType, EventPermissionOutcome>> = 
     workshop: "publish",
     home: "publish",
     trip: "publish",
-    paid: "none",
+    paid: "publish",
   },
 };
 
@@ -83,16 +85,19 @@ describe("getEventPermission", () => {
     expect(getEventPermission("member", "dinner")).toBe("pending");
   });
 
-  it("ticket 005: members cannot create paid, home or trip events", () => {
-    expect(getEventPermission("member", "paid")).toBe("none");
-    expect(getEventPermission("member", "home")).toBe("none");
-    expect(getEventPermission("member", "trip")).toBe("none");
+  it("spec 3.5: members cannot create paid, home or trip events (paid and trip can be suggested)", () => {
+    expect(canProposeEventType("member", "paid")).toBe(false);
+    expect(canProposeEventType("member", "home")).toBe(false);
+    expect(canProposeEventType("member", "trip")).toBe(false);
+    expect(canSuggestEventType("member", "paid")).toBe(true);
+    expect(canSuggestEventType("member", "trip")).toBe(true);
+    expect(canSuggestEventType("member", "home")).toBe(false);
   });
 
-  it("no role can self-serve paid events in P0a (payments are P2)", () => {
-    for (const role of ROLES) {
-      expect(getEventPermission(role, "paid")).toBe("none");
-    }
+  it("spec 3.5: paid needs approval for trusted hosts and publishes for organizers and admins", () => {
+    expect(getEventPermission("trusted_host", "paid")).toBe("pending");
+    expect(getEventPermission("organizer", "paid")).toBe("publish");
+    expect(getEventPermission("admin", "paid")).toBe("publish");
   });
 });
 
@@ -106,10 +111,34 @@ describe("canPublishImmediately / canProposeEventType", () => {
       });
 
       it(`canProposeEventType(${role}, ${eventType}) matches the matrix`, () => {
-        expect(canProposeEventType(role, eventType)).toBe(outcome !== "none");
+        expect(canProposeEventType(role, eventType)).toBe(outcome === "publish" || outcome === "pending");
       });
     }
   }
+});
+
+describe("requiresSafetyChecklist (spec 3.5)", () => {
+  it("home events need the checklist for every role that can propose them", () => {
+    expect(requiresSafetyChecklist("member", "home")).toBe(false);
+    expect(requiresSafetyChecklist("trusted_host", "home")).toBe(true);
+    expect(requiresSafetyChecklist("organizer", "home")).toBe(true);
+    expect(requiresSafetyChecklist("admin", "home")).toBe(true);
+  });
+
+  it("trips need the checklist except when an admin publishes", () => {
+    expect(requiresSafetyChecklist("member", "trip")).toBe(false);
+    expect(requiresSafetyChecklist("trusted_host", "trip")).toBe(true);
+    expect(requiresSafetyChecklist("organizer", "trip")).toBe(true);
+    expect(requiresSafetyChecklist("admin", "trip")).toBe(false);
+  });
+
+  it("other event types never need it", () => {
+    for (const role of ROLES) {
+      for (const t of ["casual_meetup", "dinner", "workshop", "paid", "group_call", "podcast_live"] as const) {
+        expect(requiresSafetyChecklist(role, t)).toBe(false);
+      }
+    }
+  });
 });
 
 describe("canApprove", () => {

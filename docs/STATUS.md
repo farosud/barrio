@@ -14,7 +14,7 @@ All times America/Mendoza.
   - Row level security on every table. `online_url` lives in its own RLS-protected table, readable only by a "going" RSVP, the host, a co-host or an organizer/admin. Social handles are private by default and exposed to other members only through `get_visible_social_links()`, gated by each handle's own visibility toggle. Blocks hide profiles both ways.
   - `lib/policy`: the fixed P0a event permission matrix and visibility checks, unit tested (`pnpm test`, no Docker).
   - `pnpm db:start` / `pnpm db:reset` (local Supabase) and `pnpm test:db` (pgTAP RLS tests against the running stack, 6 files / 32 assertions). New CI job `db` runs start, reset and test:db; the existing `ci` job (typecheck, lint, test, build) stays Docker-free.
-  - Open decision for Emi: the full event-type x role permission matrix in spec section 3.5 lives outside this repo. `lib/policy` encodes the one rule ticket 005 states explicitly (members publish casual meetups now, need approval for workshops/dinners, cannot create paid/home/trip) extended to every other P0a event type and role; please confirm it matches section 3.5 before this ships past review.
+  - Matrix check (13 Dec 2026): `lib/policy` now matches spec section 3.5 cell by cell (paid: member suggest only, trusted host needs approval, organizer and admin publish; trip: member suggest only; home and trip need the safety checklist). `group_call` and `podcast_live` are not in spec 3.5 and follow Emi's 12 Dec decision (ticket 006). Paid ticket sales stay P2.
 
 ## Open
 
