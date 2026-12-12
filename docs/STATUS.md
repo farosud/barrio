@@ -22,3 +22,5 @@ All times America/Mendoza.
 ## Blocked
 
 - None.
+
+- 12 Dec 2026: Emi moved ticket 012 (recommended plan ideas and scout) into P0a after 008, and set scout invites to opt-out by default with a profile switch.
