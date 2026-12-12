@@ -1,0 +1,158 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isGoogleOAuthEnabled } from "@/lib/supabase/env";
+import { isValidPassword, meetsAgeRequirement } from "@/lib/policy";
+import { completeEmailVerification } from "./service";
+
+async function origin(): Promise<string> {
+  const h = await headers();
+  return h.get("origin") ?? "http://127.0.0.1:3000";
+}
+
+function inviteQuery(inviteCode: string | null): string {
+  return inviteCode ? `&invite=${encodeURIComponent(inviteCode)}` : "";
+}
+
+/** The callback URL GoTrue redirects to once the email link/OTP is confirmed, carrying the invite code if any. */
+async function callbackUrl(inviteCode: string | null): Promise<string> {
+  const params = inviteCode ? `?invite=${encodeURIComponent(inviteCode)}` : "";
+  return `${await origin()}/auth/callback${params}`;
+}
+
+export async function signUpAction(formData: FormData): Promise<void> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const ageConfirmed = formData.get("age_confirmed") === "on";
+  const inviteCode = (formData.get("invite") as string | null) || null;
+
+  if (!meetsAgeRequirement(ageConfirmed)) {
+    redirect(`/sign-up?error=age_not_confirmed${inviteQuery(inviteCode)}`);
+  }
+  if (!isValidPassword(password)) {
+    redirect(`/sign-up?error=weak_password${inviteQuery(inviteCode)}`);
+  }
+
+  const supabase = await createClient();
+  const { error: signUpError } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { is_adult_confirmed: true } },
+  });
+
+  if (signUpError) {
+    const code = signUpError.message.toLowerCase().includes("already registered")
+      ? "email_in_use"
+      : signUpError.message.toLowerCase().includes("email")
+        ? "invalid_email"
+        : "signup_failed";
+    redirect(`/sign-up?error=${code}${inviteQuery(inviteCode)}`);
+  }
+
+  await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: await callbackUrl(inviteCode) },
+  });
+
+  redirect(`/verify?email=${encodeURIComponent(email)}${inviteQuery(inviteCode)}`);
+}
+
+export async function resendCodeAction(formData: FormData): Promise<void> {
+  const email = String(formData.get("email") ?? "").trim();
+  const inviteCode = (formData.get("invite") as string | null) || null;
+
+  const supabase = await createClient();
+  await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: await callbackUrl(inviteCode) },
+  });
+
+  redirect(`/verify?email=${encodeURIComponent(email)}${inviteQuery(inviteCode)}&sent=1`);
+}
+
+export async function verifyCodeAction(formData: FormData): Promise<void> {
+  const email = String(formData.get("email") ?? "").trim();
+  const code = String(formData.get("code") ?? "").trim();
+  const inviteCode = (formData.get("invite") as string | null) || null;
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+
+  if (error) {
+    redirect(`/verify?email=${encodeURIComponent(email)}${inviteQuery(inviteCode)}&error=invalid_code`);
+  }
+
+  const result = await completeEmailVerification(supabase, inviteCode);
+
+  if (result.invite.attempted && !result.invite.joined) {
+    redirect(`/onboarding?error=invite_invalid`);
+  }
+
+  redirect("/onboarding");
+}
+
+export async function signInAction(formData: FormData): Promise<void> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    // Same message whether the account doesn't exist or the password is
+    // wrong (ticket 003: wrong password shows a neutral message).
+    redirect(`/sign-in?error=invalid_credentials`);
+  }
+
+  redirect("/onboarding");
+}
+
+export async function signInWithGoogleAction(): Promise<void> {
+  if (!isGoogleOAuthEnabled()) {
+    redirect("/welcome?error=google_unavailable");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${await origin()}/auth/callback` },
+  });
+
+  if (error || !data.url) {
+    redirect("/welcome?error=google_unavailable");
+  }
+
+  redirect(data.url);
+}
+
+export async function requestPasswordResetAction(formData: FormData): Promise<void> {
+  const email = String(formData.get("email") ?? "").trim();
+
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${await origin()}/auth/callback?next=/reset-password`,
+  });
+
+  // Always the same neutral confirmation, whether or not the email has an
+  // account - avoids confirming to a stranger which emails are members.
+  redirect("/forgot-password?sent=1");
+}
+
+export async function resetPasswordAction(formData: FormData): Promise<void> {
+  const password = String(formData.get("password") ?? "");
+
+  if (!isValidPassword(password)) {
+    redirect("/reset-password?error=weak_password");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+
+  if (error) {
+    redirect("/reset-password?error=link_expired");
+  }
+
+  redirect("/sign-in?reset=1");
+}

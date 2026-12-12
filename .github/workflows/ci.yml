@@ -79,7 +79,7 @@ jobs:
       - name: Reset database (apply migrations and seed)
         run: pnpm db:reset
 
-      - name: RLS and database tests (pgTAP)
+      - name: RLS and auth integration tests (pgTAP + local Auth API)
         run: pnpm test:db
 
       - name: Stop local Supabase
