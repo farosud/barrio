@@ -1,0 +1,3 @@
+-- Loaded by `pnpm db:reset`. Faro's own seed data (community, invites,
+-- fixed roles) lands in ticket 005; this ticket only ships schema and
+-- policy. Nothing to seed for production use yet.

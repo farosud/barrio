@@ -54,3 +54,34 @@ jobs:
       - name: Build
         if: steps.app.outputs.present == 'true'
         run: pnpm build
+
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The Supabase CLI is a devDependency (see package.json); this
+      # installs it along with everything else, no separate action needed.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Start local Supabase (Docker)
+        run: pnpm db:start
+
+      - name: Reset database (apply migrations and seed)
+        run: pnpm db:reset
+
+      - name: RLS and database tests (pgTAP)
+        run: pnpm test:db
+
+      - name: Stop local Supabase
+        if: always()
+        run: pnpm exec supabase stop

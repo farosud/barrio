@@ -4,15 +4,21 @@ All times America/Mendoza.
 
 ## Shipped
 
-- Nothing yet.
+- Ticket 000 — Repo setup: agent docs, CI, brief, P0a tickets 001 to 011. Merged to `main`.
+- Ticket 001 — Bootstrap: Next.js app, design tokens, CI. Merged to `main`.
 
 ## In review
 
-- Ticket 000 — Repo setup: agent docs, CI, brief, P0a tickets 001 to 011. Branch `ticket/000-repo-setup`. Not merged.
+- Ticket 002 — Schema, row level security and policy module. Branch `ticket/002-schema-policy`. Not merged.
+  - Local Supabase (CLI as a devDependency, Docker stack) with migrations for every P0a entity: users, profiles (public-within-community fields) and profile_private (owner-only: zones, availability, agent summary/preferences, scout switch, raw social handles), preferences, communities, memberships, invites, events (location_type, max_people 1-9999, audience, repeat_weekly/repeat_group_id), event_online_links, event_cohosts, event_invites, event_sources, approvals, rsvps, feedback, reports, blocks, notifications.
+  - Row level security on every table. `online_url` lives in its own RLS-protected table, readable only by a "going" RSVP, the host, a co-host or an organizer/admin. Social handles are private by default and exposed to other members only through `get_visible_social_links()`, gated by each handle's own visibility toggle. Blocks hide profiles both ways.
+  - `lib/policy`: the fixed P0a event permission matrix and visibility checks, unit tested (`pnpm test`, no Docker).
+  - `pnpm db:start` / `pnpm db:reset` (local Supabase) and `pnpm test:db` (pgTAP RLS tests against the running stack, 6 files / 32 assertions). New CI job `db` runs start, reset and test:db; the existing `ci` job (typecheck, lint, test, build) stays Docker-free.
+  - Matrix check (13 Dec 2026): `lib/policy` now matches spec section 3.5 cell by cell (paid: member suggest only, trusted host needs approval, organizer and admin publish; trip: member suggest only; home and trip need the safety checklist). `group_call` and `podcast_live` are not in spec 3.5 and follow Emi's 12 Dec decision (ticket 006). Paid ticket sales stay P2.
 
 ## Open
 
-- P0a tickets 001 to 011 (see `docs/tickets/`). Start with 001 once ticket 000 is merged.
+- P0a tickets 003 to 011 (see `docs/tickets/`). Ticket 003 can start once ticket 002 is merged.
 - P0b backlog: `docs/tickets/README.md`.
 
 ## Decisions
