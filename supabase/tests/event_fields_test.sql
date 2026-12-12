@@ -4,7 +4,7 @@ begin;
 select plan(5);
 
 select test_helpers.create_user('hosti') as host_id \gset
-select test_helpers.create_community('faro') as faro_id \gset
+select test_helpers.create_community('faro-test') as faro_id \gset
 select test_helpers.add_membership(:'faro_id'::uuid, :'host_id'::uuid, 'member');
 
 select throws_ok(
