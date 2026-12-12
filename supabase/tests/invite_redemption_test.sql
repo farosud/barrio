@@ -3,7 +3,7 @@
 begin;
 select plan(10);
 
-select test_helpers.create_community('faro') as faro_id \gset
+select test_helpers.create_community('faro-test') as faro_id \gset
 select test_helpers.create_user('inviter') as inviter_id \gset
 select test_helpers.add_membership(:'faro_id'::uuid, :'inviter_id'::uuid, 'organizer');
 
@@ -24,7 +24,7 @@ select is(
 
 select is(
   (select community_slug from public.get_invite_preview('VALIDCODE')),
-  'faro',
+  'faro-test',
   'the preview names the right community'
 );
 
