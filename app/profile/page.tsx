@@ -1,0 +1,280 @@
+import { redirect } from "next/navigation";
+import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { ChipInput } from "@/components/ui/chip-checkbox";
+import { FormError, FormNotice } from "@/components/ui/form-message";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { TextField } from "@/components/ui/text-field";
+import { createClient } from "@/lib/supabase/server";
+import { getProfile, getProfilePrivate } from "@/lib/profile/service";
+import {
+  updateAvailabilityAction,
+  updateBasicsAction,
+  updateCityAction,
+  updateInterestsAction,
+  updateSocialsAction,
+  toggleHandleVisibilityAction,
+  toggleScoutSuggestionsAction,
+} from "@/lib/profile/actions";
+import { ARCHETYPES } from "@/lib/onboarding/agent-paste";
+import { formatSavedHandle, SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/onboarding/social-handles";
+import { AVAILABILITY_SLOTS, CITIES, INTERESTS } from "@/lib/onboarding/taxonomy";
+import { computeProfileCompletion } from "@/lib/onboarding/completion";
+
+// Reads the member's session and saved profile per request - never prerendered.
+export const instant = false;
+
+type ProfilePageProps = {
+  searchParams: Promise<Record<string, string | undefined>>;
+};
+
+const SAVED_COLUMN: Record<SocialNetwork, "linkedin_handle" | "x_handle" | "github_handle"> = {
+  linkedin: "linkedin_handle",
+  x: "x_handle",
+  github: "github_handle",
+};
+
+const VISIBLE_COLUMN: Record<SocialNetwork, "linkedin_visible" | "x_visible" | "github_visible"> = {
+  linkedin: "linkedin_visible",
+  x: "x_visible",
+  github: "github_visible",
+};
+
+const SAVED_MESSAGE: Record<string, string> = {
+  interests: "listo, actualizamos tus intereses.",
+  city: "listo, actualizamos dónde andás.",
+  availability: "listo, actualizamos cuándo te queda cómodo.",
+  basics: "listo, guardamos tus datos.",
+  socials: "listo, ya te conocemos un poco más.",
+};
+
+export default async function ProfilePage({ searchParams }: ProfilePageProps) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+
+  if (!data.user) {
+    redirect("/welcome");
+  }
+
+  const profile = await getProfile(supabase, data.user.id);
+  const profilePrivate = await getProfilePrivate(supabase, data.user.id);
+
+  const interests = profile?.interests ?? [];
+  const availability = profilePrivate?.availability ?? {};
+  const selectedAvailability = new Set(Object.keys(availability).filter((slot) => availability[slot]));
+  const handles: Partial<Record<SocialNetwork, string | null>> = {
+    x: profilePrivate?.x_handle ?? null,
+    github: profilePrivate?.github_handle ?? null,
+    linkedin: profilePrivate?.linkedin_handle ?? null,
+  };
+  const completion = computeProfileCompletion({
+    interests,
+    city: profilePrivate?.city ?? null,
+    availability,
+    handles,
+  });
+
+  const archetype = ARCHETYPES.find((a) => a.id === profile?.archetype);
+  const secondaryArchetype = ARCHETYPES.find((a) => a.id === profile?.secondary_archetype);
+  const preferences = profilePrivate?.preferences ?? {};
+
+  const savedNotice = params.saved ? SAVED_MESSAGE[params.saved] ?? null : null;
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <main className="flex-1 space-y-6 px-5 pt-10 pb-6">
+        <header className="space-y-1">
+          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
+          <h1 className="text-3xl font-semibold tracking-tight lowercase">
+            {profile?.display_name || "sin nombre todavía"}
+          </h1>
+          <p className="text-text-muted">
+            {profilePrivate?.city ?? "sin ciudad"}
+            {profilePrivate?.zones?.[0] ? ` · ${profilePrivate.zones[0]}` : ""}
+          </p>
+        </header>
+
+        <FormNotice message={savedNotice} />
+
+        <Card className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <p className="text-sm font-semibold">perfil completo al {completion.percent}%</p>
+            <p className="text-xs text-text-muted">
+              {completion.done} de {completion.total}
+            </p>
+          </div>
+          <ProgressBar value={completion.done} max={completion.total} />
+        </Card>
+
+        {/* Display name, bio and goals (spec section 3.3). */}
+        <Card className="space-y-4">
+          <p className="text-sm font-semibold">quién sos</p>
+          <form action={updateBasicsAction} className="space-y-3">
+            <TextField label="nombre" name="display_name" defaultValue={profile?.display_name ?? ""} />
+            <TextField label="bio" name="bio" defaultValue={profile?.bio ?? ""} />
+            <TextField label="qué buscás en barrio" name="goals" defaultValue={profile?.goals ?? ""} />
+            <Button type="submit" variant="secondary" className="w-full">
+              guardar
+            </Button>
+          </form>
+        </Card>
+
+        {/* Social handles: chips, add/edit, and the per-network privacy toggle. */}
+        <Card className="space-y-4">
+          <div>
+            <p className="text-sm font-semibold">tus redes</p>
+            <p className="text-xs text-text-muted">
+              privadas por defecto - activá &quot;visible&quot; para que otros miembros las vean.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {SOCIAL_NETWORKS.filter((network) => handles[network.id]).map((network) => {
+              const value = handles[network.id] as string;
+              const visible = Boolean(profilePrivate?.[VISIBLE_COLUMN[network.id]]);
+              return (
+                <div key={network.id} className="flex items-center gap-1.5 rounded-full border border-white/10 bg-bg-card py-1 pr-1.5 pl-3 text-sm">
+                  <span>
+                    {network.mark} {formatSavedHandle(network.id, value)}
+                  </span>
+                  <form action={toggleHandleVisibilityAction}>
+                    <input type="hidden" name="network" value={network.id} />
+                    <input type="hidden" name="visible" value={visible ? "1" : "0"} />
+                    <button
+                      type="submit"
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${visible ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
+                    >
+                      {visible ? "visible" : "privado"}
+                    </button>
+                  </form>
+                </div>
+              );
+            })}
+          </div>
+
+          <form action={updateSocialsAction} className="space-y-3">
+            {SOCIAL_NETWORKS.map((network) => {
+              const error = params[`${network.id}_error`] ?? null;
+              const value = params[network.id] ?? profilePrivate?.[SAVED_COLUMN[network.id]] ?? "";
+              return (
+                <div key={network.id} className="space-y-1.5">
+                  <TextField label={network.label} name={network.id} placeholder={network.placeholder} defaultValue={value} />
+                  <FormError message={error} />
+                </div>
+              );
+            })}
+            <Button type="submit" variant="secondary" className="w-full">
+              guardar redes
+            </Button>
+          </form>
+        </Card>
+
+        {/* "que Barrio me sugiera para planes" - on by default (ticket 004/012). */}
+        <Card className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold">
+              que barrio me sugiera para planes · {profilePrivate?.scout_suggestions_enabled ? "activado" : "desactivado"}
+            </p>
+            <p className="text-xs text-text-muted">
+              {profilePrivate?.scout_suggestions_enabled
+                ? "activado por defecto. si alguien arma un plan para gente como vos, te puede llegar la invitación."
+                : "no te vamos a sugerir para planes de otras personas."}
+            </p>
+          </div>
+          <form action={toggleScoutSuggestionsAction}>
+            <input type="hidden" name="enabled" value={profilePrivate?.scout_suggestions_enabled ? "1" : "0"} />
+            <Button type="submit" variant="secondary">
+              {profilePrivate?.scout_suggestions_enabled ? "desactivar" : "activar"}
+            </Button>
+          </form>
+        </Card>
+
+        {archetype || secondaryArchetype || preferences.modality || preferences.formats?.length ? (
+          <Card className="space-y-3">
+            <p className="text-sm font-semibold">tu perfil según tu agente</p>
+            <div className="flex flex-wrap gap-2">
+              {archetype ? <Chip selected>{`arquetipo: ${archetype.label}`}</Chip> : null}
+              {secondaryArchetype ? <Chip selected>{`+ ${secondaryArchetype.label}`}</Chip> : null}
+              {preferences.groupSize ? <Chip selected>{`grupos: ${preferences.groupSize}`}</Chip> : null}
+              {(preferences.formats ?? []).slice(0, 3).map((format) => (
+                <Chip key={format} selected>
+                  {format}
+                </Chip>
+              ))}
+              {preferences.modality ? <Chip selected>{`modalidad: ${preferences.modality}`}</Chip> : null}
+            </div>
+          </Card>
+        ) : null}
+
+        <Card className="space-y-3">
+          <p className="text-sm font-semibold">tus intereses</p>
+          <form action={updateInterestsAction} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {INTERESTS.map((interest) => (
+                <ChipInput
+                  key={interest}
+                  type="checkbox"
+                  name="interests"
+                  value={interest}
+                  label={interest}
+                  defaultChecked={interests.includes(interest)}
+                />
+              ))}
+            </div>
+            <Button type="submit" variant="secondary" className="w-full">
+              guardar
+            </Button>
+          </form>
+        </Card>
+
+        <Card className="space-y-3">
+          <p className="text-sm font-semibold">dónde andás</p>
+          <form action={updateCityAction} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {CITIES.map((city) => (
+                <ChipInput
+                  key={city}
+                  type="radio"
+                  name="city"
+                  value={city}
+                  label={city}
+                  defaultChecked={profilePrivate?.city === city}
+                />
+              ))}
+            </div>
+            <TextField label="barrio (opcional)" name="barrio" defaultValue={profilePrivate?.zones?.[0] ?? ""} />
+            <Button type="submit" variant="secondary" className="w-full">
+              guardar
+            </Button>
+          </form>
+        </Card>
+
+        <Card className="space-y-3">
+          <p className="text-sm font-semibold">cuándo te queda cómodo</p>
+          <form action={updateAvailabilityAction} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {AVAILABILITY_SLOTS.map((slot) => (
+                <ChipInput
+                  key={slot}
+                  type="checkbox"
+                  name="availability"
+                  value={slot}
+                  label={slot}
+                  defaultChecked={selectedAvailability.has(slot)}
+                />
+              ))}
+            </div>
+            <Button type="submit" variant="secondary" className="w-full">
+              guardar
+            </Button>
+          </form>
+        </Card>
+      </main>
+
+      <BottomTabBar active="vos" />
+    </div>
+  );
+}

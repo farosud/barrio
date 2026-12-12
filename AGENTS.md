@@ -43,6 +43,7 @@ Run from the repo root:
 - `pnpm dev` — local app
 - `pnpm db:start` / `pnpm db:reset` — start local Supabase / reset and re-apply migrations and seed
 - `pnpm test:db` — RLS and database tests (pgTAP) against the running local stack; needs `pnpm db:start` first. `pnpm test` stays fast unit tests that pass without Docker.
+- `pnpm test:e2e` — Playwright end-to-end tests against the running local stack and a `next dev` server; also needs `pnpm db:start` first.
 
 ## Conventions
 

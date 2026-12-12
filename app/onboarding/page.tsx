@@ -1,22 +1,22 @@
 import { redirect } from "next/navigation";
-import { AuthError, AuthShell } from "@/components/auth/auth-shell";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { createClient } from "@/lib/supabase/server";
-import { authErrorMessage } from "@/lib/auth/messages";
-import { getMemberCommunities } from "@/lib/communities/service";
+import { getProfilePrivate } from "@/lib/profile/service";
+import { stepPath } from "@/lib/onboarding/steps";
 
-// Reads the member's session and searchParams per request - never prerendered.
+// Reads the member's session and onboarding progress per request - never prerendered.
 export const instant = false;
 
-type OnboardingPageProps = {
-  searchParams: Promise<{ error?: string }>;
-};
-
-// Placeholder landing spot after sign-up/sign-in/verification - ticket 004
-// builds the real 9-screen onboarding. This only proves a member reaches
-// an authenticated page.
-export default async function OnboardingPage({ searchParams }: OnboardingPageProps) {
-  const params = await searchParams;
+/**
+ * Onboarding gating: a verified member who hasn't finished onboarding
+ * resumes at their saved screen (ticket 004 acceptance: "leaving
+ * mid-onboarding and coming back resumes at the saved screen"); a verified
+ * member who already finished goes straight to the app. An unverified
+ * member can still reach this route (ticket 003: sign-in always lands
+ * here), but starts the real onboarding questions only once verified -
+ * until then this shows the same reminder ticket 003's placeholder did.
+ */
+export default async function OnboardingPage() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
 
@@ -30,19 +30,17 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     .eq("id", data.user.id)
     .single();
 
-  const communities = await getMemberCommunities(supabase);
-
-  return (
-    <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} />
+  if (!userRow?.email_verified_at) {
+    return (
       <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
-        <AuthError message={authErrorMessage(params.error)} />
         <p className="text-text-primary">
-          {userRow?.email_verified_at
-            ? "confirmaste tu email. en breve: contanos quién sos."
-            : "todavía no confirmaste tu email - podés seguir mirando, pero vas a necesitar confirmarlo para anotarte a planes o proponer uno."}
+          todavía no confirmaste tu email - podés seguir mirando, pero vas a necesitar confirmarlo para contarnos
+          quién sos y anotarte a planes.
         </p>
       </AuthShell>
-    </div>
-  );
+    );
+  }
+
+  const profilePrivate = await getProfilePrivate(supabase, data.user.id);
+  redirect(stepPath(profilePrivate?.onboarding_step ?? "interests"));
 }

@@ -82,6 +82,12 @@ jobs:
       - name: RLS and auth integration tests (pgTAP + local Auth API)
         run: pnpm test:db
 
+      - name: Install Playwright's Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end onboarding tests (Playwright + local stack)
+        run: pnpm test:e2e
+
       - name: Stop local Supabase
         if: always()
         run: pnpm exec supabase stop
