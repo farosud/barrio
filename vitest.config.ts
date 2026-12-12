@@ -15,6 +15,7 @@ export default defineConfig({
     globals: true,
     // Integration tests need the local Supabase stack (pnpm db:start) and
     // run under pnpm test:db instead - see vitest.integration.config.ts.
-    exclude: [...configDefaults.exclude, "**/*.integration.test.ts"],
+    // e2e/**.spec.ts is Playwright, not Vitest - run under pnpm test:e2e.
+    exclude: [...configDefaults.exclude, "**/*.integration.test.ts", "e2e/**"],
   },
 });
