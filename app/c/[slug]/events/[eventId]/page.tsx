@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -265,6 +266,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </form>
         </details>
       </main>
+
+      <BottomTabBar communitySlug={slug} />
     </div>
   );
 }

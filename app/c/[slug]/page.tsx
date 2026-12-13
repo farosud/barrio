@@ -228,7 +228,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
         ) : null}
       </main>
 
-      <BottomTabBar active="semana" />
+      <BottomTabBar active="semana" communitySlug={slug} />
     </div>
   );
 }
