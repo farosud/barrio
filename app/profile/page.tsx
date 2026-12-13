@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -10,6 +10,8 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberCommunities } from "@/lib/communities/service";
+import { unreadLabel } from "@/lib/notifications/inbox";
+import { getUnreadCount } from "@/lib/notifications/inbox-service";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
 import {
   updateAvailabilityAction,
@@ -68,6 +70,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   // current/first one (communitySlug falls back to "/" when there is none).
   const communities = await getMemberCommunities(supabase);
   const communitySlug = communities[0]?.slug ?? null;
+  // Same cached read the tab bar below uses (ticket 021) - one query per request.
+  const unreadCount = await getUnreadCount();
 
   const interests = profile?.interests ?? [];
   const availability = profilePrivate?.availability ?? {};
@@ -296,8 +300,11 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         {/* Ticket 010: reminders/ICS preferences, calendar feed and safety live under their own screens. */}
         <Card className="space-y-2">
           <p className="text-sm font-semibold">avisos y calendario</p>
+          <Link href="/avisos" className="block text-highlight underline">
+            {unreadCount > 0 ? `tus avisos (${unreadLabel(unreadCount)}) →` : "tus avisos →"}
+          </Link>
           <Link href="/profile/notifications" className="block text-highlight underline">
-            avisos por email →
+            configurar avisos (en la app y por email) →
           </Link>
           <Link href="/profile/calendar" className="block text-highlight underline">
             tu calendario (link privado) →
@@ -314,7 +321,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         </Card>
       </main>
 
-      <BottomTabBar active="perfil" communitySlug={communitySlug} />
+      <MemberTabBar active="perfil" communitySlug={communitySlug} />
     </div>
   );
 }

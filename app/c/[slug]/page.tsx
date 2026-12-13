@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { InboxBell } from "@/components/notifications/inbox-bell";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -10,6 +11,7 @@ import { getMemberCommunities } from "@/lib/communities/service";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listWeeklyFeed, localDateKey, type FormatFilter } from "@/lib/feed/service";
+import { getUnreadCount } from "@/lib/notifications/inbox-service";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { dismissSocialsNudgeAction } from "@/lib/profile/actions";
 import { missingSocialNetworks, shouldShowSocialsNudge } from "@/lib/onboarding/completion";
@@ -62,6 +64,8 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
     );
   }
 
+  // Same cached read the tab bar below uses (ticket 021) - one query per request.
+  const unreadCount = await getUnreadCount();
   const profilePrivate = await getProfilePrivate(ctx.supabase, ctx.userId);
   const handles: Partial<Record<SocialNetwork, string | null>> = {
     x: profilePrivate?.x_handle ?? null,
@@ -110,6 +114,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
             <p className="text-text-muted">proponé un plan, sumate a uno o avisá que vas.</p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 text-sm">
+            <InboxBell unreadCount={unreadCount} className="mb-1" />
             <Link href="/profile" className="text-highlight underline">
               tu perfil
             </Link>
@@ -228,7 +233,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
         ) : null}
       </main>
 
-      <BottomTabBar active="semana" communitySlug={slug} />
+      <MemberTabBar active="semana" communitySlug={slug} />
     </div>
   );
 }
