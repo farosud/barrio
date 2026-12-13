@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Chip } from "@/components/ui/chip";
 import { CopyButton } from "@/components/ui/copy-button";
 import { TextareaField } from "@/components/ui/textarea";
+import { FormError } from "@/components/ui/form-message";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { finishOnboardingAction, previewAgentPasteAction, skipAgentPasteAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
@@ -13,11 +14,11 @@ import { getProfile, getProfilePrivate } from "@/lib/profile/service";
 export const instant = false;
 
 type AgentStepPageProps = {
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string }>;
 };
 
 export default async function AgentStepPage({ searchParams }: AgentStepPageProps) {
-  const { saved } = await searchParams;
+  const { saved, error } = await searchParams;
   const { supabase, userId } = await requireVerifiedMember();
 
   if (saved) {
@@ -84,6 +85,9 @@ export default async function AgentStepPage({ searchParams }: AgentStepPageProps
       <CopyButton text={AGENT_PROMPT} label="copiar prompt" copiedLabel="prompt copiado" />
 
       <form action={previewAgentPasteAction} className="space-y-4">
+        {error === "empty" ? (
+          <FormError message="no pegaste nada. pegá la respuesta de tu agente, o tocá seguir sin pegar." />
+        ) : null}
         <TextareaField
           label="pegá acá la respuesta de tu agente"
           name="paste"

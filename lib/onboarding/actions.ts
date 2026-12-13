@@ -81,7 +81,7 @@ export async function previewAgentPasteAction(formData: FormData): Promise<void>
   const { supabase, userId } = await requireVerifiedMember();
   const raw = String(formData.get("paste") ?? "");
   if (!raw.trim()) {
-    redirect("/onboarding/agent");
+    redirect("/onboarding/agent?error=empty");
   }
   await profileService.saveAgentPaste(supabase, userId, raw);
   redirect("/onboarding/agent?saved=1");
