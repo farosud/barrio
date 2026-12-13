@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 
 type CopyButtonProps = {
   value: string;
+  label?: string;
 };
 
-export function CopyButton({ value }: CopyButtonProps) {
+export function CopyButton({ value, label = "copiar link" }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -20,7 +21,7 @@ export function CopyButton({ value }: CopyButtonProps) {
         setTimeout(() => setCopied(false), 1500);
       }}
     >
-      {copied ? "copiado" : "copiar link"}
+      {copied ? "copiado" : label}
     </Button>
   );
 }

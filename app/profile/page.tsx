@@ -7,6 +7,7 @@ import { ChipInput } from "@/components/ui/chip-checkbox";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
 import {
@@ -250,6 +251,19 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
               guardar
             </Button>
           </form>
+        </Card>
+
+        {/* Ticket 011: personal access tokens for a member's own MCP agent. */}
+        <Card className="space-y-2">
+          <p className="text-sm font-semibold">acceso de agentes</p>
+          <p className="text-xs text-text-muted">
+            dejá que tu propio asistente lea tus planes en barrio (sólo lectura).
+          </p>
+          <Link href="/profile/agent-access">
+            <Button type="button" variant="secondary" className="w-full">
+              gestionar tokens
+            </Button>
+          </Link>
         </Card>
 
         <Card className="space-y-3">
