@@ -7,7 +7,7 @@
 // Action forms, this needs client state to drive, so it's a client
 // component that calls the Server Actions directly as functions instead
 // of binding one to a <form action>.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   canProposeEventType,
@@ -90,6 +90,9 @@ export function ProposeForm({ communitySlug, communityName, role, ideas }: Propo
   const [scoutCandidates, setScoutCandidates] = useState<ScoutCandidate[]>([]);
   const [scoutRemovedIds, setScoutRemovedIds] = useState<string[]>([]);
   const [scoutLoading, setScoutLoading] = useState(false);
+  // Only the newest preview request may update the list: a slower earlier
+  // response (idea loaded, then type or day changed) must not overwrite it.
+  const scoutRequestId = useRef(0);
   const [ideaNotice, setIdeaNotice] = useState<string | null>(null);
 
   const outcome = type ? getEventPermission(role, type) : null;
@@ -119,12 +122,16 @@ export function ProposeForm({ communitySlug, communityName, role, ideas }: Propo
    */
   async function refreshScoutPreview(nextType: EventType | null, nextStartAt: string) {
     if (!nextType || !nextStartAt) {
+      scoutRequestId.current++;
+      setScoutLoading(false);
       setScoutCandidates([]);
       setScoutRemovedIds([]);
       return;
     }
+    const requestId = ++scoutRequestId.current;
     setScoutLoading(true);
     const res = await getScoutPreviewAction(communitySlug, { type: nextType, startAt: nextStartAt });
+    if (requestId !== scoutRequestId.current) return;
     setScoutLoading(false);
     if (res.ok) {
       setScoutCandidates(res.candidates);
