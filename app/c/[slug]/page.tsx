@@ -133,6 +133,11 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                 solicitudes
               </Link>
             ) : null}
+            {ctx.role === "admin" ? (
+              <Link href={`/c/${slug}/tandas`} className="text-highlight underline">
+                tandas
+              </Link>
+            ) : null}
           </div>
         </header>
 

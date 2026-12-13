@@ -298,3 +298,23 @@ describe("join request notices (ticket 019)", () => {
     expect(view.title).toBe("te aprobaron en la comunidad");
   });
 });
+
+describe("describeNotice, wave_open (ticket 018)", () => {
+  const payload = { community_id: "33333333-2222-4333-8444-555555555555", community_slug: "faro-test-018", community_name: "faro test 018", invite_code: "AB12CD34EF" };
+
+  it("says they get in and links to the invite they waited on", () => {
+    const view = describeNotice({ type: "wave_open", payload }, null);
+    expect(view.title).toBe('ya entrás a "faro test 018"');
+    expect(view.href).toBe("/invite/AB12CD34EF");
+    expect(view.linkLabel).toBe("sumarme");
+  });
+
+  it("drops the link when the code is not a plain code, instead of building a path from it", () => {
+    expect(describeNotice({ type: "wave_open", payload: { ...payload, invite_code: "../x" } }, null).href).toBeNull();
+    expect(describeNotice({ type: "wave_open", payload: { ...payload, invite_code: 5 } }, null).href).toBeNull();
+  });
+
+  it("falls back to generic words without a community name", () => {
+    expect(describeNotice({ type: "wave_open", payload: { invite_code: "AB12CD34EF" } }, null).title).toBe("ya entrás a la comunidad");
+  });
+});

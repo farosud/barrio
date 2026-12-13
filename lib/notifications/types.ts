@@ -65,7 +65,9 @@ export type InboxNotificationType =
   | "join_request_approved"
   | "join_request_declined"
   // Ticket 025: a host's announcement to the guests of a plan.
-  | "announcement";
+  | "announcement"
+  // Ticket 018: a wave opened and the person had asked to be told ("ya entrás").
+  | "wave_open";
 
 /**
  * notification_preferences.type for the "en la app" switch: ticket 010's
@@ -75,13 +77,19 @@ export type InboxNotificationType =
  * public.notification_preference_type() (SQL), which is what actually
  * filters the inbox.
  */
-export type InAppPreferenceType = NotificationPreferenceType | "scout_invite" | "plan_decision" | "announcement";
+export type InAppPreferenceType =
+  | NotificationPreferenceType
+  | "scout_invite"
+  | "plan_decision"
+  | "announcement"
+  | "wave_open";
 
 export const IN_APP_PREFERENCE_TYPES: InAppPreferenceType[] = [
   ...NOTIFICATION_PREFERENCE_TYPES,
   "scout_invite",
   "plan_decision",
   "announcement",
+  "wave_open",
 ];
 
 export const IN_APP_PREFERENCE_LABELS: Record<InAppPreferenceType, string> = {
@@ -89,6 +97,7 @@ export const IN_APP_PREFERENCE_LABELS: Record<InAppPreferenceType, string> = {
   scout_invite: "invitaciones a planes pensados para gente como vos",
   plan_decision: "respuesta a un plan que propusiste (aprobado, rechazado o con cambios)",
   announcement: "avisos de quien organiza un plan al que vas o quizás vas",
+  wave_open: "aviso de que se abrió la tanda de una comunidad a la que querés entrar",
 };
 
 /** True for the five types that also have an email (ticket 010). */
