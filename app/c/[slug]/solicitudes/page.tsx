@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { listJoinRequests } from "@/lib/communities/join";
-import { decideJoinRequestAction, setJoinQuestionAction } from "@/lib/communities/join-actions";
+import { approveJoinRequestAction, declineJoinRequestAction, setJoinQuestionAction } from "@/lib/communities/join-actions";
 import { roleLabel } from "@/lib/communities/role-labels";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
@@ -92,10 +92,10 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
                 <form className="flex gap-2">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="request_id" value={request.requestId} />
-                  <Button type="submit" name="decision" value="declined" formAction={decideJoinRequestAction} variant="secondary" className="flex-1">
+                  <Button type="submit" formAction={declineJoinRequestAction} variant="secondary" className="flex-1">
                     rechazar
                   </Button>
-                  <Button type="submit" name="decision" value="approved" formAction={decideJoinRequestAction} variant="primary" className="flex-1">
+                  <Button type="submit" formAction={approveJoinRequestAction} variant="primary" className="flex-1">
                     aprobar
                   </Button>
                 </form>

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   cleanJoinText,
   JOIN_QUESTION_MAX,
-  parseJoinDecision,
+  type JoinDecision,
   type RequestOutcome,
 } from "./join-validation";
 import { decideJoinRequest, joinPublicCommunity, requestToJoin, setJoinQuestion } from "./join";
@@ -49,16 +49,13 @@ export async function joinPublicAction(formData: FormData): Promise<void> {
   redirect(`/c/${slug}/unirme?joined=${outcome}`);
 }
 
-/** Approve or decline from the minimal queue; the clicked button's value says which. */
-export async function decideJoinRequestAction(formData: FormData): Promise<void> {
+async function decide(formData: FormData, decision: JoinDecision): Promise<void> {
   const slug = text(formData, "slug");
   const requestId = text(formData, "request_id");
-  const decision = parseJoinDecision(formData.get("decision"));
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
-  if (!decision) redirect(`/c/${slug}/solicitudes?error=decision_failed`);
 
   try {
     await decideJoinRequest(supabase, requestId, decision);
@@ -67,6 +64,16 @@ export async function decideJoinRequestAction(formData: FormData): Promise<void>
   }
 
   redirect(`/c/${slug}/solicitudes?decided=${decision}`);
+}
+
+/** Approve from the minimal queue. One action per button (like the approval queue), no reliance on the submitter's value. */
+export async function approveJoinRequestAction(formData: FormData): Promise<void> {
+  await decide(formData, "approved");
+}
+
+/** Decline from the minimal queue. */
+export async function declineJoinRequestAction(formData: FormData): Promise<void> {
+  await decide(formData, "declined");
 }
 
 /** Admin-only: the question shown on the request form. */
