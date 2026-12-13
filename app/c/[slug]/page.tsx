@@ -22,6 +22,7 @@ import { missingSocialNetworks, shouldShowSocialsNudge } from "@/lib/onboarding/
 import { SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/onboarding/social-handles";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { PendingSubmit } from "@/components/ui/pending-submit";
+import { LocalTimeHint } from "@/components/ui/local-time-hint";
 
 // Reads the member's session, community and the week's events per request - never prerendered.
 export const instant = false;
@@ -209,6 +210,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                     {formatDay(hero.startAt, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
                     {formatClock(hero.startAt, ctx.communityTimeZone)}
                   </p>
+                  <LocalTimeHint startAt={hero.startAt} communityTimeZone={ctx.communityTimeZone} />
                   <p className="text-sm text-text-muted">
                     {hero.goingCount} de {hero.maxPeople} lugares ocupados
                   </p>
@@ -238,6 +240,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                       {formatClock(event.startAt, ctx.communityTimeZone)} ·{" "}
                       {event.goingCount} de {event.maxPeople}
                     </p>
+                    <LocalTimeHint startAt={event.startAt} communityTimeZone={ctx.communityTimeZone} />
                     <p className="text-sm text-highlight">{event.reason}</p>
                   </Card>
                 </Link>
