@@ -1,59 +1,98 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
-import { getNotificationPreferences } from "@/lib/notifications/preferences";
-import { NOTIFICATION_PREFERENCE_LABELS, NOTIFICATION_PREFERENCE_TYPES } from "@/lib/notifications/types";
+import { getNotificationSettings } from "@/lib/notifications/preferences";
+import { IN_APP_PREFERENCE_LABELS, IN_APP_PREFERENCE_TYPES } from "@/lib/notifications/types";
 import { toggleNotificationPreferenceAction } from "@/lib/notifications/actions";
 
 // Reads the member's session and saved preferences per request - never prerendered.
 export const instant = false;
 
+const SWITCH_CLASSNAME =
+  "rounded-full px-3 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none";
+
 /**
- * /profile/notifications (ticket 010): per-type email on/off. In-app
- * notifications are never gated by this - only whether the separate,
- * optional email step also fires for that type (see docs/reminders.md).
+ * /profile/notifications: the one "avisos" settings screen. Two switches
+ * per type:
+ * - "en la app" (ticket 021): whether that kind shows in /avisos and counts
+ *   toward the unread badge. Applied when the inbox is read - the notice
+ *   row itself is still written, so switching back on brings them back.
+ * - "por email" (ticket 010): whether the separate, optional email step
+ *   also fires for that type (see docs/reminders.md). Only the five types
+ *   that have an email at all get this switch.
  */
 export default async function NotificationPreferencesPage() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
 
-  const preferences = await getNotificationPreferences(supabase, data.user.id);
+  const settings = await getNotificationSettings(supabase, data.user.id);
 
   return (
     <div className="flex flex-1 flex-col">
       <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
         <header className="space-y-1">
           <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">avisos por email</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lowercase">configurar avisos</h1>
           <p className="text-text-muted">
-            en barrio siempre vas a ver tus avisos acá adentro. esto es solo si también querés recibirlos por email.
+            elegí qué avisos querés ver en barrio y cuáles querés recibir también por email. si apagás uno en la app, deja de
+            aparecer en tus avisos y de contar como sin leer.
           </p>
         </header>
 
         <div className="space-y-3">
-          {NOTIFICATION_PREFERENCE_TYPES.map((type) => {
-            const enabled = preferences[type];
+          {IN_APP_PREFERENCE_TYPES.map((type) => {
+            const setting = settings[type];
+            const label = IN_APP_PREFERENCE_LABELS[type];
             return (
-              <Card key={type} className="flex items-center justify-between gap-4">
-                <p className="text-sm text-text-primary">{NOTIFICATION_PREFERENCE_LABELS[type]}</p>
-                <form action={toggleNotificationPreferenceAction}>
-                  <input type="hidden" name="type" value={type} />
-                  <input type="hidden" name="enabled" value={enabled ? "1" : "0"} />
-                  <Button type="submit" variant="secondary">
-                    {enabled ? "activado" : "desactivado"}
-                  </Button>
-                </form>
+              <Card key={type} className="space-y-3" data-testid={`notification-setting-${type}`}>
+                <p className="text-sm text-text-primary">{label}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form action={toggleNotificationPreferenceAction}>
+                    <input type="hidden" name="type" value={type} />
+                    <input type="hidden" name="channel" value="in_app" />
+                    <input type="hidden" name="enabled" value={setting.inApp ? "1" : "0"} />
+                    <button
+                      type="submit"
+                      aria-pressed={setting.inApp}
+                      aria-label={`${label}, en la app: ${setting.inApp ? "activado" : "desactivado"}`}
+                      className={`${SWITCH_CLASSNAME} ${setting.inApp ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
+                    >
+                      en la app: {setting.inApp ? "activado" : "desactivado"}
+                    </button>
+                  </form>
+                  {setting.email === null ? (
+                    <p className="text-xs text-text-muted">sin email para este aviso</p>
+                  ) : (
+                    <form action={toggleNotificationPreferenceAction}>
+                      <input type="hidden" name="type" value={type} />
+                      <input type="hidden" name="channel" value="email" />
+                      <input type="hidden" name="enabled" value={setting.email ? "1" : "0"} />
+                      <button
+                        type="submit"
+                        aria-pressed={setting.email}
+                        aria-label={`${label}, por email: ${setting.email ? "activado" : "desactivado"}`}
+                        className={`${SWITCH_CLASSNAME} ${setting.email ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
+                      >
+                        por email: {setting.email ? "activado" : "desactivado"}
+                      </button>
+                    </form>
+                  )}
+                </div>
               </Card>
             );
           })}
         </div>
 
-        <Link href="/profile" className="block text-sm text-text-muted underline">
-          volver a tu perfil
-        </Link>
+        <div className="space-y-2 text-sm">
+          <Link href="/avisos" className="block text-highlight underline">
+            ver tus avisos →
+          </Link>
+          <Link href="/profile" className="block text-text-muted underline">
+            volver a tu perfil
+          </Link>
+        </div>
       </main>
     </div>
   );

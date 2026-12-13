@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
-import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -47,7 +47,7 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
           </Card>
         </main>
 
-        <BottomTabBar communitySlug={slug} />
+        <MemberTabBar communitySlug={slug} />
       </div>
     );
   }
@@ -135,7 +135,7 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
         )}
       </main>
 
-      <BottomTabBar communitySlug={slug} />
+      <MemberTabBar communitySlug={slug} />
     </div>
   );
 }
