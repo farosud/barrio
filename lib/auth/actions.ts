@@ -113,6 +113,12 @@ export async function signInAction(formData: FormData): Promise<void> {
   redirect("/onboarding");
 }
 
+export async function signOutAction(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/welcome");
+}
+
 export async function signInWithGoogleAction(): Promise<void> {
   if (!isGoogleOAuthEnabled()) {
     redirect("/welcome?error=google_unavailable");

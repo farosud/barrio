@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { needsOnboarding } from "@/lib/onboarding/steps";
@@ -54,6 +55,7 @@ export default async function Home() {
         <p className="text-text-primary">
           tu acceso a {firstSuspension.communityName} está pausado hasta el {until}. si pensás que es un error, hablá con quien organiza la comunidad.
         </p>
+        <SignOutButton />
       </AuthShell>
     );
   }
@@ -85,6 +87,7 @@ export default async function Home() {
   return (
     <AuthShell title="todavía no sos parte de ninguna comunidad" subtitle={data.user.email ?? undefined}>
       <p className="text-text-primary">pedile un link de invitación a quien te invitó a Barrio para sumarte a una comunidad.</p>
+      <SignOutButton />
     </AuthShell>
   );
 }

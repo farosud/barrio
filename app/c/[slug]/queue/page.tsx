@@ -66,7 +66,11 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
         </div>
 
         {decided ? <FormNotice message="listo, guardamos tu decisión." /> : null}
-        {error ? <FormNotice message="no pudimos guardar esa decisión. probá de nuevo." /> : null}
+        {error === "note_required" ? (
+          <FormNotice message="para rechazar o pedir cambios, escribí una nota para quien propuso." />
+        ) : error ? (
+          <FormNotice message="no pudimos guardar esa decisión. probá de nuevo." />
+        ) : null}
 
         <div className="flex flex-wrap gap-2">
           <Link href={`/c/${slug}/queue`}>
