@@ -89,3 +89,5 @@ Run locally (no Docker on the build machine):
 8. **The preference check constraint was replaced** (drop and add) with the eight values. If ticket 019 or 022 also replaces it, the later migration wins and the two lists need merging.
 9. **Length is counted in characters as Postgres counts them** (an emoji is 1), in the form and in SQL.
 10. **The event page lists the 20 newest announcements**, no pagination.
+
+**Decided by Emi, 13 Dec 2026:** announcements stay in-app only.

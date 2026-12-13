@@ -32,3 +32,5 @@ Promote members to trusted host automatically when they meet the spec's rules, i
 ## Spec references
 
 - Section 3.5 (moving up and down).
+
+**Decided by Emi, 13 Dec 2026:** Faro uses manual trusted-host promotion. Other communities keep the default automatic.

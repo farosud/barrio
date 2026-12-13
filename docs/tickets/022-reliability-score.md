@@ -36,3 +36,5 @@ Compute each member's reliability from attendance and no-shows, and feed it into
 ## Spec references
 
 - Section 3.9 (reliability and no-shows).
+
+**Decided by Emi, 13 Dec 2026:** the coarse no-show tier is dropped from scout ranking. The no-show score stays for everything else.
