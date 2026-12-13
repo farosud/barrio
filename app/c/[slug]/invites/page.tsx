@@ -3,12 +3,12 @@ import { redirect } from "next/navigation";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CopyButton } from "@/components/invites/copy-button";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getCommunityBySlug, getMemberCommunities } from "@/lib/communities/service";
 import { createInviteAction, revokeInviteAction, rotateInviteAction } from "@/lib/invites/actions";
 import { inviteStatus, inviteStatusLabel, inviteUrl, listInvites } from "@/lib/invites/service";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session, community and invites per request - never prerendered.
 export const instant = false;
@@ -62,9 +62,9 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
 
         <form action={createInviteAction}>
           <input type="hidden" name="slug" value={slug} />
-          <Button type="submit" variant="primary" className="w-full">
+          <SubmitButton variant="primary" className="w-full">
             generar un link nuevo
-          </Button>
+          </SubmitButton>
         </form>
 
         <div className="space-y-3">
@@ -86,16 +86,16 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
                     <form action={rotateInviteAction}>
                       <input type="hidden" name="slug" value={slug} />
                       <input type="hidden" name="invite_id" value={invite.id} />
-                      <Button type="submit" variant="secondary">
+                      <SubmitButton variant="secondary">
                         rotar link
-                      </Button>
+                      </SubmitButton>
                     </form>
                     <form action={revokeInviteAction}>
                       <input type="hidden" name="slug" value={slug} />
                       <input type="hidden" name="invite_id" value={invite.id} />
-                      <Button type="submit" variant="secondary">
+                      <SubmitButton variant="secondary">
                         revocar
-                      </Button>
+                      </SubmitButton>
                     </form>
                   </div>
                 ) : null}

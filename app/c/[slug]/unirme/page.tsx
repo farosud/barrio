@@ -2,12 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CommunityRules } from "@/components/communities/community-rules";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { getCommunityLanding } from "@/lib/communities/join";
 import { joinPublicAction, requestToJoinAction } from "@/lib/communities/join-actions";
 import { isRequestOutcome, JOIN_OUTCOME_MESSAGES, REQUEST_OUTCOME_MESSAGES } from "@/lib/communities/join-validation";
 import { createClient } from "@/lib/supabase/server";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and the community's landing per request - never prerendered.
 export const instant = false;
@@ -61,9 +61,9 @@ export default async function JoinCommunityPage({ params, searchParams }: JoinPa
       ) : landing.accessMode === "public" ? (
         <form action={joinPublicAction}>
           <input type="hidden" name="slug" value={slug} />
-          <Button type="submit" variant="primary" className="w-full">
+          <SubmitButton variant="primary" className="w-full">
             sumarme
-          </Button>
+          </SubmitButton>
         </form>
       ) : pending ? (
         <p role="status" className="text-sm text-text-primary">
@@ -97,9 +97,9 @@ export default async function JoinCommunityPage({ params, searchParams }: JoinPa
               className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
             />
           </label>
-          <Button type="submit" variant="primary" className="w-full">
+          <SubmitButton variant="primary" className="w-full">
             pedir entrar
-          </Button>
+          </SubmitButton>
         </form>
       )}
 

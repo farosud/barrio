@@ -1,13 +1,14 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/lib/notifications/actions";
 import { describeNotice, formatNoticeAge, unreadLabel } from "@/lib/notifications/inbox";
 import { getUnreadCount, listInbox } from "@/lib/notifications/inbox-service";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { PendingSubmit } from "@/components/ui/pending-submit";
 
 // Reads the member's session and their own notices per request - never prerendered.
 export const instant = false;
@@ -48,9 +49,9 @@ export default async function InboxPage() {
 
         {unreadCount > 0 ? (
           <form action={markAllNotificationsReadAction}>
-            <Button type="submit" variant="secondary" className="w-full">
+            <SubmitButton variant="secondary" className="w-full">
               marcar todos como leídos
-            </Button>
+            </SubmitButton>
           </form>
         ) : null}
 
@@ -93,9 +94,9 @@ export default async function InboxPage() {
                         {unread ? (
                           <form action={markNotificationReadAction}>
                             <input type="hidden" name="id" value={notice.id} />
-                            <button type="submit" className="text-text-muted underline">
+                            <PendingSubmit className="text-text-muted underline">
                               marcar como leído
-                            </button>
+                            </PendingSubmit>
                           </form>
                         ) : null}
                       </div>

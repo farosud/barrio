@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { listJoinRequests } from "@/lib/communities/join";
@@ -11,6 +10,7 @@ import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { canApprove } from "@/lib/policy";
 import { formatDay } from "@/lib/time/zone";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session, role and the pending requests per request - never prerendered.
 export const instant = false;
@@ -93,12 +93,12 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
                 <form className="flex gap-2">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="request_id" value={request.requestId} />
-                  <Button type="submit" formAction={declineJoinRequestAction} variant="secondary" className="flex-1">
+                  <SubmitButton formAction={declineJoinRequestAction} variant="secondary" className="flex-1">
                     rechazar
-                  </Button>
-                  <Button type="submit" formAction={approveJoinRequestAction} variant="primary" className="flex-1">
+                  </SubmitButton>
+                  <SubmitButton formAction={approveJoinRequestAction} variant="primary" className="flex-1">
                     aprobar
-                  </Button>
+                  </SubmitButton>
                 </form>
               </Card>
             ))}
@@ -120,9 +120,9 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
                   className="h-12 w-full rounded-xl border border-white/10 bg-bg-sheet px-4 text-text-primary placeholder:text-text-muted/60"
                 />
               </label>
-              <Button type="submit" variant="secondary" className="w-full">
+              <SubmitButton variant="secondary" className="w-full">
                 guardar pregunta
-              </Button>
+              </SubmitButton>
             </form>
           </Card>
         ) : null}

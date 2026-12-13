@@ -30,6 +30,7 @@ import { getAnnouncementsRemaining, listEventAnnouncements } from "@/lib/announc
 import { announcementClosedReason } from "@/lib/announcements/validation";
 import { formatNoticeAge } from "@/lib/notifications/inbox";
 import { formatDay, formatClock } from "@/lib/time/zone";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { isUuid } from "@/lib/events/ids";
 
 // Reads the member's session, community and event per request - never prerendered.
@@ -396,9 +397,9 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                   placeholder="nota para quienes se anotaron (opcional)"
                   className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
                 />
-                <Button type="submit" variant="secondary" className="w-full">
+                <SubmitButton variant="secondary" className="w-full">
                   sí, cancelar plan
-                </Button>
+                </SubmitButton>
               </form>
             </details>
           </div>
@@ -423,9 +424,9 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               placeholder="contanos más (opcional)"
               className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
             />
-            <Button type="submit" variant="secondary" className="w-full">
+            <SubmitButton variant="secondary" className="w-full">
               enviar reporte
-            </Button>
+            </SubmitButton>
           </form>
         </details>
 
@@ -451,9 +452,9 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                 placeholder="contanos más (opcional)"
                 className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
               />
-              <Button type="submit" variant="secondary" className="w-full">
+              <SubmitButton variant="secondary" className="w-full">
                 reportar a quien organiza
-              </Button>
+              </SubmitButton>
             </form>
           </details>
         ) : null}

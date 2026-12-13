@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { FormNotice } from "@/components/ui/form-message";
@@ -13,6 +12,7 @@ import { approveProposalAction, declineProposalAction, requestChangesAction } fr
 import { listApprovalQueue } from "@/lib/approvals/service";
 import { canApprove, type EventType } from "@/lib/policy";
 import { formatDay, formatClock } from "@/lib/time/zone";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session, community and queue per request - never prerendered.
 export const instant = false;
@@ -122,15 +122,15 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                       rows={2}
                     />
                     <div className="flex gap-2">
-                      <Button type="submit" formAction={declineProposalAction} variant="secondary" className="flex-1">
+                      <SubmitButton formAction={declineProposalAction} variant="secondary" className="flex-1">
                         rechazar
-                      </Button>
-                      <Button type="submit" formAction={requestChangesAction} variant="secondary" className="flex-[1.2]">
+                      </SubmitButton>
+                      <SubmitButton formAction={requestChangesAction} variant="secondary" className="flex-[1.2]">
                         pedir cambios
-                      </Button>
-                      <Button type="submit" formAction={approveProposalAction} variant="primary" className="flex-1">
+                      </SubmitButton>
+                      <SubmitButton formAction={approveProposalAction} variant="primary" className="flex-1">
                         aprobar
-                      </Button>
+                      </SubmitButton>
                     </div>
                   </form>
                 </Card>

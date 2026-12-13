@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { signUpAction } from "@/lib/auth/actions";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { MIN_PASSWORD_LENGTH } from "@/lib/policy";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads searchParams per request (error messages, invite carry-through) - never prerendered.
 export const instant = false;
@@ -50,9 +50,9 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
           </span>
         </label>
 
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full">
           crear cuenta
-        </Button>
+        </SubmitButton>
       </form>
 
       <p className="text-center text-sm text-text-muted">

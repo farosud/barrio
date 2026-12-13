@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { PanelShell } from "@/components/panel/panel-shell";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { TextareaField } from "@/components/ui/textarea";
@@ -10,6 +9,7 @@ import { setReportStatusAction } from "@/lib/panel/actions";
 import { getReportQueue, type PanelReport } from "@/lib/panel/service";
 import { REPORT_REASONS } from "@/lib/safety/report-reasons";
 import { reportStatusLabel } from "@/lib/safety/report-status";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and the report queue per request - never prerendered.
 export const instant = false;
@@ -63,9 +63,9 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="report_id" value={report.reportId} />
               <input type="hidden" name="status" value="en_revision" />
-              <Button type="submit" variant="secondary">
+              <SubmitButton variant="secondary">
                 marcar en revisión
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
           <form action={setReportStatusAction} className="space-y-2">
@@ -82,9 +82,9 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
                 </span>
               </span>
             </label>
-            <Button type="submit" variant="primary">
+            <SubmitButton variant="primary">
               resolver
-            </Button>
+            </SubmitButton>
           </form>
         </div>
       )}

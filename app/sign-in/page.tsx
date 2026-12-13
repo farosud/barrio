@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { AuthError, AuthNotice, AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { signInAction } from "@/lib/auth/actions";
 import { authErrorMessage } from "@/lib/auth/messages";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads searchParams per request (error/reset messages, invite carry-through) - never prerendered.
 export const instant = false;
@@ -24,9 +24,9 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         <TextField label="email" name="email" type="email" autoComplete="email" required />
         <TextField label="contraseña" name="password" type="password" autoComplete="current-password" required />
 
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full">
           iniciar sesión
-        </Button>
+        </SubmitButton>
       </form>
 
       <p className="text-center text-sm text-text-muted">

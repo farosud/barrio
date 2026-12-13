@@ -7,6 +7,7 @@ import { IN_APP_PREFERENCE_LABELS, IN_APP_PREFERENCE_TYPES } from "@/lib/notific
 import { toggleNotificationPreferenceAction } from "@/lib/notifications/actions";
 import { PushDeviceCard } from "@/components/notifications/push-device-card";
 import { getPublicPushConfig } from "@/lib/push/config";
+import { PendingSubmit } from "@/components/ui/pending-submit";
 
 // Reads the member's session and saved preferences per request - never prerendered.
 export const instant = false;
@@ -62,14 +63,13 @@ export default async function NotificationPreferencesPage() {
                     <input type="hidden" name="type" value={type} />
                     <input type="hidden" name="channel" value="in_app" />
                     <input type="hidden" name="enabled" value={setting.inApp ? "1" : "0"} />
-                    <button
-                      type="submit"
+                    <PendingSubmit
                       aria-pressed={setting.inApp}
                       aria-label={`${label}, en la app: ${setting.inApp ? "activado" : "desactivado"}`}
                       className={`${SWITCH_CLASSNAME} ${setting.inApp ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
                     >
                       en la app: {setting.inApp ? "activado" : "desactivado"}
-                    </button>
+                    </PendingSubmit>
                   </form>
                   {setting.email === null ? (
                     <p className="text-xs text-text-muted">sin email para este aviso</p>
@@ -78,28 +78,26 @@ export default async function NotificationPreferencesPage() {
                       <input type="hidden" name="type" value={type} />
                       <input type="hidden" name="channel" value="email" />
                       <input type="hidden" name="enabled" value={setting.email ? "1" : "0"} />
-                      <button
-                        type="submit"
+                      <PendingSubmit
                         aria-pressed={setting.email}
                         aria-label={`${label}, por email: ${setting.email ? "activado" : "desactivado"}`}
                         className={`${SWITCH_CLASSNAME} ${setting.email ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
                       >
                         por email: {setting.email ? "activado" : "desactivado"}
-                      </button>
+                      </PendingSubmit>
                     </form>
                   )}
                   <form action={toggleNotificationPreferenceAction}>
                     <input type="hidden" name="type" value={type} />
                     <input type="hidden" name="channel" value="push" />
                     <input type="hidden" name="enabled" value={setting.push ? "1" : "0"} />
-                    <button
-                      type="submit"
+                    <PendingSubmit
                       aria-pressed={setting.push}
                       aria-label={`${label}, push: ${setting.push ? "activado" : "desactivado"}`}
                       className={`${SWITCH_CLASSNAME} ${setting.push ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
                     >
                       push: {setting.push ? "activado" : "desactivado"}
-                    </button>
+                    </PendingSubmit>
                   </form>
                 </div>
               </Card>

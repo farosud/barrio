@@ -1,13 +1,13 @@
 import { headers } from "next/headers";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { CopyButton } from "@/components/invites/copy-button";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requirePanelAccess } from "@/lib/panel/access";
 import { revokePanelInviteAction, rotatePanelInviteAction } from "@/lib/panel/actions";
 import { formatPanelDate } from "@/lib/panel/format";
 import { getPanelMembers } from "@/lib/panel/service";
 import { inviteStatus, inviteStatusLabel, inviteUrl, listInvites } from "@/lib/invites/service";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and the community's invites per request - never prerendered.
 export const instant = false;
@@ -55,16 +55,16 @@ export default async function PanelInvitesPage({ params, searchParams }: Invites
                     <form action={rotatePanelInviteAction}>
                       <input type="hidden" name="slug" value={slug} />
                       <input type="hidden" name="invite_id" value={invite.id} />
-                      <Button type="submit" variant="secondary">
+                      <SubmitButton variant="secondary">
                         rotar link
-                      </Button>
+                      </SubmitButton>
                     </form>
                     <form action={revokePanelInviteAction}>
                       <input type="hidden" name="slug" value={slug} />
                       <input type="hidden" name="invite_id" value={invite.id} />
-                      <Button type="submit" variant="secondary">
+                      <SubmitButton variant="secondary">
                         revocar
-                      </Button>
+                      </SubmitButton>
                     </form>
                   </div>
                 </div>
