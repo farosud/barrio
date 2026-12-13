@@ -47,7 +47,8 @@ begin
   if not exists (
     select 1 from public.memberships m where m.community_id = found.id and m.user_id = caller
   ) then
-    insert into public.memberships (community_id, user_id, role) values (found.id, caller, 'member');
+    insert into public.memberships (community_id, user_id, role, conduct_accepted_at)
+    values (found.id, caller, 'member', (select u.conduct_accepted_at from public.users u where u.id = caller));
   end if;
 
   return query select true, 'joined';

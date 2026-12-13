@@ -98,7 +98,8 @@ begin
     raise exception 'slug_taken';
   end;
 
-  insert into public.memberships (community_id, user_id, role) values (new_id, caller, 'admin');
+  insert into public.memberships (community_id, user_id, role, conduct_accepted_at)
+  values (new_id, caller, 'admin', (select u.conduct_accepted_at from public.users u where u.id = caller));
 
   attempt := 0;
   loop

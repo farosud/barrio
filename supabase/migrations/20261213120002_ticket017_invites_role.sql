@@ -31,6 +31,9 @@ as $$
   );
 $$;
 
+-- Builds on ticket 016's redeem_invite (20261213110002): the new membership
+-- still carries the caller's own conduct acceptance.
+--
 -- create or replace, not an edit to ticket 003's migration: same
 -- signature and every existing behaviour (not_found/expired/revoked/
 -- maxed_out, idempotent re-redemption, use_count bump), with one addition -
@@ -95,7 +98,8 @@ begin
       else 'member'::public.member_role
     end;
 
-    insert into public.memberships (community_id, user_id, role) values (found.community_id, caller, granted_role);
+    insert into public.memberships (community_id, user_id, role, conduct_accepted_at)
+      values (found.community_id, caller, granted_role, (select u.conduct_accepted_at from public.users u where u.id = caller));
     update public.invites set use_count = use_count + 1 where id = found.id;
   end if;
 
