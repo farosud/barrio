@@ -212,6 +212,8 @@ All times America/Mendoza.
   6. **Suspension or removal:** **OK**, the person gets no notice, and a removed host's plans are not auto-cancelled.
   7. **Sign-out:** **removes** the current device's push subscription.
 
+- 13 Dec 2026: Emi approved scheduled runs of the background jobs on the preview, free only (Vercel Hobby, GitHub Actions). Routes, schedule and limits are in `docs/reminders.md` (section "Scheduled runs on the preview") and `docs/tickets/ops-01-scheduled-jobs.md`.
+
 ## Blocked
 
 - None.

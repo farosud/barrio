@@ -46,6 +46,20 @@ promotion is logged in `role_changes` as automatic. See the Ticket 026 entry in 
 by the integration test, and handy for manually walking through a scenario without waiting for
 real time to pass.
 
+## Scheduled runs on the preview (ops 01)
+
+The preview (https://barrio-seven.vercel.app) runs the jobs on a schedule, free, with nothing beyond Vercel Hobby and GitHub Actions. Each job is an authenticated route, `GET /api/cron/<job>`, that needs `Authorization: Bearer $CRON_SECRET` (401 otherwise) and calls the same code as the `pnpm job:*` scripts. All of them are idempotent.
+
+| Route | Does | Where it runs | How often |
+|-------|------|---------------|-----------|
+| `/api/cron/waves` | opens scheduled waves whose date has passed (`job:waves`) | Vercel cron | daily, 08:00 UTC (05:00 Mendoza) |
+| `/api/cron/no-shows` | automatic no-show marks | Vercel cron | daily, 08:10 UTC |
+| `/api/cron/promotion` | trusted-host promotion (manual communities are skipped) | Vercel cron | daily, 08:20 UTC |
+
+Vercel Hobby crons run at most once a day and may start up to an hour late. `CRON_SECRET` is a sensitive Vercel env var, and Vercel sends it by itself. The routes need `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, which the preview already has.
+
+Locally, nothing changes: run `pnpm job:reminders`, `pnpm job:push` and `pnpm job:waves` by hand. Email and web push stay off on the preview, so the `reminders` route only writes in-app notices and the `push` route answers `enabled: false`.
+
 ## Turning on local email delivery (Mailpit)
 
 Off by default. To turn it on:
