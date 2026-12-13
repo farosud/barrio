@@ -2,6 +2,8 @@
 // local Supabase stack's Mailpit catcher the same way
 // lib/auth/service.integration.test.ts does, since ticket 004's onboarding
 // starts only after a member verifies their email.
+import type { Page } from "@playwright/test";
+import { Client as PgClient } from "pg";
 
 const MAILPIT_URL = process.env.SUPABASE_MAILPIT_URL;
 
@@ -27,4 +29,57 @@ export async function fetchVerificationCode(email: string): Promise<string> {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   throw new Error(`No verification email found for ${email}`);
+}
+
+/**
+ * Ticket 007: the approval queue needs an organizer/admin, and every path
+ * a browser can take (sign-up, invite redemption) only ever creates a
+ * plain member - same as ticket 005's change_member_role, which itself
+ * requires an existing organizer/admin to call it. Rather than seed a
+ * reviewer with a known password (the seed's dummy accounts have none -
+ * see supabase/seed.sql), this connects directly to the local Postgres
+ * instance (SUPABASE_DB_URL, same approach as
+ * lib/invites/service.integration.test.ts) to promote a just-created test
+ * member straight to organizer for Faro, bypassing RLS entirely - this is
+ * test setup, not something the app itself ever does.
+ */
+export async function promoteToOrganizer(email: string, communitySlug: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.memberships m
+         set role = 'organizer'
+         from auth.users u, public.communities c
+        where m.user_id = u.id and m.community_id = c.id
+          and u.email = $1 and c.slug = $2`,
+      [email, communitySlug],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+// FARO-DEMO-VALID is the seed's always-valid invite code (supabase/seed.sql) -
+// unlimited uses, no expiry, safe to redeem repeatedly from e2e tests.
+export async function joinFaroAndVerify(page: Page, label: string): Promise<string> {
+  const email = uniqueEmail(label);
+
+  await page.goto("/sign-up?invite=FARO-DEMO-VALID");
+  await page.getByLabel("email").fill(email);
+  await page.getByLabel("contraseña").fill("testpassword123");
+  await page.getByRole("checkbox", { name: "confirmo que tengo 18 años o más." }).check();
+  await page.getByRole("button", { name: "crear cuenta" }).click();
+
+  await page.waitForURL(/\/verify/);
+  const code = await fetchVerificationCode(email);
+  await page.getByLabel("código de 6 dígitos").fill(code);
+  await page.getByRole("button", { name: "confirmar" }).click();
+
+  await page.waitForURL(/\/onboarding/);
+  return email;
 }

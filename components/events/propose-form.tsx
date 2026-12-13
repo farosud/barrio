@@ -180,6 +180,13 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
           {repeatWeekly ? ` se crearon ${result.events.length} fechas semanales, una por semana.` : ""}
         </p>
         <div className="flex flex-col gap-3">
+          {first ? (
+            <Link href={`/c/${communitySlug}/events/${first.id}`}>
+              <Button variant="secondary" className="w-full">
+                ver mi propuesta
+              </Button>
+            </Link>
+          ) : null}
           <Link href={`/c/${communitySlug}`}>
             <Button variant="primary" className="w-full">
               volver al feed

@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { FormNotice } from "@/components/ui/form-message";
+import { roleLabel } from "@/lib/communities/role-labels";
+import { getMemberCommunities } from "@/lib/communities/service";
+import { EVENT_TYPE_LABELS, EVENT_TYPES, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
+import { requireCommunityMember } from "@/lib/events/require-community-member";
+import { approveProposalAction, declineProposalAction, requestChangesAction } from "@/lib/approvals/actions";
+import { listApprovalQueue } from "@/lib/approvals/service";
+import { canApprove, type EventType } from "@/lib/policy";
+
+// Reads the member's session, community and queue per request - never prerendered.
+export const instant = false;
+
+type QueuePageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ type?: string; decided?: string; error?: string }>;
+};
+
+/**
+ * Ticket 007's approval queue (mockup 10): pending proposals for Faro
+ * organizers and admins only - lib/policy's canApprove() gates the page
+ * (an organizer sees the queue, a member or trusted host sees the same
+ * "this is organizers/admins only" message the clickable demo shows),
+ * and decide_approval() enforces the same rule again server-side.
+ */
+export default async function QueuePage({ params, searchParams }: QueuePageProps) {
+  const { slug } = await params;
+  const { type, decided, error } = await searchParams;
+  const ctx = await requireCommunityMember(slug);
+  const communities = await getMemberCommunities(ctx.supabase);
+
+  if (!canApprove(ctx.role)) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <CommunitySwitcher communities={communities} currentSlug={slug} />
+        <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+          <h1 className="text-2xl font-semibold tracking-tight lowercase">para aprobar</h1>
+          <Card className="space-y-2">
+            <p className="text-text-primary">
+              esta cola es solo para organizadores y admins. ahora sos {roleLabel(ctx.role)}.
+            </p>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  const typeFilter = type && (EVENT_TYPES as string[]).includes(type) ? (type as EventType) : undefined;
+  const queue = await listApprovalQueue(ctx.supabase, ctx.communityId, typeFilter);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <CommunitySwitcher communities={communities} currentSlug={slug} />
+      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+        <div className="flex items-baseline justify-between">
+          <h1 className="text-2xl font-semibold tracking-tight lowercase">para aprobar</h1>
+          <p className="text-text-muted">{queue.length}</p>
+        </div>
+
+        {decided ? <FormNotice message="listo, guardamos tu decisión." /> : null}
+        {error ? <FormNotice message="no pudimos guardar esa decisión. probá de nuevo." /> : null}
+
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/c/${slug}/queue`}>
+            <Chip selected={!typeFilter}>todos</Chip>
+          </Link>
+          {EVENT_TYPES.map((t) => (
+            <Link key={t} href={`/c/${slug}/queue?type=${t}`}>
+              <Chip selected={typeFilter === t}>{EVENT_TYPE_LABELS[t]}</Chip>
+            </Link>
+          ))}
+        </div>
+
+        {queue.length === 0 ? (
+          <p className="text-text-muted">todo al día. no hay nada para aprobar.</p>
+        ) : (
+          <div className="space-y-3">
+            {queue.map((item) => {
+              const startDate = new Date(item.startAt);
+              const whyLabel = item.approvalStatus === "changes_requested"
+                ? "pediste cambios · esperando respuesta"
+                : item.needsSafetyChecklist
+                  ? `${EVENT_TYPE_LABELS[item.type]}: necesita el checklist de seguridad`
+                  : `${EVENT_TYPE_LABELS[item.type]}: necesita aprobación`;
+
+              return (
+                <Card key={item.eventId} className="space-y-3">
+                  <div>
+                    <p className="text-lg font-medium">{item.title}</p>
+                    <p className="text-sm text-text-muted">
+                      {startDate.toLocaleDateString("es-AR", { day: "numeric", month: "long" })} ·{" "}
+                      {startDate.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })} ·{" "}
+                      {LOCATION_TYPE_LABELS[item.locationType]} · {item.maxPeople} cupos
+                    </p>
+                  </div>
+                  <p className="text-sm text-text-primary">
+                    propone <span className="font-semibold">{item.hostDisplayName ?? "un miembro"}</span>
+                    {item.hostRole ? ` · ${roleLabel(item.hostRole)}` : ""}
+                  </p>
+                  <p className="text-sm text-warning">{whyLabel}</p>
+
+                  <form className="space-y-2">
+                    <input type="hidden" name="slug" value={slug} />
+                    <input type="hidden" name="community_id" value={ctx.communityId} />
+                    <input type="hidden" name="event_id" value={item.eventId} />
+                    <textarea
+                      name="reason"
+                      placeholder="nota para quien propuso (obligatoria para rechazar o pedir cambios)"
+                      className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
+                      rows={2}
+                    />
+                    <div className="flex gap-2">
+                      <Button type="submit" formAction={declineProposalAction} variant="secondary" className="flex-1">
+                        rechazar
+                      </Button>
+                      <Button type="submit" formAction={requestChangesAction} variant="secondary" className="flex-[1.2]">
+                        pedir cambios
+                      </Button>
+                      <Button type="submit" formAction={approveProposalAction} variant="primary" className="flex-1">
+                        aprobar
+                      </Button>
+                    </div>
+                  </form>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,25 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { fetchVerificationCode, uniqueEmail } from "./helpers";
-
-// FARO-DEMO-VALID is the seed's always-valid invite code (supabase/seed.sql) -
-// unlimited uses, no expiry, safe to redeem repeatedly from e2e tests.
-async function joinFaroAndVerify(page: Page, label: string): Promise<string> {
-  const email = uniqueEmail(label);
-
-  await page.goto("/sign-up?invite=FARO-DEMO-VALID");
-  await page.getByLabel("email").fill(email);
-  await page.getByLabel("contraseña").fill("testpassword123");
-  await page.getByRole("checkbox", { name: "confirmo que tengo 18 años o más." }).check();
-  await page.getByRole("button", { name: "crear cuenta" }).click();
-
-  await page.waitForURL(/\/verify/);
-  const code = await fetchVerificationCode(email);
-  await page.getByLabel("código de 6 dígitos").fill(code);
-  await page.getByRole("button", { name: "confirmar" }).click();
-
-  await page.waitForURL(/\/onboarding/);
-  return email;
-}
+import { expect, test } from "@playwright/test";
+import { joinFaroAndVerify } from "./helpers";
 
 test("a member proposes a casual meetup with no link and it publishes immediately", async ({ page }) => {
   await joinFaroAndVerify(page, "propose-publish");
