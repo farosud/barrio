@@ -18,6 +18,9 @@ export function CommunitySwitcher({ communities, currentSlug }: CommunitySwitche
           <Chip selected={community.slug === currentSlug}>{community.name}</Chip>
         </Link>
       ))}
+      <Link href="/comunidades/nueva">
+        <Chip>crear</Chip>
+      </Link>
     </nav>
   );
 }

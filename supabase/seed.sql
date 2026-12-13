@@ -22,8 +22,8 @@ declare
   member2_id uuid;
   member3_id uuid;
 begin
-  insert into public.communities (slug, name, time_zone, locale, invite_only)
-  values ('faro', 'Faro', 'America/Argentina/Mendoza', 'es-AR', true)
+  insert into public.communities (slug, name, time_zone, locale, access_mode)
+  values ('faro', 'Faro', 'America/Argentina/Mendoza', 'es-AR', 'invite_only')
   returning id into faro_id;
 
   -- Dummy members, one per fixed role.
