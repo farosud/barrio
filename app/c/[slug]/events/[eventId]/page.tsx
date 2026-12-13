@@ -36,6 +36,7 @@ import { hideFromFeedAction } from "@/lib/feed/hide-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
+import { LocalTimeHint } from "@/components/ui/local-time-hint";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -182,6 +183,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
             {formatClock(startDate, ctx.communityTimeZone)}
           </p>
+          <LocalTimeHint startAt={event.startAt} communityTimeZone={ctx.communityTimeZone} />
         </header>
 
         <div className="flex flex-wrap gap-2">

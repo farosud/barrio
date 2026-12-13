@@ -11,6 +11,7 @@ import { renderCheckinQrSvg } from "@/lib/checkin/render";
 import { getMyCheckinStatus, getOrCreateMyCheckinToken } from "@/lib/checkin/service";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { isUuid } from "@/lib/events/ids";
+import { LocalTimeHint } from "@/components/ui/local-time-hint";
 
 // Reads the member's session, event and own rsvp/token per request - never prerendered.
 export const instant = false;
@@ -54,6 +55,7 @@ export default async function TicketPage({ params }: TicketPageProps) {
             {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
             {formatClock(startDate, ctx.communityTimeZone)}
           </p>
+          <LocalTimeHint startAt={event.startAt} communityTimeZone={ctx.communityTimeZone} />
         </header>
 
         {isGoing ? (
