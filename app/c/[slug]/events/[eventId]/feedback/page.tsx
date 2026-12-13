@@ -10,6 +10,7 @@ import { canSubmitFeedback } from "@/lib/policy";
 import { getMyRsvp } from "@/lib/rsvp/service";
 import { getEventAttendees, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
+import { isUuid } from "@/lib/events/ids";
 
 // Reads the member's session, RSVP and the feedback window per request - never prerendered.
 export const instant = false;
@@ -21,6 +22,7 @@ type FeedbackPageProps = {
 /** Ticket 009: "¿cómo estuvo?" - only a "going" attendee, within the 48-hour window, once per plan. */
 export default async function FeedbackPage({ params }: FeedbackPageProps) {
   const { slug, eventId } = await params;
+  if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([getMemberCommunities(ctx.supabase), getEventDetail(ctx.supabase, eventId)]);
 

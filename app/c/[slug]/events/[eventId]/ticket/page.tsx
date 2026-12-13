@@ -10,6 +10,7 @@ import { buildCheckinPayload } from "@/lib/checkin/qr";
 import { renderCheckinQrSvg } from "@/lib/checkin/render";
 import { getMyCheckinStatus, getOrCreateMyCheckinToken } from "@/lib/checkin/service";
 import { formatDay, formatClock } from "@/lib/time/zone";
+import { isUuid } from "@/lib/events/ids";
 
 // Reads the member's session, event and own rsvp/token per request - never prerendered.
 export const instant = false;
@@ -26,6 +27,7 @@ type TicketPageProps = {
  */
 export default async function TicketPage({ params }: TicketPageProps) {
   const { slug, eventId } = await params;
+  if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),
