@@ -15,6 +15,7 @@ import { enqueueDueReminders, sendPendingEmails } from "../lib/notifications/job
 import { markDueNoShows } from "../lib/reliability/job";
 import { promoteTrustedHosts } from "../lib/promotion/job";
 import { sendPendingPushes } from "../lib/push/job";
+import { openDueWaves } from "../lib/waves/job";
 import { withWebPushEnv } from "./job-env";
 
 function readStatusEnv(): Record<string, string> {
@@ -53,6 +54,10 @@ async function main() {
   // Ticket 022: the same loop also writes automatic no-show marks (idempotent).
   const markedNoShows = await markDueNoShows(supabase, now);
   console.log(`marked ${markedNoShows} new no-show(s)`);
+
+  // Waves open on their open date (Emi, 13 Dec 2026). Idempotent.
+  const openedWaves = await openDueWaves(supabase, now);
+  console.log(`opened ${openedWaves} due wave(s)`);
 
   // Ticket 026: the nightly trusted-host promotion (idempotent; manual communities are skipped).
   const promoted = await promoteTrustedHosts(supabase, now);
