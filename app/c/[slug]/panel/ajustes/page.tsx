@@ -1,0 +1,86 @@
+import { PanelShell } from "@/components/panel/panel-shell";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { TextField } from "@/components/ui/text-field";
+import { TextareaField } from "@/components/ui/textarea";
+import { PALETTE, PALETTE_KEYS, paletteGradientStyle } from "@/lib/communities/palette";
+import { requirePanelAccess } from "@/lib/panel/access";
+import { updateSettingsAction } from "@/lib/panel/actions";
+import { getCommunitySettings, type AccessMode } from "@/lib/panel/service";
+import { canEditSettings } from "@/lib/policy";
+
+// Reads the member's session and the community's settings per request - never prerendered.
+export const instant = false;
+
+type SettingsPageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
+};
+
+const ACCESS_LABELS: Record<AccessMode, string> = {
+  public: "pública: cualquiera puede entrar",
+  request: "con solicitud: alguien del equipo aprueba",
+  invite_only: "solo por invitación",
+};
+
+/**
+ * Ticket 023: community settings - name, color, who can enter and the rules
+ * text (017). Admins only; organizers see the current values read-only.
+ * Event-type permissions are deliberately not editable here (fixed matrix,
+ * spec 3.5; AGENTS.md rules out editing them in P0).
+ */
+export default async function PanelSettingsPage({ params, searchParams }: SettingsPageProps) {
+  const { slug } = await params;
+  const { ok, error } = await searchParams;
+  const ctx = await requirePanelAccess(slug);
+  const settings = await getCommunitySettings(ctx.supabase, ctx.communityId);
+  const editable = canEditSettings(ctx.role);
+
+  return (
+    <PanelShell ctx={ctx} active="ajustes" title="ajustes" ok={ok} error={error}>
+      {!settings ? (
+        <p className="text-text-muted">no pudimos cargar los ajustes.</p>
+      ) : !editable ? (
+        <Card className="space-y-2">
+          <p className="text-sm text-text-primary">solo los admins cambian los ajustes de la comunidad.</p>
+          <p className="text-sm text-text-muted">nombre: {settings.name}</p>
+          <p className="text-sm text-text-muted">entrada: {ACCESS_LABELS[settings.accessMode]}</p>
+        </Card>
+      ) : (
+        <form action={updateSettingsAction} className="space-y-4">
+          <input type="hidden" name="slug" value={slug} />
+          <TextField label="nombre de la comunidad" name="name" defaultValue={settings.name} required maxLength={60} />
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm text-text-muted">color</legend>
+            <div className="flex flex-wrap gap-3">
+              {PALETTE_KEYS.map((key) => (
+                <label key={key} className="flex flex-col items-center gap-1 text-xs text-text-muted">
+                  <span className="h-10 w-10 rounded-full" style={paletteGradientStyle(key)} />
+                  <input type="radio" name="accent_key" value={key} defaultChecked={(settings.accentKey ?? "sunset") === key} />
+                  {PALETTE[key].label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm text-text-muted">quién puede entrar</legend>
+            {(Object.keys(ACCESS_LABELS) as AccessMode[]).map((mode) => (
+              <label key={mode} className="flex items-center gap-2 text-sm text-text-primary">
+                <input type="radio" name="access_mode" value={mode} defaultChecked={settings.accessMode === mode} />
+                {ACCESS_LABELS[mode]}
+              </label>
+            ))}
+          </fieldset>
+
+          <TextareaField label="reglas de la comunidad" name="rules" rows={6} defaultValue={settings.rules ?? ""} maxLength={2000} />
+
+          <Button type="submit" variant="primary" className="w-full">
+            guardar ajustes
+          </Button>
+        </form>
+      )}
+    </PanelShell>
+  );
+}
