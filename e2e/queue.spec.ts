@@ -86,3 +86,26 @@ test("an organizer declining a proposal keeps it unpublished and records the not
   await proposerContext.close();
   await organizerContext.close();
 });
+
+test("declining without a note says a note is needed and leaves the proposal in the queue", async ({ browser }) => {
+  const proposerContext = await browser.newContext();
+  const proposerPage = await proposerContext.newPage();
+  await joinFaroAndVerify(proposerPage, "queue-nonote-proposer");
+  await proposeWorkshop(proposerPage, "taller sin nota e2e");
+
+  const organizerContext = await browser.newContext();
+  const organizerPage = await organizerContext.newPage();
+  const organizerEmail = await joinFaroAndVerify(organizerPage, "queue-nonote-organizer");
+  await promoteToOrganizer(organizerEmail, "faro");
+
+  await organizerPage.goto("/c/faro/queue");
+  await queueCard(organizerPage, "taller sin nota e2e").getByRole("button", { name: "rechazar" }).click();
+
+  await organizerPage.waitForURL(/\/queue\?error=note_required/);
+  await expect(organizerPage.getByText("para rechazar o pedir cambios, escribí una nota para quien propuso.")).toBeVisible();
+  await expect(queueCard(organizerPage, "taller sin nota e2e")).toHaveCount(1);
+
+  await proposerContext.close();
+  await organizerContext.close();
+});
+
