@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
-import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
@@ -84,7 +84,7 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
         )}
       </main>
 
-      <BottomTabBar active="mis-planes" communitySlug={slug} />
+      <MemberTabBar active="mis-planes" communitySlug={slug} />
     </div>
   );
 }

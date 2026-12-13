@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Chip } from "@/components/ui/chip";
 import { FormNotice, FormError } from "@/components/ui/form-message";
 import { BlockConfirm } from "@/components/safety/block-confirm";
@@ -80,7 +80,7 @@ export default async function MemberProfilePage({ params, searchParams }: Member
         ) : null}
       </main>
 
-      <BottomTabBar communitySlug={slug} />
+      <MemberTabBar communitySlug={slug} />
     </div>
   );
 }

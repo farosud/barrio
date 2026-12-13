@@ -105,7 +105,27 @@ as everywhere else), and hide any event hosted by someone the member has blocked
 
 ## Notification preferences
 
-`/profile/notifications` - five per-type email toggles (`reminder` covers both the 24h and 2h
-reminder; the other four match the ticket's own list: RSVP confirmation, event change,
-cancellation, feedback request). In-app notifications are never gated by this. A missing
-preference row means "on".
+`/profile/notifications` ("configurar avisos") - two switches per type. A missing preference row
+means both are "on".
+
+- **por email** (ticket 010, `email_enabled`): five types - `reminder` covers both the 24h and 2h
+  reminder; the other four match the ticket's own list: RSVP confirmation, event change,
+  cancellation, feedback request. This only decides whether the optional email step fires.
+- **en la app** (ticket 021, `in_app_enabled`): the same five plus `scout_invite` and
+  `plan_decision` (approved, declined or changes requested on a plan the member proposed). These
+  two have no email at all. Switching a type off hides it from the inbox and the unread count; the
+  notice row is still written, so switching it back on brings the notices back.
+
+The two switches are independent: neither changes the other.
+
+## The inbox (ticket 021)
+
+`/avisos` lists the member's own notices, newest first, with an unread badge on the "vos" tab and
+on the feed's bell. It reads through `get_inbox_notifications()` /
+`get_unread_notification_count()` and writes only through `mark_notifications_read()`, which sets
+`read_at` on the caller's own rows and nothing else. A client still cannot insert, update or
+delete a notice.
+
+Kinds added by ticket 021: `plan_approved`, `plan_declined`, `plan_changes_requested` (written by
+`decide_approval()` for the proposer). In-app only - the email job skips any kind it has no
+template for, exactly as it already did for `scout_invite`.

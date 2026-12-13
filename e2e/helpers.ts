@@ -240,3 +240,31 @@ export async function createPublishedGoingEvent(email: string, communitySlug: st
     await client.end();
   }
 }
+
+/**
+ * Ticket 021: the inbox e2e spec needs specific notices in a member's
+ * inbox (a changed plan, a reminder, a notice whose plan no longer exists).
+ * The app has no client path that writes one - only the security definer
+ * producers do, and each already has its own tests - so this inserts the
+ * row directly, same direct-Postgres approach as promoteToOrganizer (test
+ * setup only). Returns the new notice's id.
+ */
+export async function insertNotice(email: string, type: string, payload: Record<string, unknown>): Promise<string> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query(
+      `insert into public.notifications (user_id, type, payload)
+       select u.id, $2, $3::jsonb from auth.users u where u.email = $1
+       returning id`,
+      [email, type, JSON.stringify(payload)],
+    );
+    return rows[0].id;
+  } finally {
+    await client.end();
+  }
+}
