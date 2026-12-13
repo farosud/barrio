@@ -88,7 +88,8 @@ test("a member who is not an admin does not get the waves controls", async ({ br
   await joinFaroAndVerify(memberPage, "wvna-member");
   await memberPage.goto(`/c/${slug}/unirme`);
   await memberPage.getByRole("button", { name: "sumarme" }).click();
-  await expect(memberPage).toHaveURL(new RegExp(`/c/${slug}`));
+  // The unirme page's own URL also starts with /c/<slug>, so wait for the feed itself.
+  await expect(memberPage.getByRole("heading", { name: `esta semana en comunidad sin olas ${slug}` })).toBeVisible();
 
   await memberPage.goto(`/c/${slug}/tandas`);
   await expect(memberPage.getByText("las tandas son solo para admins")).toBeVisible();
