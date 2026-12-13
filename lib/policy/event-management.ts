@@ -6,7 +6,7 @@ import type { MemberRole } from "./types";
  * who can already read its online link and decide its approval, mirrored
  * from the `manages_event()` row level security helper (see
  * supabase/migrations/20261212210005_approvals_rsvps.sql and
- * update_event()/cancel_event(), which re-check this again inside their
+ * update_plan()/cancel_plan_cascade(), which re-check this again inside their
  * security definer bodies). A plain member or trusted host who neither
  * hosts nor co-hosts the event cannot edit or cancel it.
  */
