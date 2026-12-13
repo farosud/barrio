@@ -1,0 +1,106 @@
+# Reminders, ICS and notifications (ticket 010)
+
+Local only, as always: no hosted cron, no outgoing email to real people, no Resend/SES/etc.
+account. Everything below runs against the local Supabase CLI stack (`pnpm db:start`).
+
+## In-app notifications
+
+Every reminder and notice is first a row in `public.notifications` (readable only by its own
+`user_id` - see the RLS policy). The job and every write path that produces one
+(`enqueue_due_reminders`, `set_rsvp`, `cancel_event`, `reschedule_event`) is idempotent: each
+insert carries a `dedupe_key` unique per `(rsvp, reminder kind)` (or per `(rsvp, kind,
+ics_sequence)` for change/cancel notices), so running the job twice - or calling an action twice -
+never creates a duplicate.
+
+Kinds: `reminder_24h`, `reminder_2h`, `rsvp_confirmation`, `event_changed`, `event_cancelled`,
+`feedback_request`. `notifications.type` is a plain `text` column, not a Postgres enum, so a
+different ticket adding its own kind (e.g. ticket 012's scout invite) never needs a migration here
+and can't collide with this one.
+
+## Running the job locally
+
+```sh
+pnpm db:start          # if not already running
+pnpm job:reminders      # runs scripts/job-reminders.ts via tsx
+```
+
+This calls `enqueue_due_reminders(now())` (24h/2h reminders to "going" RSVPs only - never
+waitlisted - plus the post-event feedback request, reusing ticket 009's
+`event_effective_end_at()`), then the optional email step (see below). There is no hosted
+scheduler; run it by hand, or loop it yourself for a local "cron":
+
+```sh
+while true; do pnpm job:reminders; sleep 300; done
+```
+
+`--now=<ISO8601>` overrides the clock, e.g. `pnpm job:reminders --now=2026-12-20T12:00:00Z` - used
+by the integration test, and handy for manually walking through a scenario without waiting for
+real time to pass.
+
+## Turning on local email delivery (Mailpit)
+
+Off by default. To turn it on:
+
+1. `supabase/config.jsonc`'s `local_smtp.smtp_port` is set to `54325` (uncommented from the CLI's
+   own default) so Mailpit's SMTP intake is reachable from the host, not just its web UI.
+   Confirm with `supabase status` or by checking `docker ps` for the `supabase_inbucket_*`
+   container's port mapping.
+2. Set `EMAIL_TO_LOCAL_MAILPIT=true` in `.env.local` (and wherever `pnpm job:reminders` runs from -
+   it reads real env, not Next's `.env.local` loader, since it's a standalone script).
+3. Run `pnpm job:reminders`.
+4. View what would have been sent at Mailpit's web UI, `http://127.0.0.1:54324` (same catcher
+   ticket 003's verification emails already use), or its API
+   (`GET http://127.0.0.1:54324/api/v1/messages`).
+
+The sender (`lib/notifications/mailer.ts`) hard-refuses any SMTP host that isn't `127.x.x.x`,
+`localhost` or `::1` (`assertLoopbackSmtpHost`, unit tested) - there is no code path that can reach
+a real mail server, by construction, not just by the env flag being off.
+
+Every email a member hasn't turned off (per type, `/profile/notifications`) carries an
+unsubscribe link (`/unsubscribe?u=...&type=...&s=...`, HMAC-signed, no login needed) that flips
+just that one preference off.
+
+## ICS / calendar
+
+- Per-event download and "add to calendar": `/c/<slug>/events/<id>/calendar.ics`, plus a Google
+  Calendar template link and an Apple Calendar button (the same `.ics` link - Apple Calendar has
+  no separate template scheme) on the event page. Respects the same address/online-link visibility
+  rules as the rest of the app (nothing new to leak).
+- Cancelling a plan (`cancel_event`) emits `METHOD:CANCEL` / `STATUS:CANCELLED` for that one
+  export; a plan that's merely cancelled while still showing up in someone's private *feed*
+  (below) shows `STATUS:CANCELLED` there too, under an overall `METHOD:PUBLISH` (a subscription
+  feed isn't a one-off cancellation notice - see `lib/calendar/ics.ts`'s comment).
+- Times are always UTC (`DTSTART`/`DTEND` with a `Z` suffix) rather than a `VTIMEZONE` block - just
+  as correct for any calendar app, and Faro's fixed `America/Argentina/Mendoza` offset never
+  observes DST (same call ticket 006 made for "repeat weekly").
+
+### The private per-member feed
+
+`/profile/calendar` lets a member generate (or rotate, or revoke) a secret feed URL -
+`/calendar/<token>.ics` - of their own "going"/"maybe" RSVPs across every community. The plaintext
+token is shown exactly once, right after generating it; only its sha-256 hash is ever stored
+(`calendar_feed_tokens.token_hash`). Rotating overwrites the hash in place, so the old link 404s
+immediately - no separate "disable" step. The feed route authenticates by token only (no session,
+no cookies) through two narrow security-definer functions
+(`is_calendar_feed_token_valid`/`get_calendar_feed_events`, granted to `anon`) that never return
+the hash or the plaintext, mask the address/online link for a "maybe" RSVP (same going-only rule
+as everywhere else), and hide any event hosted by someone the member has blocked.
+
+## Safety: report and block
+
+- "Reportar este plan" (ticket 006) now also records the event's `community_id`, so an
+  organizer/admin of that community can read it (`reports read within managed community`); a new
+  "reportar o bloquear a quien organiza" on the event page covers the person as well as the plan.
+- Blocking is a direct insert/delete against `blocks` (own row only, RLS - no security definer
+  function needed, the table's own `blocks_not_self` check and FKs cover everything else).
+  `/profile/blocks` is the only place to see and undo a block: once blocked, the normal `events`/
+  `profiles` RLS hides that person's events (and name) from the blocker too, so there's no event
+  page left to find an "unblock" button on - `get_my_blocks()` deliberately bypasses that same
+  hiding for the blocker's own list.
+
+## Notification preferences
+
+`/profile/notifications` - five per-type email toggles (`reminder` covers both the 24h and 2h
+reminder; the other four match the ticket's own list: RSVP confirmation, event change,
+cancellation, feedback request). In-app notifications are never gated by this. A missing
+preference row means "on".
