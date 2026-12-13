@@ -11,6 +11,8 @@ test("a plain member cannot open the panel", async ({ browser }) => {
 });
 
 test("an organizer resolves a report with a note and changes a member's role", async ({ browser }) => {
+  // Four signed-in people and a dozen server actions: the default 60s is too tight on CI.
+  test.setTimeout(180_000);
   const stamp = Date.now();
   const targetName = `Persona Reportada ${stamp}`;
 
