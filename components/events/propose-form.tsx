@@ -24,22 +24,28 @@ import { Chip } from "@/components/ui/chip";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { TextareaField } from "@/components/ui/textarea";
 import { TextField } from "@/components/ui/text-field";
-import { importEventLinkAction, proposeEventAction, type ProposeEventActionResult } from "@/lib/events/actions";
+import { getScoutPreviewAction, importEventLinkAction, proposeEventAction, type ProposeEventActionResult } from "@/lib/events/actions";
 import { EVENT_TYPE_LABELS, EVENT_TYPES, LOCATION_TYPE_LABELS, LOCATION_TYPES } from "@/lib/events/labels";
 import { SAFETY_CHECKLIST_ITEMS } from "@/lib/events/safety-checklist";
 import type { SourceSite } from "@/lib/events/link-import";
 import { MAX_PEOPLE_QUICK_PICKS, validateProposeEventForm, type ProposeEventFormErrors } from "@/lib/events/validation";
+import { nextOccurrence, type ScoredIdea } from "@/lib/scout/ideas";
+import type { ScoutCandidate } from "@/lib/scout/types";
 
 type ProposeFormProps = {
   communitySlug: string;
   communityName: string;
   role: MemberRole;
+  /** "planes recomendados para vos" (ticket 012), already ranked server-side for this member. */
+  ideas: ScoredIdea[];
 };
 
 const AUDIENCE_OPTIONS: { value: EventAudience; label: string; hint: string }[] = [
   { value: "everyone", label: "mandar a todos en Faro", hint: "le llega a todos los miembros de la comunidad" },
-  { value: "scout", label: "scoutear gente a la que le copa esto", hint: "llega en la próxima etapa - por ahora, elegí \"mandar a todos\"" },
+  { value: "scout", label: "scoutear gente a la que le copa esto", hint: "elegimos a pocas personas con gustos parecidos" },
 ];
+
+const WEEKDAY_LABELS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
 function defaultStartAt(): string {
   const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -47,7 +53,11 @@ function defaultStartAt(): string {
   return d.toISOString().slice(0, 16);
 }
 
-export function ProposeForm({ communitySlug, communityName, role }: ProposeFormProps) {
+function ideaMeta(idea: ScoredIdea): string {
+  return `${idea.capacity} personas · ${WEEKDAY_LABELS[idea.weekday]} ${idea.time} · ${EVENT_TYPE_LABELS[idea.type]}`;
+}
+
+export function ProposeForm({ communitySlug, communityName, role, ideas }: ProposeFormProps) {
   const [linkMode, setLinkMode] = useState<"link" | "none">("link");
   const [linkUrl, setLinkUrl] = useState("");
   const [importing, setImporting] = useState(false);
@@ -73,6 +83,15 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ProposeEventActionResult | null>(null);
 
+  // Ticket 012: ~5 suggested members for "scoutear gente a la que le copa
+  // esto", refetched whenever the type or day/time changes while scout is
+  // selected - removing someone with the toggle just filters this list
+  // client-side, nothing is sent until the whole form is submitted.
+  const [scoutCandidates, setScoutCandidates] = useState<ScoutCandidate[]>([]);
+  const [scoutRemovedIds, setScoutRemovedIds] = useState<string[]>([]);
+  const [scoutLoading, setScoutLoading] = useState(false);
+  const [ideaNotice, setIdeaNotice] = useState<string | null>(null);
+
   const outcome = type ? getEventPermission(role, type) : null;
   const needsChecklist = type ? requiresSafetyChecklist(role, type) : false;
   const submitLabel = outcome === "publish" ? "publicar en faro" : "enviar a revisión";
@@ -84,6 +103,54 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
 
   function toggleChecklistItem(id: string) {
     setChecklistCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleScoutCandidate(userId: string) {
+    setScoutRemovedIds((prev) => (prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]));
+  }
+
+  const scoutInviteCount = scoutCandidates.filter((c) => !scoutRemovedIds.includes(c.userId)).length;
+
+  /**
+   * Refetches the scout preview for the given type/day-time - called
+   * explicitly after whatever change could affect it (picking "scout",
+   * changing the type, changing the day/time, or loading an idea) instead
+   * of a useEffect, so there is no implicit re-render loop to reason about.
+   */
+  async function refreshScoutPreview(nextType: EventType | null, nextStartAt: string) {
+    if (!nextType || !nextStartAt) {
+      setScoutCandidates([]);
+      setScoutRemovedIds([]);
+      return;
+    }
+    setScoutLoading(true);
+    const res = await getScoutPreviewAction(communitySlug, { type: nextType, startAt: nextStartAt });
+    setScoutLoading(false);
+    if (res.ok) {
+      setScoutCandidates(res.candidates);
+      setScoutRemovedIds([]);
+    }
+  }
+
+  function applyIdea(idea: ScoredIdea) {
+    setTitle(idea.title);
+    setDescription(idea.line);
+    setType(idea.type);
+    setLocationType(idea.locationType);
+    const ideaStartAt = nextOccurrence(idea.weekday, idea.time).toISOString().slice(0, 16);
+    setStartAt(ideaStartAt);
+    setMaxPeople(String(idea.capacity));
+    if (idea.locationType !== "online") {
+      setAddress(idea.placeHint);
+    }
+    setOnlineUrl("");
+    setLinkMode("none");
+    setSourceSite(null);
+    setSourceUrl(null);
+    setSourceRaw(null);
+    setAudience("scout");
+    setIdeaNotice("idea cargada · editá lo que quieras");
+    void refreshScoutPreview(idea.type, ideaStartAt);
   }
 
   async function handleImport() {
@@ -148,6 +215,8 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
     setErrors(clientErrors);
     if (Object.keys(clientErrors).length > 0) return;
 
+    const scoutUserIds = scoutCandidates.filter((c) => !scoutRemovedIds.includes(c.userId)).map((c) => c.userId);
+
     setSubmitting(true);
     const actionResult = await proposeEventAction({
       ...formInput,
@@ -156,6 +225,7 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
       sourceSite,
       sourceUrl,
       sourceRaw,
+      scoutUserIds,
     });
     setSubmitting(false);
 
@@ -241,6 +311,8 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
         <p className="text-xs text-text-muted">plan sin link: lo armás vos con los datos de abajo. no hace falta nada más.</p>
       )}
 
+      <FormNotice message={ideaNotice} />
+
       <TextField label="nombre del plan" placeholder="ej. cena de founders" value={title} onChange={(e) => setTitle(e.target.value)} />
       <FormError message={errors.title ?? null} />
 
@@ -266,7 +338,11 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
                 selected={type === t}
                 disabled={!allowed}
                 className={!allowed ? "cursor-not-allowed opacity-40" : undefined}
-                onClick={() => allowed && setType(t)}
+                onClick={() => {
+                  if (!allowed) return;
+                  setType(t);
+                  if (audience === "scout") void refreshScoutPreview(t, startAt);
+                }}
               >
                 {EVENT_TYPE_LABELS[t]}
               </Chip>
@@ -282,7 +358,10 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
         label="día y hora"
         type="datetime-local"
         value={startAt}
-        onChange={(e) => setStartAt(e.target.value)}
+        onChange={(e) => {
+          setStartAt(e.target.value);
+          if (audience === "scout") void refreshScoutPreview(type, e.target.value);
+        }}
       />
       <FormError message={errors.startAt ?? null} />
 
@@ -372,19 +451,98 @@ export function ProposeForm({ communitySlug, communityName, role }: ProposeFormP
           {AUDIENCE_OPTIONS.map((option) => (
             <Card
               key={option.value}
-              className={`cursor-pointer p-3 ${option.value === "scout" ? "opacity-50" : ""} ${audience === option.value ? "border border-white" : ""}`}
-              onClick={() => option.value !== "scout" && setAudience(option.value)}
+              className={`cursor-pointer p-3 ${audience === option.value ? "border border-white" : ""}`}
+              onClick={() => {
+                setAudience(option.value);
+                if (option.value === "scout") void refreshScoutPreview(type, startAt);
+              }}
             >
               <p className="text-sm font-semibold">{option.label}</p>
               <p className="text-xs text-text-muted">{option.hint}</p>
             </Card>
           ))}
         </div>
+
+        {audience === "scout" ? (
+          <div className="space-y-2 pt-1">
+            {scoutLoading ? (
+              <p className="text-xs text-text-muted">buscando a quién le puede copar...</p>
+            ) : scoutCandidates.length === 0 ? (
+              <p className="text-xs text-text-muted">elegí el tipo de plan y el día para ver a quién scoutear.</p>
+            ) : (
+              <>
+                <p className="text-xs text-highlight">el scout sugiere a {scoutCandidates.length} personas · tocá para sacar o volver a sumar</p>
+                <div className="space-y-2">
+                  {scoutCandidates.map((candidate) => {
+                    const on = !scoutRemovedIds.includes(candidate.userId);
+                    return (
+                      <Card
+                        key={candidate.userId}
+                        className={`flex cursor-pointer items-center justify-between gap-3 p-3 ${on ? "" : "opacity-40"}`}
+                        onClick={() => toggleScoutCandidate(candidate.userId)}
+                      >
+                        <div>
+                          <p className="text-sm font-semibold">{candidate.firstName}</p>
+                          <p className="text-xs text-text-muted">{candidate.reason}</p>
+                        </div>
+                        <span
+                          aria-hidden
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-bold ${
+                            on ? "border-success bg-success text-bg-base" : "border-white/20 text-transparent"
+                          }`}
+                        >
+                          ✓
+                        </span>
+                      </Card>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-text-muted">invitamos a {scoutInviteCount} personas. solo usamos lo que cada una eligió compartir en su perfil.</p>
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
 
       <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
         {submitting ? "enviando..." : submitLabel}
       </Button>
+
+      {ideas.length > 0 ? (
+        <div className="space-y-4 border-t border-white/10 pt-6">
+          <header className="space-y-1">
+            <h2 className="text-2xl font-semibold tracking-tight lowercase">planes recomendados para vos</h2>
+            <p className="text-sm text-text-muted">ideas armadas con lo que te gusta y los planes que ya hiciste en faro.</p>
+          </header>
+          <div className="flex flex-col gap-3">
+            {ideas.map((idea) => (
+              <Card key={idea.id} className="overflow-hidden p-0">
+                <img
+                  src={idea.img}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={400}
+                  height={225}
+                  className="block h-auto w-full bg-bg-sheet"
+                  style={{ aspectRatio: "16 / 9", objectFit: "cover" }}
+                />
+                <div className="space-y-1 p-4">
+                  <p className="text-[11px] tracking-wider text-highlight uppercase">idea · {EVENT_TYPE_LABELS[idea.type]}</p>
+                  <p className="text-lg font-semibold tracking-tight">{idea.title}</p>
+                  <p className="text-sm text-text-primary/80">{idea.line}</p>
+                  <p className="text-xs text-text-muted">{ideaMeta(idea)}</p>
+                  <p className="text-sm text-highlight">{idea.reason}</p>
+                  <p className="text-xs text-text-muted">scout: {idea.scoutNote}</p>
+                  <Button type="button" variant="secondary" className="mt-2 w-full" onClick={() => applyIdea(idea)}>
+                    usar esta idea
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }
