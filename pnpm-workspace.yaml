@@ -1,3 +1,9 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# esbuild's postinstall only fetches its own platform binary (no network
+# access to anything outside the pnpm registry, no code execution beyond
+# that) - needed for tsx (scripts/job-reminders.ts, ticket 010).
+onlyBuiltDependencies:
+  - esbuild
