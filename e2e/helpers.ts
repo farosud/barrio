@@ -64,6 +64,33 @@ export async function promoteToOrganizer(email: string, communitySlug: string): 
   }
 }
 
+/**
+ * Ticket 009: feedback only opens once a plan has ended, and the propose
+ * form only ever accepts a future date/time (lib/events/validation.ts) -
+ * there is no way to create an already-ended plan through the UI. Same
+ * approach as promoteToOrganizer: a direct Postgres connection moves a
+ * just-created event's start_at/end_at into the past, test setup only.
+ */
+export async function backdateEvent(eventId: string, hoursAgo: number): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.events
+          set start_at = now() - (($2 + 1) * interval '1 hour'),
+              end_at = now() - ($2 * interval '1 hour')
+        where id = $1`,
+      [eventId, hoursAgo],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
 // FARO-DEMO-VALID is the seed's always-valid invite code (supabase/seed.sql) -
 // unlimited uses, no expiry, safe to redeem repeatedly from e2e tests.
 export async function joinFaroAndVerify(page: Page, label: string): Promise<string> {

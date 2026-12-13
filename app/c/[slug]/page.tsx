@@ -116,6 +116,9 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
             <Link href={`/c/${slug}/invites`} className="text-highlight underline">
               invitar gente
             </Link>
+            <Link href={`/c/${slug}/planes/pasados`} className="text-highlight underline">
+              mis planes · pasados
+            </Link>
           </div>
         </header>
 

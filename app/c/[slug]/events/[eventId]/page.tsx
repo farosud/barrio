@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,10 @@ import { getApprovalStatus } from "@/lib/approvals/service";
 import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
 import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
+import { canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
+import { FEEDBACK_NOT_READY_MESSAGE } from "@/lib/feedback/aggregate";
+import { getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
+import { isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
 
 // Reads the member's session, community and event per request - never prerendered.
@@ -69,6 +74,17 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     isHost && isScouted ? getScoutInviteSummary(ctx.supabase, event.id) : Promise.resolve(null),
     !isHost && isScouted ? getMyScoutInvite(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
   ]);
+
+  const [feedbackAlreadySubmitted, managesEventResult] = await Promise.all([
+    event.status === "published" ? hasSubmittedFeedback(ctx.supabase, event.id, ctx.userId) : Promise.resolve(false),
+    ctx.supabase.rpc("manages_event", { event_id: event.id, user_id: ctx.userId }),
+  ]);
+  const feedbackWindowOpen = isFeedbackWindowOpen({ startAt: event.startAt, endAt: event.endAt });
+  const canLeaveFeedback = canSubmitFeedback({ rsvpStatus: myRsvp, alreadySubmitted: feedbackAlreadySubmitted, windowOpen: feedbackWindowOpen });
+
+  const feedbackAggregate = canViewFeedbackAggregate({ managesEvent: Boolean(managesEventResult.data) })
+    ? await getFeedbackAggregate(ctx.supabase, event.id)
+    : null;
 
   const feedShape = {
     id: event.id,
@@ -147,6 +163,44 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             <p className="text-sm font-semibold">estado de tu propuesta</p>
             <p className="text-text-primary">{APPROVAL_NOTE_LABELS[approval.status] ?? approval.status}</p>
             {approval.reason ? <p className="text-text-muted">{approval.reason}</p> : null}
+          </Card>
+        ) : null}
+
+        {canLeaveFeedback ? (
+          <Link href={`/c/${slug}/events/${event.id}/feedback`}>
+            <Card className="space-y-1">
+              <p className="text-sm font-semibold">¿cómo estuvo?</p>
+              <p className="text-highlight">dejá tu feedback →</p>
+            </Card>
+          </Link>
+        ) : feedbackAlreadySubmitted ? (
+          <Card className="space-y-1">
+            <p className="text-text-muted">ya dejaste tu feedback para este plan.</p>
+          </Card>
+        ) : null}
+
+        {feedbackAggregate ? (
+          <Card className="space-y-2">
+            <p className="text-sm font-semibold">feedback del plan</p>
+            {feedbackAggregate.ready ? (
+              <>
+                <p className="text-text-primary">
+                  {feedbackAggregate.responseCount} respuestas · plan {feedbackAggregate.avgRating?.toFixed(1)} / 5 · host{" "}
+                  {feedbackAggregate.avgHostRating?.toFixed(1)} / 5
+                </p>
+                {Object.keys(feedbackAggregate.tagCounts).length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(feedbackAggregate.tagCounts).map(([tag, count]) => (
+                      <Chip key={tag}>
+                        {tag} · {count}
+                      </Chip>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-text-muted">{FEEDBACK_NOT_READY_MESSAGE}</p>
+            )}
           </Card>
         ) : null}
 
