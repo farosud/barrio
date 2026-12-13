@@ -36,3 +36,16 @@ export function canReadSocialHandle(viewer: {
 export function canReadPrivateProfileField(viewer: { isOwner: boolean }): boolean {
   return viewer.isOwner;
 }
+
+/**
+ * Ticket 014: the one rule every "bloquear" entry point (host line,
+ * attendee list, feedback's see-again list, a member's profile) must
+ * agree on before even showing the confirmation step - mirrors
+ * block_user()'s own self-block check
+ * (supabase/migrations/20261213110001_ticket014_block_user.sql), which
+ * stays the enforcement point; this is what lets the UI skip the round
+ * trip for the one case that can never succeed.
+ */
+export function canBlockUser(viewer: { actorId: string; targetId: string }): boolean {
+  return viewer.actorId !== viewer.targetId;
+}
