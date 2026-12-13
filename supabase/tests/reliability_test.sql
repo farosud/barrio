@@ -10,7 +10,7 @@
 -- scout signal exposes only a 0..2 tier. Unique community slug pair
 -- ('faro-test-022'/'faro-test-022-b') - never the seeded 'faro'.
 begin;
-select plan(64);
+select plan(65);
 
 select test_helpers.create_community('faro-test-022') as faro_id \gset
 select test_helpers.create_community('faro-test-022-b') as faro_b_id \gset
@@ -414,21 +414,35 @@ select is(has_function_privilege('service_role', 'public.mark_due_no_shows(times
 select is(has_function_privilege('authenticated', 'public._scout_signal_row(uuid, uuid, public.event_type, timestamptz)', 'execute'), false, 'authenticated cannot call _scout_signal_row directly');
 select is(has_function_privilege('anon', 'public.get_my_reliability_outcomes(timestamptz)', 'execute'), false, 'anon cannot read reliability outcomes');
 
--- Scout: only a 0..2 tier reaches the host's session, and it matches the marks.
+-- Scout: the no-show tier no longer reaches the scout preview at all
+-- (Emi, 13 Dec 2026: drop it from scout ranking). recent_no_show_tier()
+-- itself is kept for anything else that uses it.
 select is(public.recent_no_show_tier(:'b_id'::uuid, now()), 2, 'two active no-shows in the window: tier 2');
 select is(public.recent_no_show_tier(:'f_id'::uuid, now()), 1, 'one active no-show: tier 1');
 select is(public.recent_no_show_tier(:'a_id'::uuid, now()), 0, 'none: tier 0');
 select is(public.recent_no_show_tier(:'c_id'::uuid, now()), 0, 'a cleared no-show does not count: tier 0');
-call test_helpers.authenticate_as(:'host_id'::uuid);
 select is(
-  (select recent_no_show_count from public.get_scout_signals(:'faro_id'::uuid, 'casual_meetup', now() + interval '2 days') where user_id = :'b_id'::uuid),
-  2,
-  'get_scout_signals hands the scout preview Bruno''s tier'
+  (select array_agg(a.name order by a.name)
+     from pg_proc p
+     cross join lateral unnest(p.proargnames) as a(name)
+    where p.oid = 'public.get_scout_signals(uuid, public.event_type, timestamptz)'::regprocedure
+      and a.name like '%no_show%'),
+  null::text[],
+  'get_scout_signals returns no no-show column'
 );
 select is(
-  (select recent_no_show_count from public.get_scout_signals(:'faro_id'::uuid, 'casual_meetup', now() + interval '2 days') where user_id = :'a_id'::uuid),
-  0,
-  'and Alma''s zero'
+  (select array_agg(a.name order by a.name)
+     from pg_proc p
+     cross join lateral unnest(p.proargnames) as a(name)
+    where p.oid = 'public._scout_signal_row(uuid, uuid, public.event_type, timestamptz)'::regprocedure
+      and a.name like '%no_show%'),
+  null::text[],
+  '_scout_signal_row returns no no-show column'
+);
+call test_helpers.authenticate_as(:'host_id'::uuid);
+select ok(
+  (select count(*) from public.get_scout_signals(:'faro_id'::uuid, 'casual_meetup', now() + interval '2 days') where user_id = :'b_id'::uuid) = 1,
+  'a member with no-shows still shows up in the scout preview'
 );
 call test_helpers.clear_authentication();
 

@@ -12,7 +12,6 @@ function signal(overrides: Partial<ScoutSignalRow> = {}): ScoutSignalRow {
     availabilityFit: false,
     recentInviteCount: 0,
     scoutEnabled: true,
-    recentNoShows: 0,
     ...overrides,
   };
 }
@@ -52,40 +51,29 @@ describe("buildScoutReason", () => {
   });
 });
 
-describe("rankScoutSignals with the no-show signal (ticket 022)", () => {
-  it("ranks a member with a recent no-show below an otherwise identical member without one", () => {
-    const signals = [
-      signal({ userId: "flaky", interests: ["cenas con gente nueva"], attendedTypeCount: 1, recentNoShows: 1 }),
-      signal({ userId: "reliable", interests: ["cenas con gente nueva"], attendedTypeCount: 1, recentNoShows: 0 }),
-    ];
-    expect(rankScoutSignals(signals, "dinner").map((c) => c.userId)).toEqual(["reliable", "flaky"]);
-  });
-
-  it("deprioritizes more for two or more no-shows than for one", () => {
+describe("rankScoutSignals ignores no-shows (Emi, 13 Dec 2026)", () => {
+  it("keeps the database's order for otherwise identical members, whatever their no-shows", () => {
+    // A stale recent_no_show_count on a row (from before the column was
+    // dropped) must not change the order either.
     const base = { interests: ["cenas con gente nueva"], attendedTypeCount: 2, availabilityFit: true };
     const signals = [
-      signal({ userId: "two", ...base, recentNoShows: 2 }),
-      signal({ userId: "one", ...base, recentNoShows: 1 }),
-      signal({ userId: "none", ...base, recentNoShows: 0 }),
-    ];
-    expect(rankScoutSignals(signals, "dinner").map((c) => c.userId)).toEqual(["none", "one", "two"]);
+      { ...signal({ userId: "first", ...base }), recentNoShows: 2 },
+      { ...signal({ userId: "second", ...base }), recentNoShows: 0 },
+      { ...signal({ userId: "third", ...base }), recentNoShows: 1 },
+    ] as unknown as ScoutSignalRow[];
+    expect(rankScoutSignals(signals, "dinner").map((c) => c.userId)).toEqual(["first", "second", "third"]);
   });
 
-  it("only deprioritizes: a member with a no-show still appears, and their reason line never mentions it", () => {
-    const candidates = rankScoutSignals([signal({ userId: "flaky", interests: ["emprender"], recentNoShows: 2 })], "group_call");
-    expect(candidates).toHaveLength(1);
-    expect(candidates[0].reason).toBe("le gusta emprender");
-  });
-
-  it("clamps a tier outside 0..2 instead of trusting it", () => {
+  it("ranks a weaker candidate below a stronger one regardless of any no-show field", () => {
     const signals = [
-      signal({ userId: "huge", interests: ["emprender"], recentNoShows: 99 }),
-      signal({ userId: "two", interests: ["emprender"], recentNoShows: 2 }),
-      signal({ userId: "negative", interests: ["emprender"], recentNoShows: -5 }),
-    ];
-    const order = rankScoutSignals(signals, "group_call").map((c) => c.userId);
-    expect(order[0]).toBe("negative");
-    expect(order.slice(1).sort()).toEqual(["huge", "two"]);
+      { ...signal({ userId: "weak", availabilityFit: true }), recentNoShows: 0 },
+      { ...signal({ userId: "strong", interests: ["cenas con gente nueva"], attendedTypeCount: 2 }), recentNoShows: 2 },
+    ] as unknown as ScoutSignalRow[];
+    expect(rankScoutSignals(signals, "dinner").map((c) => c.userId)).toEqual(["strong", "weak"]);
+  });
+
+  it("no scout signal carries a no-show tier", () => {
+    expect(Object.keys(signal())).not.toContain("recentNoShows");
   });
 });
 

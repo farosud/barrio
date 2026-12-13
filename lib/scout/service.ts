@@ -13,7 +13,6 @@ type ScoutSignalResultRow = {
   availability_fit: boolean;
   recent_invite_count: number;
   scout_enabled: boolean;
-  recent_no_show_count: number;
 };
 
 /**
@@ -42,7 +41,6 @@ export async function getScoutPreview(
     availabilityFit: row.availability_fit,
     recentInviteCount: row.recent_invite_count,
     scoutEnabled: row.scout_enabled,
-    recentNoShows: row.recent_no_show_count,
   }));
 
   return rankScoutSignals(rows, input.eventType);

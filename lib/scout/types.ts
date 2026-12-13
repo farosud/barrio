@@ -20,12 +20,6 @@ export type ScoutSignalRow = {
   availabilityFit: boolean;
   recentInviteCount: number;
   scoutEnabled: boolean;
-  /**
-   * Ticket 022: 0, 1 or 2 (two or more) of the candidate's active no-shows
-   * in the last 60 days. Ranking input only - never shown, never in a
-   * reason line.
-   */
-  recentNoShows: number;
 };
 
 /** One ranked row for the scout preview (ticket 012). */
