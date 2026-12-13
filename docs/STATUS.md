@@ -201,17 +201,18 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Area (spec) | State | Note |
 |---|---|---|
 | Co-hosts (3.6, action matrix) | built (#51) | Table, RLS and the "co-hosts manage the event" checks exist, but nobody can add or remove a co-host. |
-| Feed controls: no me interesa, ocultar host (3.7) | built (#54); "menos de esto" still missing | No way to hide a plan or a host, and nothing to undo in the profile. |
+| Feed controls: no me interesa, ocultar host (3.7) | built (#54, #63) | "no me interesa", "ocultar planes de quien organiza" and "menos de esto" (ranks that plan type lower, never hides it), all undoable in perfil > ocultos. |
 | Invite limits per month (3.5) | missing | Any member can create unlimited invite links. The spec allows 5 per month for members and 20 for trusted hosts. |
-| Event fields (3.6) | partial | End time on the propose form built (#55). No accessibility notes, WhatsApp group link, age minimum or cover upload. |
+| Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No age minimum or cover upload. |
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
 | Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |
 | Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
 | Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
 | Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
 | Waitlist and confirmations (3.6, 3.9) | partial | The waitlist auto-promotes right away. No 6-hour claim window, no 24-hour "¿seguís yendo?" ask, no reserved seats for new members, no overbooking. |
-| Local time when different (3.21) | missing | Times show in the community zone only (fixed in QA-01); there's no second "tu hora" line for members abroad. |
-| Link import re-sync every 6 hours (3.6) | missing | Import runs once, when the plan is proposed. |
+| Local time when different (3.21) | built (#61) | A muted "tu hora" line under the time when the device's zone differs from the community's. Computed in the browser; no saved profile zone. |
+| Link import re-sync every 6 hours (3.6) | built (#64) | Hourly job re-reads upcoming imported plans (each about every 6 h) and applies a changed start or end time, only when the source moved since the last sync. Location changes are not synced. |
+| Co-host notice (3.6) | built (#62) | The new co-host gets an in-app (and push) notice. |
 | Account security (3.1) | missing | No device and session list, no TOTP 2FA, no 5-failure cooldown, no breached-password check. Reset links last 15 minutes instead of 30 (Supabase shares one OTP expiry; open since ticket 003). |
 | Platform admin basics (2, 3.22) | missing | No staff role, health overview or moderation console. |
 | Roles and permissions screen (2, mockup 11) | differs from spec | Permissions are fixed by decision (brief). Roles change from panel > miembros. |
