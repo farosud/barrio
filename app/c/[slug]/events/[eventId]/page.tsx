@@ -19,6 +19,7 @@ import { canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
 import { FEEDBACK_NOT_READY_MESSAGE } from "@/lib/feedback/aggregate";
 import { getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
+import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -64,11 +65,14 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
   const isHost = event.hostId === ctx.userId;
   const approval = isHost && event.status !== "published" ? await getApprovalStatus(ctx.supabase, event.id) : null;
+  const isScouted = event.audience === "scout";
 
-  const [goingCount, myRsvp, memberSignals] = await Promise.all([
+  const [goingCount, myRsvp, memberSignals, scoutSummary, myScoutInvite] = await Promise.all([
     getGoingCount(ctx.supabase, event.id),
     getMyRsvp(ctx.supabase, event.id, ctx.userId),
     getMemberSignals(ctx.supabase, ctx.userId),
+    isHost && isScouted ? getScoutInviteSummary(ctx.supabase, event.id) : Promise.resolve(null),
+    !isHost && isScouted ? getMyScoutInvite(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
   ]);
 
   const [feedbackAlreadySubmitted, managesEventResult] = await Promise.all([
@@ -123,10 +127,26 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
         {event.description ? <p className="text-text-primary">{event.description}</p> : null}
 
-        <Card className="space-y-2">
-          <p className="text-sm text-highlight">por qué te recomendamos este plan</p>
-          <p className="text-text-primary">{reason}</p>
-        </Card>
+        {myScoutInvite ? (
+          <Card className="space-y-1">
+            <p className="text-sm text-highlight">te invitamos a este plan</p>
+            <p className="text-text-primary">{myScoutInvite.reason}</p>
+          </Card>
+        ) : (
+          <Card className="space-y-2">
+            <p className="text-sm text-highlight">por qué te recomendamos este plan</p>
+            <p className="text-text-primary">{reason}</p>
+          </Card>
+        )}
+
+        {isHost && scoutSummary ? (
+          <Card className="space-y-1">
+            <p className="text-sm font-semibold">scout: a quién le llegó</p>
+            <p className="text-text-primary">
+              invitamos a {scoutSummary.invited} personas · {scoutSummary.going} van · {scoutSummary.declined} no van
+            </p>
+          </Card>
+        ) : null}
 
         {event.status === "published" ? (
           <RsvpButtons

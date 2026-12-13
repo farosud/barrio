@@ -26,7 +26,7 @@ const NEUTRAL = 0.5;
  * role the clickable demo's FORMAT_TAG table plays, as a stand-in until
  * events carry their own tags.
  */
-const EVENT_TYPE_RELATED_INTERESTS: Record<EventType, string[]> = {
+export const EVENT_TYPE_RELATED_INTERESTS: Record<EventType, string[]> = {
   casual_meetup: ["cenas con gente nueva", "música en vivo"],
   dinner: ["cenas con gente nueva"],
   workshop: ["construir cosas", "finanzas"],

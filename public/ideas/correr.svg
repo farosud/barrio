@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-hidden="true">
+  <defs>
+    <radialGradient id="g1" cx="25%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#ff9a4d" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ff9a4d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="85%" cy="80%" r="60%">
+      <stop offset="0%" stop-color="#ffd9a8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffd9a8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="225" fill="#18181b"/>
+  <rect width="400" height="225" fill="url(#g1)"/>
+  <rect width="400" height="225" fill="url(#g2)"/>
+  <g fill="none" stroke="#ffd9a8" stroke-width="6" stroke-linecap="round" opacity="0.9">
+    <path d="M110 150 L150 110 L180 140 L160 170"/>
+    <path d="M150 110 L185 95"/>
+    <path d="M160 170 L150 205"/>
+    <path d="M180 140 L220 150 L245 125"/>
+  </g>
+  <circle cx="150" cy="90" r="12" fill="#ff9a4d"/>
+  <g stroke="#ff9a4d" stroke-width="4" stroke-linecap="round" opacity="0.6">
+    <line x1="255" y1="120" x2="285" y2="115"/>
+    <line x1="255" y1="135" x2="290" y2="135"/>
+    <line x1="255" y1="150" x2="280" y2="158"/>
+  </g>
+</svg>
