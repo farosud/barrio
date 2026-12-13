@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { manualCheckInAction, scanCheckInAction, undoCheckInAction, type CheckInActionResult } from "@/lib/checkin/actions";
 import type { GuestListRow } from "@/lib/checkin/service";
+import { memberLabel } from "@/lib/profile/labels";
 import { NO_SHOW_COPY } from "@/lib/reliability/copy";
 import { clearNoShowAction, markNoShowAction, type NoShowActionResult } from "@/lib/reliability/actions";
 import type { AttendancePhase } from "@/lib/reliability/window";
@@ -38,7 +39,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
   const [busyRsvpId, setBusyRsvpId] = useState<string | null>(null);
 
   const checkedInCount = guests.filter((g) => g.checkedInAt).length;
-  const filteredGuests = guests.filter((g) => g.displayName.toLowerCase().includes(search.trim().toLowerCase()));
+  const filteredGuests = guests.filter((g) => memberLabel(g.displayName).toLowerCase().includes(search.trim().toLowerCase()));
 
   function applyResult(result: CheckInActionResult) {
     if (!result.ok) {
@@ -48,7 +49,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
     setGuests((prev) =>
       prev.map((g) => (g.rsvpId === result.rsvpId ? { ...g, checkedInAt: result.checkedInAt, checkInMethod: g.checkInMethod ?? "manual" } : g)),
     );
-    setToast({ kind: "success", text: result.alreadyCheckedIn ? `ya estaba adentro · ${result.displayName}` : `listo, ${result.displayName}` });
+    setToast({ kind: "success", text: result.alreadyCheckedIn ? `ya estaba adentro · ${memberLabel(result.displayName)}` : `listo, ${memberLabel(result.displayName)}` });
   }
 
   async function handleManualCheckIn(rsvpId: string) {
@@ -57,7 +58,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
     setBusyRsvpId(null);
     if (result.ok) {
       setGuests((prev) => prev.map((g) => (g.rsvpId === rsvpId ? { ...g, checkedInAt: result.checkedInAt, checkInMethod: "manual" } : g)));
-      setToast({ kind: "success", text: result.alreadyCheckedIn ? `ya estaba adentro · ${result.displayName}` : `listo, ${result.displayName}` });
+      setToast({ kind: "success", text: result.alreadyCheckedIn ? `ya estaba adentro · ${memberLabel(result.displayName)}` : `listo, ${memberLabel(result.displayName)}` });
     } else {
       setToast({ kind: "error", text: result.message });
     }
@@ -69,7 +70,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
     setBusyRsvpId(null);
     if (result.ok) {
       setGuests((prev) => prev.map((g) => (g.rsvpId === rsvpId ? { ...g, checkedInAt: null, checkInMethod: null } : g)));
-      setToast({ kind: "success", text: `deshecho · ${result.displayName}` });
+      setToast({ kind: "success", text: `deshecho · ${memberLabel(result.displayName)}` });
     } else {
       setToast({ kind: "error", text: result.message });
     }
@@ -87,7 +88,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
     setGuests((prev) =>
       prev.map((g) => (g.rsvpId === rsvpId ? { ...g, noShow: result.noShow, noShowSource: result.noShow ? "host" : null } : g)),
     );
-    setToast({ kind: "success", text: result.noShow ? `marcado como ausente · ${result.displayName}` : `listo, ${result.displayName} sí vino` });
+    setToast({ kind: "success", text: result.noShow ? `marcado como ausente · ${memberLabel(result.displayName)}` : `listo, ${memberLabel(result.displayName)} sí vino` });
   }
 
   async function handleScannedCode(code: string) {
@@ -133,7 +134,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
             {filteredGuests.map((guest) => (
               <Card key={guest.rsvpId} className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-medium">{guest.displayName}</p>
+                  <p className="font-medium">{memberLabel(guest.displayName)}</p>
                   <p className="text-xs text-text-muted">
                     {guest.checkedInAt
                       ? `adentro · ${new Date(guest.checkedInAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
@@ -290,9 +291,9 @@ function Scanner({ onScanned }: { onScanned: (code: string) => void }) {
             onChange={(e) => setPasted(e.target.value)}
             placeholder="barrio:ci:v1:..."
             aria-label="pegá el código"
-            className="flex-1 rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
           />
-          <Button variant="primary" onClick={handlePasteSubmit}>
+          <Button variant="primary" className="shrink-0 whitespace-nowrap" onClick={handlePasteSubmit}>
             check-in
           </Button>
         </div>
