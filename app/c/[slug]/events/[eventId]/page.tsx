@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { FormError, FormNotice } from "@/components/ui/form-message";
+import { AnnouncementForm } from "@/components/events/announcement-form";
 import { RsvpButtons } from "@/components/events/rsvp-buttons";
 import { getMemberCommunities } from "@/lib/communities/service";
-import { getEventDetail } from "@/lib/events/service";
+import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { cancelPlanFormAction } from "@/lib/events/actions";
@@ -17,7 +18,7 @@ import { getApprovalStatus } from "@/lib/approvals/service";
 import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
 import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
-import { canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
+import { canAnnounce, canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
 import { FEEDBACK_NOT_READY_MESSAGE } from "@/lib/feedback/aggregate";
 import { getEventAttendees, getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
@@ -25,6 +26,9 @@ import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
 import { googleCalendarUrl } from "@/lib/calendar/links";
 import { eventToCalendarInput, locationLabelForCalendar } from "@/lib/calendar/service";
 import { BlockConfirm } from "@/components/safety/block-confirm";
+import { getAnnouncementsRemaining, listEventAnnouncements } from "@/lib/announcements/service";
+import { announcementClosedReason } from "@/lib/announcements/validation";
+import { formatNoticeAge } from "@/lib/notifications/inbox";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -117,6 +121,22 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   // canManageEvent() mirrors, so there's no need to re-derive it here.
   const canEditOrCancel = Boolean(managesEventResult.data) && EDITABLE_STATUSES.has(event.status);
 
+  // "avisar a los invitados" (ticket 025). The list is a plain RLS read:
+  // it comes back empty for anyone who is neither a going/maybe guest nor
+  // someone who manages the plan, and never includes an author the reader
+  // has a block with. The compose form is only for host, co-hosts,
+  // organizers and admins (lib/policy's canAnnounce) on a published plan
+  // that has not ended - post_event_announcement() re-checks all of it.
+  const [announcements, isCohost] = await Promise.all([
+    listEventAnnouncements(ctx.supabase, event.id),
+    isHost ? Promise.resolve(false) : isEventCohost(ctx.supabase, event.id, ctx.userId),
+  ]);
+  const canSendAnnouncement =
+    canAnnounce({ role: ctx.role, isHost, isCohost }) &&
+    announcementClosedReason({ status: event.status, startAt: event.startAt, endAt: event.endAt }) === null;
+  const announcementsRemaining = canSendAnnouncement ? await getAnnouncementsRemaining(ctx.supabase, event.id) : 0;
+  const renderedAt = new Date();
+
   const feedShape = {
     id: event.id,
     type: event.type,
@@ -205,6 +225,35 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               <p className="text-highlight">escanear entradas y lista de invitados →</p>
             </Card>
           </Link>
+        ) : null}
+
+        {announcements.length > 0 || canSendAnnouncement ? (
+          <Card className="space-y-3" data-testid="announcements">
+            <p className="text-sm font-semibold">avisos de quien organiza</p>
+            {announcements.length > 0 ? (
+              <ul className="space-y-3">
+                {announcements.map((announcement) => (
+                  <li key={announcement.id} data-testid="announcement" className="space-y-1">
+                    <p className="text-xs text-text-muted">
+                      {announcement.authorName} · {formatNoticeAge(announcement.createdAt, renderedAt)}
+                    </p>
+                    {/* Member text: plain text only (React escapes it), line breaks kept by CSS. */}
+                    <p className="break-words whitespace-pre-wrap text-text-primary">{announcement.body}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-text-muted">todavía no hay avisos para este plan.</p>
+            )}
+            {canSendAnnouncement ? (
+              <details className="rounded-2xl border border-white/10 p-4">
+                <summary className="cursor-pointer text-sm text-highlight">avisar a los invitados</summary>
+                <div className="mt-3">
+                  <AnnouncementForm communitySlug={slug} eventId={event.id} initialRemaining={announcementsRemaining} />
+                </div>
+              </details>
+            ) : null}
+          </Card>
         ) : null}
 
         {isHost && approval && approval.status !== "not_required" ? (

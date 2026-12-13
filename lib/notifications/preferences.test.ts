@@ -52,6 +52,13 @@ describe("getNotificationSettings (the settings screen)", () => {
     expect(settings.reminder).toEqual({ inApp: true, email: true });
     expect(settings.scout_invite).toEqual({ inApp: true, email: null });
     expect(settings.plan_decision).toEqual({ inApp: true, email: null });
+    expect(settings.announcement).toEqual({ inApp: true, email: null });
+  });
+
+  it("reads the announcement switch (ticket 025), in-app only, and keeps it away from the mailer", async () => {
+    const { client } = fakeSupabase([{ type: "announcement", email_enabled: true, in_app_enabled: false }]);
+    expect((await getNotificationSettings(client, "u1")).announcement).toEqual({ inApp: false, email: null });
+    expect(await getNotificationPreferences(client, "u1")).not.toHaveProperty("announcement");
   });
 
   it("reads each switch from its own column", async () => {

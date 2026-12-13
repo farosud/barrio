@@ -111,9 +111,10 @@ means both are "on".
 - **por email** (ticket 010, `email_enabled`): five types - `reminder` covers both the 24h and 2h
   reminder; the other four match the ticket's own list: RSVP confirmation, event change,
   cancellation, feedback request. This only decides whether the optional email step fires.
-- **en la app** (ticket 021, `in_app_enabled`): the same five plus `scout_invite` and
-  `plan_decision` (approved, declined or changes requested on a plan the member proposed). These
-  two have no email at all. Switching a type off hides it from the inbox and the unread count; the
+- **en la app** (ticket 021, `in_app_enabled`): the same five plus `scout_invite`,
+  `plan_decision` (approved, declined or changes requested on a plan the member proposed) and
+  `announcement` (ticket 025, a host's announcement to the guests of a plan). These three have no
+  email at all. Switching a type off hides it from the inbox and the unread count; the
   notice row is still written, so switching it back on brings the notices back.
 
 The two switches are independent: neither changes the other.
@@ -129,3 +130,16 @@ delete a notice.
 Kinds added by ticket 021: `plan_approved`, `plan_declined`, `plan_changes_requested` (written by
 `decide_approval()` for the proposer). In-app only - the email job skips any kind it has no
 template for, exactly as it already did for `scout_invite`.
+
+## Host announcements (ticket 025)
+
+A host, a co-host or an organizer/admin can write up to 500 characters to the guests of a
+published plan that has not ended ("avisar a los invitados" on the event page), at most 3 times
+per plan in any 24 hours. `post_event_announcement()` stores the text once in
+`event_announcements` and writes one `announcement` notice per going or maybe RSVP - never the
+author, a waitlisted member, a non-member, or anyone with a block with the author or the host.
+
+The notice payload carries the announcement's id, not its text. `/avisos` and the event page both
+read the text from `event_announcements` through row level security, so a block or a changed RSVP
+hides it in both places. In-app only: there is no email for this kind, and the email job skips it
+like every other kind it has no template for.
