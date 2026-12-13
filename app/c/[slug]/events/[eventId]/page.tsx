@@ -9,6 +9,7 @@ import { getEventDetail } from "@/lib/events/service";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { reportEventAction } from "@/lib/events/reports";
+import { getApprovalStatus } from "@/lib/approvals/service";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -23,6 +24,13 @@ const STATUS_LABELS: Record<string, string> = {
   published: "publicado",
   rejected: "rechazado",
   cancelled: "cancelado",
+};
+
+const APPROVAL_NOTE_LABELS: Record<string, string> = {
+  pending: "todavía no lo revisaron.",
+  changes_requested: "te pidieron cambios:",
+  approved: "aprobado.",
+  rejected: "rechazado:",
 };
 
 /**
@@ -44,6 +52,9 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   if (!event || event.communityId !== ctx.communityId) {
     notFound();
   }
+
+  const isHost = event.hostId === ctx.userId;
+  const approval = isHost && event.status !== "published" ? await getApprovalStatus(ctx.supabase, event.id) : null;
 
   const startDate = new Date(event.startAt);
 
@@ -69,6 +80,14 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         </div>
 
         {event.description ? <p className="text-text-primary">{event.description}</p> : null}
+
+        {isHost && approval && approval.status !== "not_required" ? (
+          <Card className="space-y-1">
+            <p className="text-sm font-semibold">estado de tu propuesta</p>
+            <p className="text-text-primary">{APPROVAL_NOTE_LABELS[approval.status] ?? approval.status}</p>
+            {approval.reason ? <p className="text-text-muted">{approval.reason}</p> : null}
+          </Card>
+        ) : null}
 
         <Card className="space-y-2">
           <p className="text-sm font-semibold">lugar</p>
