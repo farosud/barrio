@@ -20,8 +20,15 @@ describe("in-app preference types (ticket 021)", () => {
     ]);
   });
 
-  it("adds scout_invite and plan_decision as in-app-only types, each with a label", () => {
-    expect(IN_APP_PREFERENCE_TYPES).toEqual([...NOTIFICATION_PREFERENCE_TYPES, "scout_invite", "plan_decision"]);
+  it("adds scout_invite, plan_decision and announcement (ticket 025) as in-app-only types, each with a label", () => {
+    expect(IN_APP_PREFERENCE_TYPES).toEqual([
+      ...NOTIFICATION_PREFERENCE_TYPES,
+      "scout_invite",
+      "plan_decision",
+      "announcement",
+    ]);
+    expect(isInAppPreferenceType("announcement")).toBe(true);
+    expect(isEmailPreferenceType("announcement")).toBe(false);
     for (const type of IN_APP_PREFERENCE_TYPES) {
       expect(IN_APP_PREFERENCE_LABELS[type]).toBeTruthy();
     }
@@ -39,6 +46,7 @@ describe("in-app preference types (ticket 021)", () => {
     expect(inAppPreferenceTypeFor("plan_declined")).toBe("plan_decision");
     expect(inAppPreferenceTypeFor("plan_changes_requested")).toBe("plan_decision");
     expect(inAppPreferenceTypeFor("scout_invite")).toBe("scout_invite");
+    expect(inAppPreferenceTypeFor("announcement")).toBe("announcement");
     expect(inAppPreferenceTypeFor("event_cancelled")).toBe("event_cancelled");
   });
 

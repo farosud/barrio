@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   NOTICE_EVENT_CANCELLED,
   NOTICE_EVENT_UNAVAILABLE,
+  announcementIdFromNotice,
   describeNotice,
   eventIdFromPayload,
   formatNoticeAge,
@@ -86,6 +87,64 @@ describe("describeNotice copy per type", () => {
 
   it("ignores a non-string note or reason", () => {
     expect(describeNotice(notice("plan_declined", { reason: { $ne: null } }), event).detail).toBeNull();
+  });
+});
+
+describe("describeNotice for a host announcement (ticket 025)", () => {
+  const ANNOUNCEMENT_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const announcement = notice("announcement", { announcement_id: ANNOUNCEMENT_ID, title: "asado en el parque" });
+
+  it("says it comes from whoever organizes the plan and links to the event page", () => {
+    const view = describeNotice(announcement, event, { announcementBody: "llevá abrigo, refresca." });
+    expect(view.title).toBe('aviso de quien organiza "asado en el parque"');
+    expect(view.detail).toBe('"llevá abrigo, refresca."');
+    expect(view.href).toBe(EVENT_HREF);
+    expect(view.linkLabel).toBe("ver el plan");
+  });
+
+  it("is lowercase copy around the member's own text", () => {
+    const view = describeNotice(announcement, event, { announcementBody: "hola" });
+    const text = `${view.title} ${view.detail ?? ""} ${view.linkLabel}`;
+    expect(text).toBe(text.toLowerCase());
+  });
+
+  it("renders without the text when the member can no longer read the announcement", () => {
+    expect(describeNotice(announcement, event, { announcementBody: null }).detail).toBeNull();
+    expect(describeNotice(announcement, event).detail).toBeNull();
+  });
+
+  it("never takes the text from the payload", () => {
+    const withText = notice("announcement", { announcement_id: ANNOUNCEMENT_ID, body: "desde el payload", preview: "x" });
+    expect(describeNotice(withText, event).detail).toBeNull();
+  });
+
+  it("shortens a long announcement in the inbox", () => {
+    const detail = describeNotice(announcement, event, { announcementBody: "x".repeat(500) }).detail ?? "";
+    expect(detail.length).toBeLessThan(320);
+    expect(detail.endsWith('…"')).toBe(true);
+  });
+
+  it("keeps the text as plain text (markup is not interpreted here)", () => {
+    const view = describeNotice(announcement, event, { announcementBody: '<img src=x onerror="alert(1)">' });
+    expect(view.detail).toBe('"<img src=x onerror="alert(1)">"');
+  });
+
+  it("has no link when the plan is hidden from the member, and says so", () => {
+    const view = describeNotice(announcement, null, { announcementBody: null });
+    expect(view.title).toBe('aviso de quien organiza "asado en el parque"');
+    expect(view.href).toBeNull();
+    expect(view.detail).toBe(NOTICE_EVENT_UNAVAILABLE);
+  });
+
+  it("ignores extras on every other kind", () => {
+    expect(describeNotice(notice("reminder_2h"), event, { announcementBody: "no va" }).detail).toBeNull();
+  });
+
+  it("reads the announcement id only from an announcement notice with a valid uuid", () => {
+    expect(announcementIdFromNotice(announcement)).toBe(ANNOUNCEMENT_ID);
+    expect(announcementIdFromNotice(notice("event_changed", { announcement_id: ANNOUNCEMENT_ID }))).toBeNull();
+    expect(announcementIdFromNotice(notice("announcement", { announcement_id: "1 or 1=1" }))).toBeNull();
+    expect(announcementIdFromNotice(notice("announcement"))).toBeNull();
   });
 });
 

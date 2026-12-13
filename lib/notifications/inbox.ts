@@ -40,12 +40,15 @@ const MAX_NOTE_LENGTH = 280;
 export const NOTICE_EVENT_UNAVAILABLE = "este plan ya no está disponible.";
 export const NOTICE_EVENT_CANCELLED = "este plan se canceló.";
 
-function textField(payload: Record<string, unknown>, key: string): string | null {
-  const value = payload[key];
+function clipNote(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
   return trimmed.length > MAX_NOTE_LENGTH ? `${trimmed.slice(0, MAX_NOTE_LENGTH)}…` : trimmed;
+}
+
+function textField(payload: Record<string, unknown>, key: string): string | null {
+  return clipNote(payload[key]);
 }
 
 /** The event a notice is about, or null when the payload has no (valid) event id. */
@@ -54,10 +57,33 @@ export function eventIdFromPayload(payload: Record<string, unknown>): string | n
   return typeof value === "string" && UUID_PATTERN.test(value) ? value : null;
 }
 
+/**
+ * The announcement an 'announcement' notice (ticket 025) points to, or null
+ * for any other kind or a payload without a valid id. The payload carries
+ * the id only - the text is read from event_announcements through RLS (see
+ * lib/notifications/inbox-service.ts), so a block or a changed RSVP hides
+ * it here the same way it does on the event page.
+ */
+export function announcementIdFromNotice(notice: Pick<InboxNotice, "type" | "payload">): string | null {
+  if (notice.type !== "announcement") return null;
+  const value = notice.payload.announcement_id;
+  return typeof value === "string" && UUID_PATTERN.test(value) ? value : null;
+}
+
+/** What describeNotice() needs beyond the notice and its event. */
+export type NoticeExtras = {
+  /** The announcement's text as the member can read it right now, or null. */
+  announcementBody?: string | null;
+};
+
 type Copy = { title: string; detail?: string | null; feedback?: boolean };
 
-function copyFor(type: string, plan: string, payload: Record<string, unknown>): Copy {
+function copyFor(type: string, plan: string, payload: Record<string, unknown>, extras: NoticeExtras): Copy {
   switch (type) {
+    case "announcement": {
+      const text = clipNote(extras.announcementBody);
+      return { title: `aviso de quien organiza ${plan}`, detail: text ? `"${text}"` : null };
+    }
     case "reminder_24h":
       return { title: `falta un día para ${plan}`, detail: "si no podés ir, avisá así liberás tu lugar." };
     case "reminder_2h":
@@ -94,16 +120,21 @@ function copyFor(type: string, plan: string, payload: Record<string, unknown>): 
  * Copy and link for one notice. `event` is the related event as the member
  * can read it right now, or null (deleted, hidden by a block, or a payload
  * with no event id) - in which case there is no link and the notice says so
- * instead of leading to a 404.
+ * instead of leading to a 404. `extras` carries what a kind needs beyond
+ * that (today: an announcement's text).
  */
-export function describeNotice(notice: Pick<InboxNotice, "type" | "payload">, event: NoticeEvent | null): NoticeView {
+export function describeNotice(
+  notice: Pick<InboxNotice, "type" | "payload">,
+  event: NoticeEvent | null,
+  extras: NoticeExtras = {},
+): NoticeView {
   if (notice.type === "join_request_approved" || notice.type === "join_request_declined") {
     return describeJoinRequestNotice(notice.type, notice.payload);
   }
 
   const name = event?.title.trim() || textField(notice.payload, "title");
   const plan = name ? `"${name}"` : "un plan";
-  const copy = copyFor(notice.type, plan, notice.payload);
+  const copy = copyFor(notice.type, plan, notice.payload, extras);
   const details = copy.detail ? [copy.detail] : [];
 
   if (!event) {

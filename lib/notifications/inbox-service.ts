@@ -6,13 +6,18 @@
 // caller's own rows (supabase/migrations/20261213140001_ticket021_inbox.sql).
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { eventIdFromPayload, type InboxNotice, type NoticeEvent } from "./inbox";
+import { announcementIdFromNotice, eventIdFromPayload, type InboxNotice, type NoticeEvent } from "./inbox";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 export const INBOX_PAGE_SIZE = 50;
 
-export type InboxEntry = { notice: InboxNotice; event: NoticeEvent | null };
+export type InboxEntry = {
+  notice: InboxNotice;
+  event: NoticeEvent | null;
+  /** Only for an 'announcement' notice whose text the member can still read (ticket 025). */
+  announcementBody: string | null;
+};
 
 /** The member's notices, newest first, each with its related event when they can still read it. */
 export async function listInbox(supabase: SupabaseServerClient, limit: number = INBOX_PAGE_SIZE): Promise<InboxEntry[]> {
@@ -72,9 +77,31 @@ export async function listInbox(supabase: SupabaseServerClient, limit: number = 
     }
   }
 
+  // Ticket 025: an 'announcement' notice carries the announcement's id, not
+  // its text. Plain RLS read again - a text the member may no longer read
+  // (a block with the author or the host, an RSVP that is no longer
+  // going/maybe) isn't returned, and the notice renders without it.
+  const announcementIds = [...new Set(notices.map(announcementIdFromNotice).filter((id): id is string => id !== null))];
+  const announcementBodyById = new Map<string, string>();
+  if (announcementIds.length > 0) {
+    const { data: announcements, error: announcementsError } = await supabase
+      .from("event_announcements")
+      .select("id, body")
+      .in("id", announcementIds);
+    if (announcementsError) throw new Error(announcementsError.message);
+    for (const announcement of announcements ?? []) {
+      announcementBodyById.set(announcement.id as string, announcement.body as string);
+    }
+  }
+
   return notices.map((notice) => {
     const eventId = eventIdFromPayload(notice.payload);
-    return { notice, event: eventId ? (eventsById.get(eventId) ?? null) : null };
+    const announcementId = announcementIdFromNotice(notice);
+    return {
+      notice,
+      event: eventId ? (eventsById.get(eventId) ?? null) : null,
+      announcementBody: announcementId ? (announcementBodyById.get(announcementId) ?? null) : null,
+    };
   });
 }
 

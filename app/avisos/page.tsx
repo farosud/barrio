@@ -62,8 +62,8 @@ export default async function InboxPage() {
           </Card>
         ) : (
           <ul className="space-y-3">
-            {entries.map(({ notice, event }) => {
-              const view = describeNotice(notice, event);
+            {entries.map(({ notice, event, announcementBody }) => {
+              const view = describeNotice(notice, event, { announcementBody });
               const unread = notice.readAt === null;
               return (
                 <li key={notice.id} data-testid="notice" data-unread={unread ? "true" : "false"}>

@@ -63,27 +63,32 @@ export type InboxNotificationType =
   | "plan_declined"
   | "plan_changes_requested"
   | "join_request_approved"
-  | "join_request_declined";
+  | "join_request_declined"
+  // Ticket 025: a host's announcement to the guests of a plan.
+  | "announcement";
 
 /**
  * notification_preferences.type for the "en la app" switch: ticket 010's
- * five plus two in-app-only ones. "plan_decision" covers plan_approved,
+ * five plus the in-app-only ones. "plan_decision" covers plan_approved,
  * plan_declined and plan_changes_requested, the same way "reminder" covers
- * both reminder kinds. Mirrors public.notification_preference_type() (SQL),
- * which is what actually filters the inbox.
+ * both reminder kinds; "announcement" (ticket 025) maps to itself. Mirrors
+ * public.notification_preference_type() (SQL), which is what actually
+ * filters the inbox.
  */
-export type InAppPreferenceType = NotificationPreferenceType | "scout_invite" | "plan_decision";
+export type InAppPreferenceType = NotificationPreferenceType | "scout_invite" | "plan_decision" | "announcement";
 
 export const IN_APP_PREFERENCE_TYPES: InAppPreferenceType[] = [
   ...NOTIFICATION_PREFERENCE_TYPES,
   "scout_invite",
   "plan_decision",
+  "announcement",
 ];
 
 export const IN_APP_PREFERENCE_LABELS: Record<InAppPreferenceType, string> = {
   ...NOTIFICATION_PREFERENCE_LABELS,
   scout_invite: "invitaciones a planes pensados para gente como vos",
   plan_decision: "respuesta a un plan que propusiste (aprobado, rechazado o con cambios)",
+  announcement: "avisos de quien organiza un plan al que vas o quizás vas",
 };
 
 /** True for the five types that also have an email (ticket 010). */
