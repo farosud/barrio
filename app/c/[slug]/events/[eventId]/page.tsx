@@ -19,12 +19,12 @@ import { pickReason, scoreEvent } from "@/lib/feed/ranking";
 import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
 import { canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
 import { FEEDBACK_NOT_READY_MESSAGE } from "@/lib/feedback/aggregate";
-import { getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
+import { getEventAttendees, getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
 import { googleCalendarUrl } from "@/lib/calendar/links";
 import { eventToCalendarInput, locationLabelForCalendar } from "@/lib/calendar/service";
-import { blockUserAction } from "@/lib/safety/blocks";
+import { BlockConfirm } from "@/components/safety/block-confirm";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -39,6 +39,11 @@ type EventDetailPageProps = {
     error?: string;
   }>;
 };
+
+/** "quién va" (ticket 014): get_event_attendees() only returns rows to a caller with their own "going" RSVP (see that function's comment) - same gate feedback's see-again picker already uses. */
+function canSeeAttendeeList(myRsvp: string | null): boolean {
+  return myRsvp === "going";
+}
 
 /** A plan that's already rejected or cancelled can no longer be edited or cancelled (ticket 013). */
 const EDITABLE_STATUSES = new Set(["pending_approval", "published"]);
@@ -99,6 +104,12 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   const feedbackAggregate = canViewFeedbackAggregate({ managesEvent: Boolean(managesEventResult.data) })
     ? await getFeedbackAggregate(ctx.supabase, event.id)
     : null;
+
+  // "quién va" (ticket 014): block/report entry points on the attendee
+  // list, not just the host line. Reuses ticket 009's attendee RPC
+  // (already excludes blocked people and self), gated the same way its
+  // only existing caller (the feedback form's see-again picker) is.
+  const attendees = canSeeAttendeeList(myRsvp) ? await getEventAttendees(ctx.supabase, event.id) : [];
 
   // "editar plan" / "cancelar plan" (ticket 013): host, co-hosts,
   // organizers and admins - manages_event() (already called above for the
@@ -392,14 +403,31 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                 reportar a quien organiza
               </Button>
             </form>
-            <form action={blockUserAction} className="mt-3">
-              <input type="hidden" name="user_id" value={event.hostId} />
-              <input type="hidden" name="redirect_to" value={`/c/${slug}/events/${event.id}`} />
-              <Button type="submit" variant="secondary" className="w-full">
-                bloquear a quien organiza
-              </Button>
-            </form>
           </details>
+        ) : null}
+
+        {/* ticket 014: a confirmation step before blocking - no longer a one-click form. */}
+        {!isHost ? (
+          <BlockConfirm userId={event.hostId} redirectTo={`/c/${slug}/events/${event.id}`} label="a quien organiza" />
+        ) : null}
+
+        {/* "quién va" (ticket 014): bloquear/reportar on any attendee, not just the host. */}
+        {attendees.length > 0 ? (
+          <Card className="space-y-3">
+            <p className="text-sm font-semibold">quién va</p>
+            <div className="flex flex-col gap-2">
+              {attendees.map((attendee) => (
+                <Card key={attendee.userId} className="flex items-center justify-between gap-3 p-3">
+                  <Link href={`/c/${slug}/members/${attendee.userId}`} className="text-sm font-semibold text-text-primary underline">
+                    {attendee.firstName || "sin nombre"}
+                  </Link>
+                </Card>
+              ))}
+            </div>
+            <p className="text-xs text-text-muted">
+              tocá un nombre para reportarlo o bloquearlo.
+            </p>
+          </Card>
         ) : null}
       </main>
 

@@ -26,7 +26,7 @@ export default async function Home() {
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at")
+    .select("email_verified_at, conduct_accepted_at")
     .eq("id", data.user.id)
     .single();
 
@@ -39,6 +39,15 @@ export default async function Home() {
         </p>
       </AuthShell>
     );
+  }
+
+  // Ticket 016: a member who joined before the sign-up conduct checkbox
+  // existed (every seeded dummy account included) is prompted here, on
+  // their next visit, before reaching the feed - a brand new sign-up
+  // already accepted at sign-up itself (lib/auth/actions.ts), so this
+  // never fires for them.
+  if (!userRow.conduct_accepted_at) {
+    redirect("/conducta?next=%2F");
   }
 
   const profilePrivate = await getProfilePrivate(supabase, data.user.id);

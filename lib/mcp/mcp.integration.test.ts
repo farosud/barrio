@@ -191,4 +191,60 @@ describe("MCP server integration (local Supabase stack, route handler invoked di
     const noAuthResponse = await POST(new Request("http://127.0.0.1/mcp", { method: "POST", body: "{}" }));
     expect(noAuthResponse.status).toBe(401);
   });
+
+  /**
+   * Ticket 014: get_week/get_event/list_my_rsvps all run under the
+   * calling member's own RLS-scoped client (lib/mcp/tools.ts's
+   * McpContext), so blocking should carry straight through without any
+   * MCP-specific code - this proves it does, through the real route
+   * handler and a real block_user() call, not just by reading the code.
+   */
+  it("hides a blocked host's plan from get_week, get_event and list_my_rsvps", async () => {
+    const communityId = await createCommunity(uniqueSlug("faro-test-014-mcp"));
+    const memberId = await createUser("mcp-block-member");
+    const hostId = await createUser("mcp-block-host");
+    await addMembership(communityId, memberId);
+    await addMembership(communityId, hostId);
+
+    const { rows: eventRows } = await pg.query<{ id: string }>(
+      `insert into public.events (community_id, host_id, type, title, location_type, start_at, max_people, status)
+       values ($1, $2, 'casual_meetup', 'plan bloqueable mcp', 'in_person', now() + interval '2 days', 10, 'published')
+       returning id`,
+      [communityId, hostId],
+    );
+    const eventId = eventRows[0].id;
+    await pg.query("insert into public.rsvps (event_id, user_id, status) values ($1, $2, 'going')", [eventId, memberId]);
+
+    const memberJwt = await mintMemberJwt(memberId);
+    const supabaseForMember = createSupabaseForMember(memberJwt) as unknown as ServerClient;
+    const token = await createAgentToken(supabaseForMember, memberId, "block test token", 30);
+    const client = await connectClient(token.token);
+
+    const weekBefore = JSON.parse(textOf(await client.callTool({ name: "get_week", arguments: { community_id: communityId } })));
+    expect(weekBefore.events.some((event: { id: string }) => event.id === eventId)).toBe(true);
+
+    const rsvpsBefore = JSON.parse(textOf(await client.callTool({ name: "list_my_rsvps", arguments: { community_id: communityId } })));
+    expect(rsvpsBefore.rsvps.some((rsvp: { eventId: string }) => rsvp.eventId === eventId)).toBe(true);
+
+    // The member blocks the host through the real RPC, exactly as
+    // lib/safety/blocks.ts's blockUserAction does - block_user() reads
+    // auth.uid(), so the raw Postgres session needs the same
+    // request.jwt.claim.sub + `authenticated` role test_helpers.
+    // authenticate_as() sets (not available here, this connection isn't
+    // inside a pgTAP transaction).
+    await pg.query("begin");
+    await pg.query("select set_config('request.jwt.claim.sub', $1, true)", [memberId]);
+    await pg.query("set local role authenticated");
+    await pg.query("select public.block_user($1::uuid)", [hostId]);
+    await pg.query("commit");
+
+    const weekAfter = JSON.parse(textOf(await client.callTool({ name: "get_week", arguments: { community_id: communityId } })));
+    expect(weekAfter.events.some((event: { id: string }) => event.id === eventId)).toBe(false);
+
+    const eventAfter = await client.callTool({ name: "get_event", arguments: { event_id: eventId } });
+    expect(eventAfter.isError).toBe(true);
+
+    const rsvpsAfter = JSON.parse(textOf(await client.callTool({ name: "list_my_rsvps", arguments: { community_id: communityId } })));
+    expect(rsvpsAfter.rsvps.some((rsvp: { eventId: string }) => rsvp.eventId === eventId)).toBe(false);
+  });
 });

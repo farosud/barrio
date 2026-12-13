@@ -39,6 +39,17 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
           <span>confirmo que tengo 18 años o más.</span>
         </label>
 
+        <label className="flex items-start gap-2 text-sm text-text-muted">
+          <input type="checkbox" name="conduct_accepted" className="mt-1 size-4" required />
+          <span>
+            leí y acepto el{" "}
+            <Link href="/conducta" target="_blank" className="text-highlight underline">
+              código de conducta
+            </Link>
+            .
+          </span>
+        </label>
+
         <Button type="submit" variant="primary" className="w-full">
           crear cuenta
         </Button>

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { canBlockUser } from "@/lib/policy";
 
 export type MyBlock = { userId: string; firstName: string; blockedAt: string };
 
@@ -24,19 +25,25 @@ async function requireUserId(): Promise<{ supabase: Awaited<ReturnType<typeof cr
 }
 
 /**
- * Direct insert against `blocks` (20261213070001's RLS - own row, no other
- * invariant needed, same shape as profile_private's own-row policies)
- * rather than a security definer function - blocking has nothing left to
- * validate beyond "blocker_id = auth.uid()", which the table's own FKs and
- * blocks_not_self check already cover.
+ * Calls block_user() (20261213110001_ticket014_block_user.sql), a
+ * security definer function - not the direct `blocks` insert ticket 010
+ * used, since blocking now also has to cancel any pending/visible scout
+ * invite between the two (ticket 014 scope), which a plain client-side
+ * insert has no way to reach. canBlockUser (lib/policy/visibility.ts)
+ * mirrors the function's own self-block check, so the UI can skip the
+ * round trip for the one case that can never succeed; a direct call
+ * still gets the function's own friendly error either way.
  */
 export async function blockUserAction(formData: FormData): Promise<void> {
   const { supabase, userId } = await requireUserId();
   const blockedId = String(formData.get("user_id") ?? "");
   const redirectTo = String(formData.get("redirect_to") ?? "/profile/blocks");
 
-  if (blockedId && blockedId !== userId) {
-    await supabase.from("blocks").insert({ blocker_id: userId, blocked_id: blockedId });
+  if (blockedId && canBlockUser({ actorId: userId, targetId: blockedId })) {
+    const { error } = await supabase.rpc("block_user", { p_target: blockedId });
+    if (error) {
+      redirect(safeRedirect(redirectTo, "error=block_failed"));
+    }
   }
 
   redirect(safeRedirect(redirectTo, "blocked=1"));

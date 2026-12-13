@@ -17,3 +17,24 @@ export function isValidPassword(password: string): boolean {
 export function meetsAgeRequirement(ageConfirmed: boolean): boolean {
   return ageConfirmed === true;
 }
+
+/**
+ * Ticket 016: the code of conduct checkbox at sign-up, same shape as the
+ * age gate above - a self-attestation checkbox, enforced here so the
+ * Server Action can't be skipped, recorded (not enforced) by
+ * users.conduct_accepted_at via sign-up's own user metadata.
+ */
+export function meetsConductRequirement(conductAccepted: boolean): boolean {
+  return conductAccepted === true;
+}
+
+/**
+ * The code of conduct's version string, stamped on acceptance
+ * (users.conduct_version / the sign-up metadata's conduct_version field).
+ * Mirrored in supabase/migrations/20261213110002_ticket016_conduct.sql's
+ * comment - keep both in sync. Bump this if the copy at /conducta ever
+ * changes meaningfully enough that past acceptances should be considered
+ * stale (nothing re-prompts on a version bump yet - P0a has only ever had
+ * one version).
+ */
+export const CONDUCT_VERSION = "2026-12-13";

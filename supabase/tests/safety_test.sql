@@ -79,7 +79,7 @@ select is(
 -- Reports scoped to a community become readable by that community's organizers/admins.
 call test_helpers.authenticate_as(:'reporter_id'::uuid);
 insert into public.reports (reporter_id, target_type, target_id, community_id, reason)
-values (:'reporter_id'::uuid, 'user', :'target_id'::uuid, :'faro_id'::uuid, 'inapropiado');
+values (:'reporter_id'::uuid, 'user', :'target_id'::uuid, :'faro_id'::uuid, 'harassment');
 call test_helpers.clear_authentication();
 
 call test_helpers.authenticate_as(:'organizer_id'::uuid);
