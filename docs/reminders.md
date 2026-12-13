@@ -105,8 +105,8 @@ as everywhere else), and hide any event hosted by someone the member has blocked
 
 ## Notification preferences
 
-`/profile/notifications` ("configurar avisos") - two switches per type. A missing preference row
-means both are "on".
+`/profile/notifications` ("configurar avisos") - up to three switches per type. A missing
+preference row means all of them are "on".
 
 - **por email** (ticket 010, `email_enabled`): five types - `reminder` covers both the 24h and 2h
   reminder; the other four match the ticket's own list: RSVP confirmation, event change,
@@ -116,8 +116,11 @@ means both are "on".
   `announcement` (ticket 025, a host's announcement to the guests of a plan). These three have no
   email at all. Switching a type off hides it from the inbox and the unread count; the
   notice row is still written, so switching it back on brings the notices back.
+- **push** (ticket 024, `push_enabled`): every type. Whether that kind is also pushed to the
+  devices the member opted in on - see "Web push" below.
 
-The two switches are independent: neither changes the other.
+Saving one switch never changes another. One rule links two of them when a push is sent: a kind
+switched off in the app is not pushed either.
 
 ## The inbox (ticket 021)
 
@@ -143,3 +146,36 @@ The notice payload carries the announcement's id, not its text. `/avisos` and th
 read the text from `event_announcements` through row level security, so a block or a changed RSVP
 hides it in both places. In-app only: there is no email for this kind, and the email job skips it
 like every other kind it has no template for.
+
+## Web push (ticket 024)
+
+Off by default, like email. Nothing registers a service worker, stores a subscription or sends a
+push unless `WEB_PUSH_ENABLED` is exactly `true` and the VAPID keys are set. No account with any
+push provider is needed or created.
+
+To turn it on locally:
+
+1. `pnpm vapid:generate` - generates a VAPID key pair on this machine and writes it into
+   `.env.local` only. It never prints the private key, and refuses to replace existing keys
+   unless you pass `--force` (replacing them means every device has to opt in again).
+2. Add `WEB_PUSH_ENABLED=true` to `.env.local` and restart `pnpm dev`.
+3. Open `/profile/notifications` and press "activá los avisos". The browser asks for permission
+   only then. "desactivar" removes the subscription again.
+4. `pnpm job:push` (or `pnpm job:reminders`, which runs the same step last).
+
+What the job pushes: unread notices from the last 24 hours, to every device their member opted in
+on, when the kind is on both "en la app" and "push" and the inbox would show it (same scout and
+announcement rules). The text is the inbox's title for that notice and nothing more.
+
+A push is sent at most once per notice per device, however often the job runs and even if two
+runs overlap: the job has to claim each (notice, device) pair in `notification_push_deliveries`
+before it sends, and only one claim can succeed. A 404 or 410 from the push service deletes that
+subscription. A 429 or 5xx is left for a later run, three attempts at most. Anything else is
+marked failed.
+
+Unlike email, a real push leaves the machine: it goes to the push service of your own browser's
+vendor, addressed to your own browser. The job only sends to https endpoints on named hosts, and
+tests never send at all (they use a fake sender).
+
+The job scripts read the `WEB_PUSH_*` names from `.env.local` themselves, and only those names;
+every other variable still comes from the real environment as described above.

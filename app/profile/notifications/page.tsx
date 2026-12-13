@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getNotificationSettings } from "@/lib/notifications/preferences";
 import { IN_APP_PREFERENCE_LABELS, IN_APP_PREFERENCE_TYPES } from "@/lib/notifications/types";
 import { toggleNotificationPreferenceAction } from "@/lib/notifications/actions";
+import { PushDeviceCard } from "@/components/notifications/push-device-card";
+import { getPublicPushConfig } from "@/lib/push/config";
 
 // Reads the member's session and saved preferences per request - never prerendered.
 export const instant = false;
@@ -21,6 +23,9 @@ const SWITCH_CLASSNAME =
  * - "por email" (ticket 010): whether the separate, optional email step
  *   also fires for that type (see docs/reminders.md). Only the five types
  *   that have an email at all get this switch.
+ * - "push" (ticket 024): whether that kind is also pushed to the devices
+ *   the member opted in on (the "avisos en este dispositivo" card on top).
+ *   A kind switched off in the app is never pushed either.
  */
 export default async function NotificationPreferencesPage() {
   const supabase = await createClient();
@@ -28,6 +33,8 @@ export default async function NotificationPreferencesPage() {
   if (!data.user) redirect("/welcome");
 
   const settings = await getNotificationSettings(supabase, data.user.id);
+  // Off unless WEB_PUSH_ENABLED=true and a VAPID public key is set: the card then says so and registers nothing.
+  const pushConfig = getPublicPushConfig();
 
   return (
     <div className="flex flex-1 flex-col">
@@ -36,10 +43,12 @@ export default async function NotificationPreferencesPage() {
           <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
           <h1 className="text-2xl font-semibold tracking-tight lowercase">configurar avisos</h1>
           <p className="text-text-muted">
-            elegí qué avisos querés ver en barrio y cuáles querés recibir también por email. si apagás uno en la app, deja de
-            aparecer en tus avisos y de contar como sin leer.
+            elegí qué avisos querés ver en barrio y cuáles querés recibir también por email o como push en tus dispositivos.
+            si apagás uno en la app, deja de aparecer en tus avisos, de contar como sin leer y de llegarte como push.
           </p>
         </header>
+
+        <PushDeviceCard vapidPublicKey={pushConfig.vapidPublicKey} />
 
         <div className="space-y-3">
           {IN_APP_PREFERENCE_TYPES.map((type) => {
@@ -79,6 +88,19 @@ export default async function NotificationPreferencesPage() {
                       </button>
                     </form>
                   )}
+                  <form action={toggleNotificationPreferenceAction}>
+                    <input type="hidden" name="type" value={type} />
+                    <input type="hidden" name="channel" value="push" />
+                    <input type="hidden" name="enabled" value={setting.push ? "1" : "0"} />
+                    <button
+                      type="submit"
+                      aria-pressed={setting.push}
+                      aria-label={`${label}, push: ${setting.push ? "activado" : "desactivado"}`}
+                      className={`${SWITCH_CLASSNAME} ${setting.push ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
+                    >
+                      push: {setting.push ? "activado" : "desactivado"}
+                    </button>
+                  </form>
                 </div>
               </Card>
             );

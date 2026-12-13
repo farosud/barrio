@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "barrio",
   description: "el calendario semanal de tu comunidad",
+};
+
+// Ticket 024: app/manifest.ts is linked by Next on its own; this is the
+// matching browser chrome color (--bg-base in globals.css).
+export const viewport: Viewport = {
+  themeColor: "#0d0d0f",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
