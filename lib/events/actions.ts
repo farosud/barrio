@@ -78,6 +78,7 @@ export async function proposeEventAction(input: ProposeEventActionInput): Promis
     description: input.description.trim() || null,
     locationType: input.locationType,
     startAt: parseZonedLocal(input.startAt, ctx.communityTimeZone).toISOString(),
+    endAt: input.endAt ? parseZonedLocal(input.endAt, ctx.communityTimeZone).toISOString() : null,
     maxPeople: Number(input.maxPeople),
     audience: input.audience,
     address: input.locationType === "online" ? null : input.address.trim() || null,

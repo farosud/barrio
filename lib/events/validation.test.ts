@@ -116,3 +116,22 @@ describe("validateProposeEventForm time zone", () => {
   });
 });
 
+describe("validateProposeEventForm end time (P0G-03)", () => {
+  it("accepts no end time", () => {
+    expect(validateProposeEventForm({ ...baseInput, endAt: "" }, "member").endAt).toBeUndefined();
+  });
+
+  it("accepts an end after the start", () => {
+    const start = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const local = (d: Date) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+    const errors = validateProposeEventForm({ ...baseInput, startAt: local(start), endAt: local(end) }, "member");
+    expect(errors.endAt).toBeUndefined();
+  });
+
+  it("rejects an end before the start", () => {
+    const errors = validateProposeEventForm({ ...baseInput, endAt: "2020-01-01T10:00" }, "member");
+    expect(errors.endAt).toBe("el fin tiene que ser después del inicio");
+  });
+});
