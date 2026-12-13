@@ -75,6 +75,7 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
   const [address, setAddress] = useState("");
   const [onlineUrl, setOnlineUrl] = useState("");
   const [startAt, setStartAt] = useState(() => defaultStartAt(timeZone));
+  const [endAt, setEndAt] = useState("");
   const [maxPeople, setMaxPeople] = useState("12");
   const [audience, setAudience] = useState<EventAudience>("everyone");
   const [repeatWeekly, setRepeatWeekly] = useState(false);
@@ -181,6 +182,10 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
         setStartAt(toZonedLocal(parsed, timeZone));
       }
     }
+    if (data.endAt) {
+      const parsedEnd = new Date(data.endAt);
+      if (!Number.isNaN(parsedEnd.getTime())) setEndAt(toZonedLocal(parsedEnd, timeZone));
+    }
     if (data.location) setAddress(data.location);
     setSourceSite(data.sourceSite);
     setSourceUrl(data.sourceUrl);
@@ -210,6 +215,7 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       address,
       onlineUrl,
       startAt,
+      endAt,
       maxPeople,
       audience,
       repeatWeekly,
@@ -372,6 +378,9 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
         }}
       />
       <FormError message={errors.startAt ?? null} />
+
+      <TextField label="hora de fin (opcional)" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
+      <FormError message={errors.endAt ?? null} />
 
       <div className="space-y-2">
         <TextField
