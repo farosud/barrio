@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getSupabaseAnonKey, getSupabaseUrl } from "./env";
 
 /**
@@ -9,6 +10,13 @@ import { getSupabaseAnonKey, getSupabaseUrl } from "./env";
  * request so a Server Component never needs to.
  */
 export async function createClient() {
+  // supabase-js reads Date.now() when it loads the session. With Cache
+  // Components and Partial Prefetching, cookies() can resolve during a
+  // runtime prerender (a prefetch), so that clock read ran inside the
+  // prerender and logged "unstable value Date.now()" on session routes.
+  // Waiting for the real request first keeps the session read out of
+  // every prerender.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
