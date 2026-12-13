@@ -5,26 +5,11 @@
 // pattern as ticket 012's getScoutPreviewAction - not bound to a <form
 // action>, since both the scanner and the per-row buttons need to update
 // client state (counts, toasts) from the result rather than navigate.
-import { canCheckIn } from "@/lib/policy";
-import { requireCommunityMember } from "@/lib/events/require-community-member";
-import { getEventDetail, isEventCohost } from "@/lib/events/service";
+import { requireCanCheckIn } from "./require-can-check-in";
 import { parseCheckinPayload } from "./qr";
 import { checkInByToken, checkInRsvp, undoCheckIn, type CheckInResult } from "./service";
 
 export type CheckInActionResult = ({ ok: true } & CheckInResult) | { ok: false; message: string };
-
-async function requireCanCheckIn(communitySlug: string, eventId: string) {
-  const ctx = await requireCommunityMember(communitySlug);
-  const event = await getEventDetail(ctx.supabase, eventId, ctx.userId);
-  if (!event || event.communityId !== ctx.communityId) {
-    throw new Error("no encontramos este plan.");
-  }
-  const isCohost = await isEventCohost(ctx.supabase, eventId, ctx.userId);
-  if (!canCheckIn({ role: ctx.role, isHost: event.hostId === ctx.userId, isCohost })) {
-    throw new Error("no podés hacer check-in en este plan.");
-  }
-  return ctx;
-}
 
 function toResult(promise: Promise<CheckInResult>): Promise<CheckInActionResult> {
   return promise.then(
