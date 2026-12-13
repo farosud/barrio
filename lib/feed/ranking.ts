@@ -19,6 +19,9 @@ export const WEIGHTS = {
 
 const NEUTRAL = 0.5;
 
+/** "menos de esto": a plan of a type the member asked for less of keeps this share of its score. */
+export const LESS_OF_TYPE_FACTOR = 0.5;
+
 /**
  * No tags-authoring UI exists yet (ticket 006's propose form doesn't ask
  * for them), so most member-proposed events have empty `tags` - this maps
@@ -128,7 +131,8 @@ export function scoreEvent(
     WEIGHTS.hostQuality * hostQuality.score +
     WEIGHTS.novelty * novelty.score;
 
-  return { score, breakdown: { interest, time, zone, format, social, hostQuality, novelty } };
+  const factor = member.lessTypes?.has(event.type) ? LESS_OF_TYPE_FACTOR : 1;
+  return { score: score * factor, breakdown: { interest, time, zone, format, social, hostQuality, novelty } };
 }
 
 /**

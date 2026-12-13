@@ -33,6 +33,7 @@ import { formatDay, formatClock } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { isUuid } from "@/lib/events/ids";
 import { hideFromFeedAction } from "@/lib/feed/hide-actions";
+import { lessOfTypeAction } from "@/lib/feed/less-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
@@ -456,7 +457,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {/* "report a person" and "block" (mockup 17, ticket 010) - targets whoever organizes this plan. */}
         {!isHost ? (
           <div className="flex flex-wrap gap-4 text-sm">
-            {hidden ? <FormNotice message="listo, no lo vas a ver más en tu feed. lo podés deshacer en tu perfil > ocultos." /> : null}
+            {hidden === "less" ? (
+              <FormNotice message="listo, vas a ver menos planes así en tu feed. lo podés deshacer en tu perfil > ocultos." />
+            ) : hidden ? (
+              <FormNotice message="listo, no lo vas a ver más en tu feed. lo podés deshacer en tu perfil > ocultos." />
+            ) : null}
             <form action={hideFromFeedAction}>
               <input type="hidden" name="kind" value="event" />
               <input type="hidden" name="target_id" value={event.id} />
@@ -468,6 +473,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               <input type="hidden" name="target_id" value={event.hostId} />
               <input type="hidden" name="redirect_to" value={`/c/${slug}/events/${event.id}`} />
               <PendingSubmit className="text-text-muted underline">ocultar planes de quien organiza</PendingSubmit>
+            </form>
+            <form action={lessOfTypeAction}>
+              <input type="hidden" name="event_type" value={event.type} />
+              <input type="hidden" name="redirect_to" value={`/c/${slug}/events/${event.id}`} />
+              <PendingSubmit className="text-text-muted underline">menos de esto</PendingSubmit>
             </form>
           </div>
         ) : null}

@@ -22,6 +22,8 @@ export type MemberSignals = {
   modality: "online" | "presencial" | "híbrido" | null;
   /** Event types the member has previously RSVP'd "going" to - used for the novelty signal. */
   pastGoingTypes: ReadonlySet<EventType>;
+  /** Event types the member asked for less of ("menos de esto"); ranks them lower, never hides them. */
+  lessTypes?: ReadonlySet<EventType>;
 };
 
 export type ScoredFeedEvent = FeedEvent & {

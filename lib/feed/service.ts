@@ -5,6 +5,7 @@ import { pickReason, scoreEvent } from "./ranking";
 import { getGoingCounts } from "@/lib/rsvp/service";
 import type { FeedEvent, MemberSignals, ScoredFeedEvent } from "./types";
 import { getFeedHides, isHidden } from "./hides";
+import { getLessTypes } from "./less";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -24,10 +25,11 @@ export function localDateKey(date: Date, timeZone: string): string {
 
 /** Exported for the event detail page's "por qué te recomendamos" explanation of a single event. */
 export async function getMemberSignals(supabase: SupabaseServerClient, userId: string): Promise<MemberSignals> {
-  const [{ data: profileRow }, { data: privateRow }, { data: pastRsvpRows }] = await Promise.all([
+  const [{ data: profileRow }, { data: privateRow }, { data: pastRsvpRows }, lessTypes] = await Promise.all([
     supabase.from("profiles").select("interests").eq("user_id", userId).maybeSingle(),
     supabase.from("profile_private").select("zones, availability, preferences").eq("user_id", userId).maybeSingle(),
     supabase.from("rsvps").select("event_id").eq("user_id", userId).eq("status", "going"),
+    getLessTypes(supabase, userId),
   ]);
 
   const pastEventIds = (pastRsvpRows ?? []).map((row) => row.event_id as string);
@@ -45,6 +47,7 @@ export async function getMemberSignals(supabase: SupabaseServerClient, userId: s
     availability: (privateRow?.availability as Record<string, boolean> | null) ?? {},
     modality: preferences?.modality ?? null,
     pastGoingTypes,
+    lessTypes,
   };
 }
 
