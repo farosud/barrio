@@ -8,6 +8,7 @@ import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getCheckinGuestList } from "@/lib/checkin/service";
 import { canCheckIn } from "@/lib/policy";
+import { attendancePhase } from "@/lib/reliability/window";
 
 // Reads the member's session, event and guest list per request - never prerendered.
 export const instant = false;
@@ -57,7 +58,13 @@ export default async function CheckInPage({ params }: CheckInPageProps) {
   return (
     <div className="flex flex-1 flex-col">
       <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <CheckInScreen communitySlug={slug} eventId={eventId} eventTitle={event.title} initialGuests={guestList} />
+      <CheckInScreen
+        communitySlug={slug}
+        eventId={eventId}
+        eventTitle={event.title}
+        initialGuests={guestList}
+        phase={attendancePhase({ startAt: event.startAt, endAt: event.endAt })}
+      />
       <BottomTabBar communitySlug={slug} />
     </div>
   );

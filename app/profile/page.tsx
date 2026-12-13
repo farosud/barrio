@@ -26,6 +26,8 @@ import { ARCHETYPES } from "@/lib/onboarding/agent-paste";
 import { formatSavedHandle, SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/onboarding/social-handles";
 import { AVAILABILITY_SLOTS, CITIES, INTERESTS } from "@/lib/onboarding/taxonomy";
 import { computeProfileCompletion } from "@/lib/onboarding/completion";
+import { getMyReliability } from "@/lib/reliability/service";
+import { RELIABILITY_COPY, reliabilityDetail, reliabilityHeadline } from "@/lib/reliability/copy";
 
 // Reads the member's session and saved profile per request - never prerendered.
 export const instant = false;
@@ -70,6 +72,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   // current/first one (communitySlug falls back to "/" when there is none).
   const communities = await getMemberCommunities(supabase);
   const communitySlug = communities[0]?.slug ?? null;
+  const reliability = await getMyReliability(supabase);
   // Same cached read the tab bar below uses (ticket 021) - one query per request.
   const unreadCount = await getUnreadCount();
 
@@ -201,6 +204,14 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
               {profilePrivate?.scout_suggestions_enabled ? "desactivar" : "activar"}
             </Button>
           </form>
+        </Card>
+
+        <Card className="space-y-2" data-testid="reliability-card">
+          <p className="text-sm font-semibold">{RELIABILITY_COPY.title}</p>
+          <p className={reliability.visible ? "text-2xl font-semibold tracking-tight" : "text-text-muted"}>{reliabilityHeadline(reliability)}</p>
+          {reliabilityDetail(reliability) ? <p className="text-text-muted">{reliabilityDetail(reliability)}</p> : null}
+          <p className="text-xs text-text-muted">{RELIABILITY_COPY.howItWorks}</p>
+          <p className="text-xs text-text-muted">{RELIABILITY_COPY.privateNote}</p>
         </Card>
 
         {archetype || secondaryArchetype || preferences.modality || preferences.formats?.length ? (

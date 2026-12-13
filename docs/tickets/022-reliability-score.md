@@ -1,6 +1,6 @@
 # Ticket 022 — Reliability score and no-show handling (P0b)
 
-**Status:** open, P0b  
+**Status:** in review, P0b  
 **Branch:** `ticket/022-reliability-score`  
 **Depends on:** tickets 009, 020  
 **Rule:** Open a PR from the ticket branch. Do not merge. Do not push to `main`. Emi approves every merge. Local only: no deploys, no hosted services, no secrets in the repo.

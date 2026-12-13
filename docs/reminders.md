@@ -33,6 +33,11 @@ scheduler; run it by hand, or loop it yourself for a local "cron":
 while true; do pnpm job:reminders; sleep 300; done
 ```
 
+The same run also calls `mark_due_no_shows(now())` (ticket 022): it writes the automatic "ausente"
+marks for going RSVPs with no check-in once a plan's check-in window has closed, but only on plans
+where the host actually checked at least one person in. Idempotent, and a host's "sí vino" is never
+undone by it. See the Ticket 022 entry in `docs/STATUS.md`.
+
 `--now=<ISO8601>` overrides the clock, e.g. `pnpm job:reminders --now=2026-12-20T12:00:00Z` - used
 by the integration test, and handy for manually walking through a scenario without waiting for
 real time to pass.
