@@ -15,15 +15,31 @@ export async function getMyRsvp(supabase: SupabaseServerClient, eventId: string,
   return (data?.status as RsvpStatus | undefined) ?? null;
 }
 
+/**
+ * Going counts for several events at once, keyed by event id. Reads
+ * through get_event_going_counts() (security definer, aggregate only):
+ * the rsvps SELECT policy only exposes a member's own row, so counting
+ * rsvps directly showed "0 de N" to plain members. Events the caller
+ * cannot see are absent from the map.
+ */
+export async function getGoingCounts(
+  supabase: SupabaseServerClient,
+  eventIds: readonly string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (eventIds.length === 0) return counts;
+  const { data, error } = await supabase.rpc("get_event_going_counts", { p_event_ids: [...eventIds] });
+  if (error) throw new Error(error.message);
+  for (const row of (data ?? []) as { event_id: string; going_count: number }[]) {
+    counts.set(row.event_id, row.going_count);
+  }
+  return counts;
+}
+
 /** How many members are currently "going" - the number shown as "X de N" on cards and detail. */
 export async function getGoingCount(supabase: SupabaseServerClient, eventId: string): Promise<number> {
-  const { count, error } = await supabase
-    .from("rsvps")
-    .select("id", { count: "exact", head: true })
-    .eq("event_id", eventId)
-    .eq("status", "going");
-  if (error) throw new Error(error.message);
-  return count ?? 0;
+  const counts = await getGoingCounts(supabase, [eventId]);
+  return counts.get(eventId) ?? 0;
 }
 
 export type SetRsvpResult = { status: RsvpStatus };

@@ -2,6 +2,7 @@ import type { createClient } from "@/lib/supabase/server";
 import type { EventType, LocationType } from "@/lib/policy";
 import { applyTypeDiversity } from "./diversity";
 import { pickReason, scoreEvent } from "./ranking";
+import { getGoingCounts } from "@/lib/rsvp/service";
 import type { FeedEvent, MemberSignals, ScoredFeedEvent } from "./types";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -90,17 +91,11 @@ export async function listWeeklyFeed(
   const eventIds = filteredRows.map((row) => row.id as string);
   const hostIds = [...new Set(filteredRows.map((row) => row.host_id as string))];
 
-  const [{ data: goingRows }, { data: profileRows }, memberSignals] = await Promise.all([
-    supabase.from("rsvps").select("event_id").eq("status", "going").in("event_id", eventIds),
+  const [goingCountByEvent, { data: profileRows }, memberSignals] = await Promise.all([
+    getGoingCounts(supabase, eventIds),
     supabase.from("profiles").select("user_id, display_name").in("user_id", hostIds),
     getMemberSignals(supabase, userId),
   ]);
-
-  const goingCountByEvent = new Map<string, number>();
-  for (const row of goingRows ?? []) {
-    const id = row.event_id as string;
-    goingCountByEvent.set(id, (goingCountByEvent.get(id) ?? 0) + 1);
-  }
   const nameByHostId = new Map((profileRows ?? []).map((p) => [p.user_id as string, p.display_name as string | null]));
 
   const feedEvents: FeedEvent[] = filteredRows.map((row) => ({
