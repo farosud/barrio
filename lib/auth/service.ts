@@ -2,7 +2,15 @@ import type { createClient } from "@/lib/supabase/server";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
-export type InviteRedemptionReason = "not_found" | "expired" | "revoked" | "maxed_out";
+export type InviteRedemptionReason =
+  | "not_found"
+  | "expired"
+  | "revoked"
+  | "maxed_out"
+  // Ticket 018: the link belongs to a wave that has not opened, closed, or is full.
+  | "not_open_yet"
+  | "wave_closed"
+  | "wave_full";
 
 export type InviteRedemptionResult =
   | { attempted: false }
@@ -61,11 +69,30 @@ export async function completeEmailVerification(
     };
   }
 
+  const reason = result.reason ?? "not_found";
+  if (reason === "not_open_yet") {
+    // They followed a link to a wave that has not opened and just made an
+    // account for it: put them on that wave's list so the opening tells them
+    // ("ya entrás"). Best effort - the invite page offers the same button.
+    await supabase.rpc("wait_for_wave", { p_invite_code: inviteCode });
+  }
+
   return {
     userId,
-    invite: { attempted: true, joined: false, reason: result.reason ?? "not_found" },
+    invite: { attempted: true, joined: false, reason },
   };
 }
 
 /** "pedile un link nuevo a quien te invitó" - the one copy for every invalid/expired/revoked/maxed-out invite code. */
 export const INVITE_INVALID_MESSAGE = "pedile un link nuevo a quien te invitó";
+
+/**
+ * Where to send someone whose invite did not join them. A wave link
+ * (ticket 018) goes back to the invite page, which says whether the wave has
+ * not opened, closed or filled up; any other reason keeps the old route.
+ */
+export function inviteFailureLocation(inviteCode: string, reason: InviteRedemptionReason): string {
+  if (reason === "not_open_yet") return `/invite/${encodeURIComponent(inviteCode)}?wait=waiting`;
+  if (reason === "wave_closed" || reason === "wave_full") return `/invite/${encodeURIComponent(inviteCode)}`;
+  return "/onboarding?error=invite_invalid";
+}

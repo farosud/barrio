@@ -131,6 +131,9 @@ export function describeNotice(
   if (notice.type === "join_request_approved" || notice.type === "join_request_declined") {
     return describeJoinRequestNotice(notice.type, notice.payload);
   }
+  if (notice.type === "wave_open") {
+    return describeWaveOpenNotice(notice.payload);
+  }
 
   const name = event?.title.trim() || textField(notice.payload, "title");
   const plan = name ? `"${name}"` : "un plan";
@@ -178,6 +181,26 @@ function describeJoinRequestNotice(type: string, payload: Record<string, unknown
     detail: "podés volver a intentar en unos días.",
     href: slug ? `/c/${slug}/unirme` : null,
     linkLabel: "ver la comunidad",
+  };
+}
+
+// Ticket 018: "ya entrás". Written by open_wave() for each person who asked
+// to wait; the payload has the community and the invite code they waited on -
+// never who opened the wave or who was skipped. The code only ever goes into
+// /invite/<code> after a strict shape check.
+const INVITE_CODE_PATTERN = /^[A-Za-z0-9]{6,32}$/;
+
+function describeWaveOpenNotice(payload: Record<string, unknown>): NoticeView {
+  const name = textField(payload, "community_name");
+  const community = name ? `"${name}"` : "la comunidad";
+  const rawCode = payload.invite_code;
+  const code = typeof rawCode === "string" && INVITE_CODE_PATTERN.test(rawCode) ? rawCode : null;
+
+  return {
+    title: `ya entrás a ${community}`,
+    detail: "se abrió la tanda que estabas esperando. sumate con tu link.",
+    href: code ? `/invite/${code}` : null,
+    linkLabel: "sumarme",
   };
 }
 

@@ -15,6 +15,7 @@ function invite(overrides: Partial<Invite> = {}): Invite {
     revokedAt: null,
     createdAt: "2026-12-01T00:00:00Z",
     createdBy: "user-1",
+    waveId: null,
     ...overrides,
   };
 }
