@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CopyButton } from "@/components/invites/copy-button";
+import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
@@ -100,6 +101,8 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
           })}
         </div>
       </main>
+
+      <BottomTabBar communitySlug={slug} />
     </div>
   );
 }

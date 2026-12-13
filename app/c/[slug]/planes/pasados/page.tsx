@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
+import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Card } from "@/components/ui/card";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
@@ -30,6 +32,8 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
           <h1 className="text-3xl font-semibold tracking-tight lowercase">pasados</h1>
         </header>
 
+        <PlanesSubtabs communitySlug={slug} active="pasados" />
+
         {events.length === 0 ? (
           <p className="text-text-muted">todavía no fuiste a ningún plan en {ctx.communityName}.</p>
         ) : (
@@ -54,6 +58,8 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
           </div>
         )}
       </main>
+
+      <BottomTabBar active="mis-planes" communitySlug={slug} />
     </div>
   );
 }

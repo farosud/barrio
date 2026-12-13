@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CreateTokenForm } from "@/components/agent-tokens/create-token-form";
 import { createClient } from "@/lib/supabase/server";
+import { getMemberCommunities } from "@/lib/communities/service";
 import { isAgentTokenActive } from "@/lib/agent-tokens/token";
 import { listMyAgentTokens } from "@/lib/agent-tokens/service";
 import { revokeAgentTokenAction } from "@/lib/agent-tokens/actions";
@@ -33,7 +34,8 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
 
-  const tokens = await listMyAgentTokens(supabase);
+  const [tokens, communities] = await Promise.all([listMyAgentTokens(supabase), getMemberCommunities(supabase)]);
+  const communitySlug = communities[0]?.slug ?? null;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -94,7 +96,7 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
         </div>
       </main>
 
-      <BottomTabBar active="vos" />
+      <BottomTabBar active="perfil" communitySlug={communitySlug} />
     </div>
   );
 }

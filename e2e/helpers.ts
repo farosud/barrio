@@ -110,3 +110,57 @@ export async function joinFaroAndVerify(page: Page, label: string): Promise<stri
   await page.waitForURL(/\/onboarding/);
   return email;
 }
+
+/** Ticket 010: the unsubscribe-link e2e spec needs the signed-up member's own id to build a token for them - same direct-Postgres approach as promoteToOrganizer. */
+export async function getUserIdByEmail(email: string): Promise<string> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query(`select id from auth.users where email = $1`, [email]);
+    return rows[0].id;
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Ticket 010: the ICS/calendar-feed e2e spec needs a published event the
+ * signed-up member is "going" to, and the propose+approve UI flow is
+ * already covered by e2e/propose.spec.ts and queue.spec.ts - same direct
+ * Postgres approach as promoteToOrganizer/backdateEvent (test setup only).
+ */
+export async function createPublishedGoingEvent(email: string, communitySlug: string, title: string): Promise<string> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query(
+      `select u.id as user_id, c.id as community_id
+         from auth.users u, public.communities c
+        where u.email = $1 and c.slug = $2`,
+      [email, communitySlug],
+    );
+    const { user_id: userId, community_id: communityId } = rows[0];
+
+    const eventResult = await client.query(
+      `insert into public.events (community_id, host_id, type, title, start_at, max_people, status)
+       values ($1, $2, 'casual_meetup', $3, now() + interval '2 days', 10, 'published')
+       returning id`,
+      [communityId, userId, title],
+    );
+    const eventId = eventResult.rows[0].id;
+
+    await client.query(`insert into public.rsvps (event_id, user_id, status) values ($1, $2, 'going')`, [eventId, userId]);
+
+    return eventId;
+  } finally {
+    await client.end();
+  }
+}

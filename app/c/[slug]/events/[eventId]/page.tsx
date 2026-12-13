@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -11,7 +12,7 @@ import { getEventDetail } from "@/lib/events/service";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { cancelPlanFormAction } from "@/lib/events/actions";
-import { reportEventAction } from "@/lib/events/reports";
+import { reportEventAction, reportUserAction } from "@/lib/events/reports";
 import { getApprovalStatus } from "@/lib/approvals/service";
 import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
@@ -21,13 +22,22 @@ import { FEEDBACK_NOT_READY_MESSAGE } from "@/lib/feedback/aggregate";
 import { getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
+import { googleCalendarUrl } from "@/lib/calendar/links";
+import { eventToCalendarInput, locationLabelForCalendar } from "@/lib/calendar/service";
+import { blockUserAction } from "@/lib/safety/blocks";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
 
 type EventDetailPageProps = {
   params: Promise<{ slug: string; eventId: string }>;
-  searchParams: Promise<{ reported?: string; error?: string; cancelled?: string }>;
+  searchParams: Promise<{
+    reported?: string;
+    reported_user?: string;
+    blocked?: string;
+    cancelled?: string;
+    error?: string;
+  }>;
 };
 
 /** A plan that's already rejected or cancelled can no longer be edited or cancelled (ticket 013). */
@@ -56,7 +66,7 @@ const APPROVAL_NOTE_LABELS: Record<string, string> = {
  */
 export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
   const { slug, eventId } = await params;
-  const { reported, error, cancelled } = await searchParams;
+  const { reported, reported_user: reportedUser, blocked, cancelled, error } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),
@@ -239,6 +249,30 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Card>
         ) : null}
 
+        {event.status === "published" ? (
+          <Card className="space-y-2">
+            <p className="text-sm font-semibold">sumalo a tu calendario</p>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={googleCalendarUrl({
+                  title: event.title,
+                  description: event.description,
+                  locationLabel: locationLabelForCalendar(event),
+                  startAt: event.startAt,
+                  endAt: eventToCalendarInput(event).endAt,
+                })}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Chip>google calendar</Chip>
+              </a>
+              <a href={`/c/${slug}/events/${event.id}/calendar.ics`} download>
+                <Chip>apple calendar / .ics</Chip>
+              </a>
+            </div>
+          </Card>
+        ) : null}
+
         {event.sourceUrl ? (
           <p className="text-xs text-text-muted">
             importado de{" "}
@@ -249,8 +283,10 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         ) : null}
 
         {reported ? <FormNotice message="gracias, lo revisamos." /> : null}
-        {error === "report_invalid" || error === "report_failed" ? (
-          <FormNotice message="no pudimos enviar el reporte. probá de nuevo." />
+        {reportedUser ? <FormNotice message="gracias, lo revisamos." /> : null}
+        {blocked ? <FormNotice message="listo, bloqueada. no va a ver tus planes ni rsvps, y vos no vas a ver los suyos." /> : null}
+        {error && error !== "cancel_denied" && error !== "cancel_failed" ? (
+          <FormNotice message="no pudimos completar esa acción. probá de nuevo." />
         ) : null}
 
         {cancelled ? <FormNotice message="cancelaste el plan." /> : null}
@@ -292,6 +328,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           <form action={reportEventAction} className="mt-3 space-y-3">
             <input type="hidden" name="event_id" value={event.id} />
             <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="community_id" value={event.communityId} />
             <div className="flex flex-col gap-2">
               {REPORT_REASONS.map((r) => (
                 <label key={r.value} className="flex items-center gap-2 text-sm text-text-primary">
@@ -310,7 +347,45 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             </Button>
           </form>
         </details>
+
+        {/* "report a person" and "block" (mockup 17, ticket 010) - targets whoever organizes this plan. */}
+        {!isHost ? (
+          <details className="rounded-2xl border border-white/10 p-4">
+            <summary className="cursor-pointer text-sm text-text-muted">reportar o bloquear a quien organiza</summary>
+            <form action={reportUserAction} className="mt-3 space-y-3">
+              <input type="hidden" name="target_user_id" value={event.hostId} />
+              <input type="hidden" name="event_id" value={event.id} />
+              <input type="hidden" name="slug" value={slug} />
+              <input type="hidden" name="community_id" value={event.communityId} />
+              <div className="flex flex-col gap-2">
+                {REPORT_REASONS.map((r) => (
+                  <label key={r.value} className="flex items-center gap-2 text-sm text-text-primary">
+                    <input type="radio" name="reason" value={r.value} required />
+                    {r.label}
+                  </label>
+                ))}
+              </div>
+              <textarea
+                name="details"
+                placeholder="contanos más (opcional)"
+                className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
+              />
+              <Button type="submit" variant="secondary" className="w-full">
+                reportar a quien organiza
+              </Button>
+            </form>
+            <form action={blockUserAction} className="mt-3">
+              <input type="hidden" name="user_id" value={event.hostId} />
+              <input type="hidden" name="redirect_to" value={`/c/${slug}/events/${event.id}`} />
+              <Button type="submit" variant="secondary" className="w-full">
+                bloquear a quien organiza
+              </Button>
+            </form>
+          </details>
+        ) : null}
       </main>
+
+      <BottomTabBar communitySlug={slug} />
     </div>
   );
 }

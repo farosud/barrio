@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,8 +8,8 @@ import { ChipInput } from "@/components/ui/chip-checkbox";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getMemberCommunities } from "@/lib/communities/service";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
 import {
   updateAvailabilityAction,
@@ -62,6 +63,11 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
   const profile = await getProfile(supabase, data.user.id);
   const profilePrivate = await getProfilePrivate(supabase, data.user.id);
+  // The tab bar needs a community to link "semana"/"mis planes"/"proponer"
+  // into, but /profile has none in its own URL - use the member's
+  // current/first one (communitySlug falls back to "/" when there is none).
+  const communities = await getMemberCommunities(supabase);
+  const communitySlug = communities[0]?.slug ?? null;
 
   const interests = profile?.interests ?? [];
   const availability = profilePrivate?.availability ?? {};
@@ -286,9 +292,23 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             </Button>
           </form>
         </Card>
+
+        {/* Ticket 010: reminders/ICS preferences, calendar feed and safety live under their own screens. */}
+        <Card className="space-y-2">
+          <p className="text-sm font-semibold">avisos y calendario</p>
+          <Link href="/profile/notifications" className="block text-highlight underline">
+            avisos por email →
+          </Link>
+          <Link href="/profile/calendar" className="block text-highlight underline">
+            tu calendario (link privado) →
+          </Link>
+          <Link href="/profile/blocks" className="block text-highlight underline">
+            personas bloqueadas →
+          </Link>
+        </Card>
       </main>
 
-      <BottomTabBar active="vos" />
+      <BottomTabBar active="perfil" communitySlug={communitySlug} />
     </div>
   );
 }
