@@ -20,7 +20,7 @@ Supabase's default privileges grant `EXECUTE` on every new `public` function to 
 | | before | after |
 |---|---|---|
 | definer functions `anon` can execute | 50 | 5 |
-| definer functions `authenticated` can execute | 81 | 76 |
+| definer functions `authenticated` can execute | 81 | 79 |
 | definer functions with the `PUBLIC` default | 43 | 0 |
 
 (The advisor counts 80 for authenticated; the catalog query counts one more.)
@@ -52,12 +52,13 @@ These are called by row level security policies as the signed-in role, so `authe
 | `manages_event` | 6 policies, app/c/[slug]/events/[eventId]/page.tsx | RLS evaluates it as `authenticated` |
 | `shares_community_with` | 1 policy | RLS evaluates it as `authenticated` |
 
-### Members only: RPCs the app calls (61)
+### Members only: RPCs the app calls (64)
 
-anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 58 call `auth.uid()` directly, the other 3 go through `wave_for_admin`, which does.
+anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61 call `auth.uid()` directly, the other 3 go through `wave_for_admin`, which does.
 
 | Function | Called from | Check inside |
 |---|---|---|
+| `add_event_cohost` | events/cohosts | checks `auth.uid()` (and the role/membership it needs) inside |
 | `accept_conduct` | safety/conduct-actions | checks `auth.uid()` (and the role/membership it needs) inside |
 | `attach_invite_to_wave` | waves | checks admin of the wave's community inside (`wave_for_admin` uses `auth.uid()`) |
 | `block_user` | safety/blocks, safety/reports | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -84,16 +85,16 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 58
 | `get_mutual_see_again` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_my_blocks` | safety/blocks | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_my_reliability_outcomes` | reliability | checks `auth.uid()` (and the role/membership it needs) inside |
-| `get_my_suspensions` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_my_suspensions` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_or_create_my_checkin_token` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
-| `get_panel_counts` |  | checks `auth.uid()` (and the role/membership it needs) inside |
-| `get_panel_history` |  | checks `auth.uid()` (and the role/membership it needs) inside |
-| `get_panel_members` |  | checks `auth.uid()` (and the role/membership it needs) inside |
-| `get_removed_members` |  | checks `auth.uid()` (and the role/membership it needs) inside |
-| `get_report_queue` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_panel_counts` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_panel_history` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_panel_members` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_removed_members` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_report_queue` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_scout_signals` | scout | checks `auth.uid()` (and the role/membership it needs) inside |
 | `join_public_community` | communities/create-community, communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
-| `lift_suspension` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `lift_suspension` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `list_join_requests` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `mark_no_show` | reliability | checks `auth.uid()` (and the role/membership it needs) inside |
 | `mark_notifications_read` | notifications/inbox-service | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -101,22 +102,24 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 58
 | `post_event_announcement` | announcements | checks `auth.uid()` (and the role/membership it needs) inside |
 | `propose_event` | events | checks `auth.uid()` (and the role/membership it needs) inside |
 | `redeem_invite` | auth, waves/actions | checks `auth.uid()` (and the role/membership it needs) inside |
-| `reinstate_member` |  | checks `auth.uid()` (and the role/membership it needs) inside |
-| `remove_member` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `remove_event_cohost` | events/cohosts | checks `auth.uid()` (and the role/membership it needs) inside |
+| `reinstate_member` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `remove_member` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `request_to_join` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `reschedule_wave` | waves | checks admin of the wave's community inside (`wave_for_admin` uses `auth.uid()`) |
 | `revoke_invite` | invites | checks `auth.uid()` (and the role/membership it needs) inside |
 | `rotate_invite_link` | invites | checks `auth.uid()` (and the role/membership it needs) inside |
 | `run_trusted_host_promotion` | panel | checks `auth.uid()` (and the role/membership it needs) inside |
 | `save_push_subscription` | push/subscriptions | checks `auth.uid()` (and the role/membership it needs) inside |
+| `search_cohost_candidates` | events/cohosts | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_join_question` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
-| `set_report_status` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `set_report_status` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_rsvp` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |
-| `set_trusted_host_promotion` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `set_trusted_host_promotion` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `submit_feedback` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
-| `suspend_member` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `suspend_member` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `undo_check_in` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
-| `update_community_settings` |  | checks `auth.uid()` (and the role/membership it needs) inside |
+| `update_community_settings` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `update_plan` | events | checks `auth.uid()` (and the role/membership it needs) inside |
 | `wait_for_wave` | auth, waves | checks `auth.uid()` (and the role/membership it needs) inside |
 
@@ -146,7 +149,7 @@ Internal helpers and the background jobs; already revoked from `public`, `anon`,
 ## What is left in the advisor, and why
 
 - `anon_security_definer_function_executable`: 5, the five logged-out paths above.
-- `authenticated_security_definer_function_executable`: 76. Each is a function members legitimately call (or RLS calls for them). The warning cannot reach zero without moving the RLS helpers to a private schema (follow-up) and turning member RPCs into `SECURITY INVOKER`, which would weaken the checks they do for members.
+- `authenticated_security_definer_function_executable`: 79. Each is a function members legitimately call (or RLS calls for them). The warning cannot reach zero without moving the RLS helpers to a private schema (follow-up) and turning member RPCs into `SECURITY INVOKER`, which would weaken the checks they do for members.
 - `auth_leaked_password_protection`: **skipped on purpose**. It is a Supabase Pro feature and we do not spend money; revisit if the project moves to Pro.
 
 ## Guard against regressions
