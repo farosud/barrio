@@ -7,6 +7,7 @@
 // 006/008/012's forms are client components instead of plain Server
 // Action forms.
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -150,10 +151,22 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
               return (
                 <Card
                   key={attendee.userId}
-                  className={`flex cursor-pointer items-center justify-between gap-3 p-3 ${on ? "border border-white" : ""}`}
-                  onClick={() => toggleSeeAgain(attendee.userId)}
+                  className={`flex items-center justify-between gap-3 p-3 ${on ? "border border-white" : ""}`}
                 >
-                  <p className="text-sm font-semibold">{attendee.firstName}</p>
+                  <button
+                    type="button"
+                    className="flex-1 cursor-pointer text-left text-sm font-semibold"
+                    onClick={() => toggleSeeAgain(attendee.userId)}
+                  >
+                    {attendee.firstName}
+                  </button>
+                  {/* ticket 014/016: report or block this attendee from the member profile page, not inline in this client component. */}
+                  <Link
+                    href={`/c/${communitySlug}/members/${attendee.userId}`}
+                    className="shrink-0 text-xs text-text-muted underline"
+                  >
+                    reportar/bloquear
+                  </Link>
                   <span
                     aria-hidden
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-bold ${
