@@ -16,6 +16,7 @@ import { FormError } from "@/components/ui/form-message";
 import { TextareaField } from "@/components/ui/textarea";
 import { submitFeedbackAction } from "@/lib/feedback/actions";
 import { FEEDBACK_TAGS, RATING_LABELS } from "@/lib/feedback/labels";
+import { memberLabel } from "@/lib/profile/labels";
 
 type Attendee = { userId: string; firstName: string };
 
@@ -158,7 +159,7 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
                     className="flex-1 cursor-pointer text-left text-sm font-semibold"
                     onClick={() => toggleSeeAgain(attendee.userId)}
                   >
-                    {attendee.firstName}
+                    {memberLabel(attendee.firstName)}
                   </button>
                   {/* ticket 014/016: report or block this attendee from the member profile page, not inline in this client component. */}
                   <Link

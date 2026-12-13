@@ -10,6 +10,7 @@ import { roleLabel } from "@/lib/communities/role-labels";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { canApprove } from "@/lib/policy";
+import { formatDay } from "@/lib/time/zone";
 
 // Reads the member's session, role and the pending requests per request - never prerendered.
 export const instant = false;
@@ -84,7 +85,7 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
                 <div>
                   <p className="text-lg font-medium">{request.displayName ?? "alguien nuevo"}</p>
                   <p className="text-sm text-text-muted">
-                    {new Date(request.createdAt).toLocaleDateString("es-AR", { day: "numeric", month: "long" })}
+                    {formatDay(request.createdAt, ctx.communityTimeZone, { day: "numeric", month: "long" })}
                   </p>
                 </div>
                 {request.answer ? <p className="text-sm text-text-primary whitespace-pre-line">{request.answer}</p> : null}

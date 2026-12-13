@@ -30,6 +30,12 @@ async function decide(formData: FormData, decision: ApprovalDecision): Promise<v
 
   await requireOrganizerOrAdmin(communityId);
 
+  // decide_approval() refuses a decline or a change request without a note
+  // (the proposer needs to know why); say that, not a generic failure.
+  if (decision !== "approve" && !reason) {
+    redirect("/c/" + slug + "/queue?error=note_required");
+  }
+
   const supabase = await createClient();
   try {
     await decideApproval(supabase, eventId, decision, reason);

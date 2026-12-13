@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { needsOnboarding } from "@/lib/onboarding/steps";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { getMySuspensions } from "@/lib/panel/service";
+import { DEFAULT_TIME_ZONE, formatDay } from "@/lib/time/zone";
 
 // Reads the member's session and onboarding status per request - never prerendered.
 export const instant = false;
@@ -47,12 +49,13 @@ export default async function Home() {
   const suspensions = await getMySuspensions(supabase);
   const firstSuspension = suspensions[0];
   if (firstSuspension) {
-    const until = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long" }).format(new Date(firstSuspension.suspendedUntil));
+    const until = formatDay(firstSuspension.suspendedUntil, DEFAULT_TIME_ZONE, { day: "numeric", month: "long" });
     return (
       <AuthShell title="estás suspendido por un tiempo" subtitle={data.user.email ?? undefined}>
         <p className="text-text-primary">
           tu acceso a {firstSuspension.communityName} está pausado hasta el {until}. si pensás que es un error, hablá con quien organiza la comunidad.
         </p>
+        <SignOutButton />
       </AuthShell>
     );
   }
@@ -84,6 +87,7 @@ export default async function Home() {
   return (
     <AuthShell title="todavía no sos parte de ninguna comunidad" subtitle={data.user.email ?? undefined}>
       <p className="text-text-primary">pedile un link de invitación a quien te invitó a Barrio para sumarte a una comunidad.</p>
+      <SignOutButton />
     </AuthShell>
   );
 }

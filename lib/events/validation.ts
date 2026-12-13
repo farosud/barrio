@@ -10,6 +10,7 @@ import {
   type LocationType,
   type MemberRole,
 } from "@/lib/policy";
+import { DEFAULT_TIME_ZONE, parseZonedLocal } from "@/lib/time/zone";
 import { isSafetyChecklistComplete } from "./safety-checklist";
 
 export type ProposeEventFormInput = {
@@ -40,6 +41,7 @@ export { MAX_MAX_PEOPLE, MIN_MAX_PEOPLE };
 export function validateProposeEventForm(
   input: ProposeEventFormInput,
   role: MemberRole,
+  timeZone: string = DEFAULT_TIME_ZONE,
 ): ProposeEventFormErrors {
   const errors: ProposeEventFormErrors = {};
 
@@ -51,7 +53,7 @@ export function validateProposeEventForm(
     errors.type = "elegí un tipo de plan";
   }
 
-  const startAt = new Date(input.startAt);
+  const startAt = parseZonedLocal(input.startAt, timeZone);
   if (!input.startAt || Number.isNaN(startAt.getTime())) {
     errors.startAt = "elegí un día y una hora";
   } else if (startAt.getTime() < Date.now()) {

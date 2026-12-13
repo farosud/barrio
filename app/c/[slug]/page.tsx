@@ -20,6 +20,7 @@ import { getProfilePrivate } from "@/lib/profile/service";
 import { dismissSocialsNudgeAction } from "@/lib/profile/actions";
 import { missingSocialNetworks, shouldShowSocialsNudge } from "@/lib/onboarding/completion";
 import { SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/onboarding/social-handles";
+import { formatDay, formatClock } from "@/lib/time/zone";
 
 // Reads the member's session, community and the week's events per request - never prerendered.
 export const instant = false;
@@ -204,8 +205,8 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                   <p className="text-sm text-text-muted">próximo plan</p>
                   <p className="text-lg font-medium">{hero.title}</p>
                   <p className="text-sm text-text-muted">
-                    {new Date(hero.startAt).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })} ·{" "}
-                    {new Date(hero.startAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+                    {formatDay(hero.startAt, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
+                    {formatClock(hero.startAt, ctx.communityTimeZone)}
                   </p>
                   <p className="text-sm text-text-muted">
                     {hero.goingCount} de {hero.maxPeople} lugares ocupados
@@ -232,8 +233,8 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                     </div>
                     <p className="text-lg font-medium">{event.title}</p>
                     <p className="text-sm text-text-muted">
-                      {new Date(event.startAt).toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" })} ·{" "}
-                      {new Date(event.startAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })} ·{" "}
+                      {formatDay(event.startAt, ctx.communityTimeZone, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
+                      {formatClock(event.startAt, ctx.communityTimeZone)} ·{" "}
                       {event.goingCount} de {event.maxPeople}
                     </p>
                     <p className="text-sm text-highlight">{event.reason}</p>

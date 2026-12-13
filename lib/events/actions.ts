@@ -29,6 +29,7 @@ import {
   type ProposeEventFormInput,
 } from "./validation";
 import { getGoingCount } from "@/lib/rsvp/service";
+import { parseZonedLocal } from "@/lib/time/zone";
 
 export type ProposeEventActionInput = ProposeEventFormInput & {
   communitySlug: string;
@@ -61,7 +62,7 @@ export async function proposeEventAction(input: ProposeEventActionInput): Promis
     return { ok: false, errors: {}, message: "confirmá tu email para proponer un plan." };
   }
 
-  const errors = validateProposeEventForm(input, ctx.role);
+  const errors = validateProposeEventForm(input, ctx.role, ctx.communityTimeZone);
   if (!input.type || !canProposeEventType(ctx.role, input.type)) {
     errors.type = "no podés proponer este tipo de plan con tu rol actual.";
   }
@@ -76,7 +77,7 @@ export async function proposeEventAction(input: ProposeEventActionInput): Promis
     title: input.title.trim(),
     description: input.description.trim() || null,
     locationType: input.locationType,
-    startAt: new Date(input.startAt).toISOString(),
+    startAt: parseZonedLocal(input.startAt, ctx.communityTimeZone).toISOString(),
     maxPeople: Number(input.maxPeople),
     audience: input.audience,
     address: input.locationType === "online" ? null : input.address.trim() || null,
@@ -116,7 +117,7 @@ export async function getScoutPreviewAction(
   if (!input.type) {
     return { ok: false, message: "elegí un tipo de plan primero." };
   }
-  const startAt = new Date(input.startAt);
+  const startAt = parseZonedLocal(input.startAt, ctx.communityTimeZone);
   if (Number.isNaN(startAt.getTime())) {
     return { ok: false, message: "elegí un día y una hora primero." };
   }
@@ -187,7 +188,7 @@ export async function updatePlanAction(input: UpdatePlanActionInput): Promise<Up
     return { ok: false, errors: {}, message: "este plan ya no se puede editar." };
   }
 
-  const errors = validateEditEventForm(input, { currentType: event.type, hostRole, goingCount });
+  const errors = validateEditEventForm(input, { currentType: event.type, hostRole, goingCount, timeZone: ctx.communityTimeZone });
   if (hasEditEventFormErrors(errors)) {
     return { ok: false, errors };
   }
@@ -197,8 +198,8 @@ export async function updatePlanAction(input: UpdatePlanActionInput): Promise<Up
       title: input.title.trim(),
       description: input.description.trim() || null,
       type: input.type,
-      startAt: new Date(input.startAt).toISOString(),
-      endAt: input.endAt ? new Date(input.endAt).toISOString() : null,
+      startAt: parseZonedLocal(input.startAt, ctx.communityTimeZone).toISOString(),
+      endAt: input.endAt ? parseZonedLocal(input.endAt, ctx.communityTimeZone).toISOString() : null,
       locationType: input.locationType,
       address: input.locationType === "online" ? null : input.address.trim() || null,
       onlineUrl: input.locationType === "in_person" ? null : input.onlineUrl.trim() || null,
