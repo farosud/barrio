@@ -26,8 +26,11 @@ describe("in-app preference types (ticket 021)", () => {
       "scout_invite",
       "plan_decision",
       "announcement",
+      "wave_open",
     ]);
     expect(isInAppPreferenceType("announcement")).toBe(true);
+    expect(isInAppPreferenceType("wave_open")).toBe(true);
+    expect(isEmailPreferenceType("wave_open")).toBe(false);
     expect(isEmailPreferenceType("announcement")).toBe(false);
     for (const type of IN_APP_PREFERENCE_TYPES) {
       expect(IN_APP_PREFERENCE_LABELS[type]).toBeTruthy();
@@ -47,6 +50,7 @@ describe("in-app preference types (ticket 021)", () => {
     expect(inAppPreferenceTypeFor("plan_changes_requested")).toBe("plan_decision");
     expect(inAppPreferenceTypeFor("scout_invite")).toBe("scout_invite");
     expect(inAppPreferenceTypeFor("announcement")).toBe("announcement");
+    expect(inAppPreferenceTypeFor("wave_open")).toBe("wave_open");
     expect(inAppPreferenceTypeFor("event_cancelled")).toBe("event_cancelled");
   });
 

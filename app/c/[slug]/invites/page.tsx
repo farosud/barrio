@@ -76,7 +76,10 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
             return (
               <Card key={invite.id} className="space-y-2">
                 <p className="font-mono text-sm text-text-primary">{invite.code}</p>
-                <p className="text-sm text-text-muted">{inviteStatusLabel(invite, now)}</p>
+                <p className="text-sm text-text-muted">
+                  {inviteStatusLabel(invite, now)}
+                  {invite.waveId ? " · de una tanda" : ""}
+                </p>
                 <CopyButton value={inviteUrl(origin, invite.code)} />
                 {status !== "revoked" ? (
                   <div className="flex gap-2">

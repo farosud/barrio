@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isGoogleOAuthEnabled } from "@/lib/supabase/env";
 import { CONDUCT_VERSION, isValidPassword, meetsAgeRequirement, meetsConductRequirement } from "@/lib/policy";
-import { completeEmailVerification } from "./service";
+import { completeEmailVerification, inviteFailureLocation } from "./service";
 
 async function origin(): Promise<string> {
   const h = await headers();
@@ -90,8 +90,8 @@ export async function verifyCodeAction(formData: FormData): Promise<void> {
 
   const result = await completeEmailVerification(supabase, inviteCode);
 
-  if (result.invite.attempted && !result.invite.joined) {
-    redirect(`/onboarding?error=invite_invalid`);
+  if (result.invite.attempted && !result.invite.joined && inviteCode) {
+    redirect(inviteFailureLocation(inviteCode, result.invite.reason));
   }
 
   redirect("/onboarding");

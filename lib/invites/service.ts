@@ -12,6 +12,8 @@ export type Invite = {
   revokedAt: string | null;
   createdAt: string;
   createdBy: string;
+  /** The wave this link is attached to (ticket 018), or null. */
+  waveId: string | null;
 };
 
 type InviteRow = {
@@ -24,6 +26,7 @@ type InviteRow = {
   revoked_at: string | null;
   created_at: string;
   created_by: string;
+  wave_id?: string | null;
 };
 
 function mapInvite(row: InviteRow): Invite {
@@ -37,6 +40,7 @@ function mapInvite(row: InviteRow): Invite {
     revokedAt: row.revoked_at,
     createdAt: row.created_at,
     createdBy: row.created_by,
+    waveId: row.wave_id ?? null,
   };
 }
 
@@ -77,7 +81,7 @@ export async function rotateInviteLink(supabase: SupabaseServerClient, inviteId:
 export async function listInvites(supabase: SupabaseServerClient, communityId: string): Promise<Invite[]> {
   const { data, error } = await supabase
     .from("invites")
-    .select("id, community_id, code, max_uses, use_count, expires_at, revoked_at, created_at, created_by")
+    .select("id, community_id, code, max_uses, use_count, expires_at, revoked_at, created_at, created_by, wave_id")
     .eq("community_id", communityId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
