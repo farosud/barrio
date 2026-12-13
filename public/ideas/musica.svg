@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225" role="img" aria-hidden="true">
+  <defs>
+    <radialGradient id="g1" cx="25%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#ff9a4d" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ff9a4d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="85%" cy="80%" r="60%">
+      <stop offset="0%" stop-color="#ffd9a8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffd9a8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="225" fill="#18181b"/>
+  <rect width="400" height="225" fill="url(#g1)"/>
+  <rect width="400" height="225" fill="url(#g2)"/>
+  <g fill="#ffd9a8">
+    <rect x="130" y="120" width="12" height="40" rx="4"/>
+    <rect x="150" y="95" width="12" height="65" rx="4"/>
+    <rect x="170" y="70" width="12" height="90" rx="4"/>
+    <rect x="190" y="105" width="12" height="55" rx="4"/>
+    <rect x="210" y="85" width="12" height="75" rx="4"/>
+    <rect x="230" y="110" width="12" height="50" rx="4"/>
+    <rect x="250" y="130" width="12" height="30" rx="4"/>
+  </g>
+  <circle cx="186" cy="60" r="9" fill="#ff9a4d"/>
+</svg>
