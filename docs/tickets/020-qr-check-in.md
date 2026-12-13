@@ -1,6 +1,6 @@
 # Ticket 020 — QR check-in and attendance (P0b)
 
-**Status:** open, P0b  
+**Status:** in review, P0b  
 **Branch:** `ticket/020-qr-check-in`  
 **Depends on:** tickets 008, 009  
 **Rule:** Open a PR from the ticket branch. Do not merge. Do not push to `main`. Emi approves every merge. Local only: no deploys, no hosted services, no secrets in the repo.

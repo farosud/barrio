@@ -111,6 +111,48 @@ export async function joinFaroAndVerify(page: Page, label: string): Promise<stri
   return email;
 }
 
+/**
+ * Ticket 020: check-in's window opens 2h before an event starts, but the
+ * propose form only ever accepts a future date/time (same constraint
+ * backdateEvent works around for ticket 009) - this moves a freshly
+ * published event's start_at to 30 minutes ago (no end_at, so the window
+ * stays open for hours) so the check-in e2e spec can exercise an actually
+ * open window without waiting for real time to pass.
+ */
+export async function openCheckinWindow(eventId: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(`update public.events set start_at = now() - interval '30 minutes', end_at = null where id = $1`, [eventId]);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Ticket 020: sets a member's display name directly, since joinFaroAndVerify stops right after verification (before onboarding would ever set one) and the check-in guest list needs a real name to locate a row by. */
+export async function setDisplayName(email: string, displayName: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.profiles set display_name = $1
+         from auth.users u
+        where profiles.user_id = u.id and u.email = $2`,
+      [displayName, email],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
 /** Ticket 010: the unsubscribe-link e2e spec needs the signed-up member's own id to build a token for them - same direct-Postgres approach as promoteToOrganizer. */
 export async function getUserIdByEmail(email: string): Promise<string> {
   const connectionString = process.env.SUPABASE_DB_URL;
