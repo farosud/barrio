@@ -19,6 +19,7 @@
     "test:e2e": "node scripts/test-e2e.mjs",
     "job:reminders": "tsx scripts/job-reminders.ts",
     "job:push": "tsx scripts/job-push.ts",
+    "job:waves": "tsx scripts/job-waves.ts",
     "vapid:generate": "tsx scripts/generate-vapid-keys.ts"
   },
   "dependencies": {
