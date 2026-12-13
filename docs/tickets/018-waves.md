@@ -35,3 +35,5 @@ Let admins open a community in waves: scheduled batches of invites with cohort t
 ## Spec references
 
 - Section 3.4 (waves).
+
+**Decided by Emi, 13 Dec 2026:** waves open automatically on their open date.

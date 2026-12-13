@@ -35,3 +35,5 @@ Give organizers and admins a basic panel to manage members and handle reports.
 ## Spec references
 
 - Section 3.16 (moderation), section 3.22 (admin), mockup 09.
+
+**Decided by Emi, 13 Dec 2026:** organizers may grant organizer. On suspension or removal the person gets no notice, and a removed host's plans are not auto-cancelled.

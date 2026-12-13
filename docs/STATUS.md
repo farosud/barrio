@@ -203,6 +203,15 @@ All times America/Mendoza.
 
 - 12 Dec 2026: kickoff brief approved. P0a first, P0b later; small read-only MCP in P0; local only; `farosud/barrio` private; fixed default permissions; reason line without match %; "repeat weekly" in P0a; one MCP server. Details in `docs/brief.md`.
 
+- 13 Dec 2026: Emi decided the open product questions:
+  1. **Trusted-host promotion:** Faro uses **manual** promotion (ticket 026). Other communities keep the default automatic.
+  2. **Scout ranking:** the coarse no-show tier is **dropped** from scout ranking. The no-show score stays for everything else that uses it.
+  3. **Announcements:** **in-app only**, no email.
+  4. **Waves:** open **automatically** on their open date (a job), and admins can still open them by hand.
+  5. **Organizers granting organizer:** **OK**, organizers may grant organizer.
+  6. **Suspension or removal:** **OK**, the person gets no notice, and a removed host's plans are not auto-cancelled.
+  7. **Sign-out:** **removes** the current device's push subscription.
+
 ## Blocked
 
 - None.

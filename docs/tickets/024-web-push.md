@@ -166,3 +166,5 @@ This contacts the browser vendor's push service (Google, Mozilla or Apple) for y
 - Tickets 019 and 023 are being built in parallel. This ticket re-creates no shared function and does not touch `notification_preferences_type_check`.
 - `scripts/job-reminders.ts` gains one import and one call at the end; `vitest.setup.ts`, `playwright.config.ts`, `scripts/test-e2e.mjs`, `next.config.ts` and `tsconfig.json` are shared files with small edits.
 - A later ticket that adds a notice kind gets push for free. If the inbox must hide that kind in some case, add the same rule to `get_pending_push_deliveries()`.
+
+**Decided by Emi, 13 Dec 2026:** signing out removes the current device's push subscription (it used to keep it).

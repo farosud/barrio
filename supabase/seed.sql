@@ -26,6 +26,10 @@ begin
   values ('faro', 'Faro', 'America/Argentina/Mendoza', 'es-AR', 'invite_only')
   returning id into faro_id;
 
+  -- Emi, 13 Dec 2026: Faro uses manual trusted-host promotion (ticket 026).
+  -- Only Faro: the default for every other community stays 'auto'.
+  update public.communities set trusted_host_promotion = 'manual' where id = faro_id;
+
   -- Dummy members, one per fixed role.
   admin_id := test_helpers.create_user('dummy-admin');
   organizer_id := test_helpers.create_user('dummy-organizer');
