@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { roleLabel } from "@/lib/communities/role-labels";
 import { requirePanelAccess } from "@/lib/panel/access";
 import { formatPanelDateTime, historyKindLabel } from "@/lib/panel/format";
+import { listJoinRequests } from "@/lib/communities/join";
 import { getCommunitySettings, getPanelCounts, getPanelHistory, type HistoryEntry } from "@/lib/panel/service";
 import type { MemberRole } from "@/lib/policy";
 
@@ -40,6 +41,8 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
     getPanelHistory(ctx.supabase, ctx.communityId, 15),
     getCommunitySettings(ctx.supabase, ctx.communityId),
   ]);
+  const pendingRequests =
+    settings?.accessMode === "request" ? (await listJoinRequests(ctx.supabase, ctx.communityId)).length : 0;
   const base = `/c/${slug}/panel`;
 
   return (
@@ -74,11 +77,15 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
           </Card>
         </Link>
         {settings?.accessMode === "request" ? (
-          // Ticket 019 (join requests) builds the queue; until it lands this is a placeholder slot.
-          <Card className="col-span-2 space-y-1" data-testid="join-requests-slot">
-            <p className="text-sm font-semibold">solicitudes de ingreso</p>
-            <p className="text-xs text-text-muted">pronto: acá vas a aprobar o rechazar a quienes piden entrar.</p>
-          </Card>
+          // Ticket 019's request queue (and the question admins set) lives at /solicitudes; the panel only links to it.
+          <Link href={`/c/${slug}/solicitudes`} className="col-span-2">
+            <Card className="space-y-1" data-testid="join-requests-link">
+              <p className="text-sm font-semibold">solicitudes de ingreso</p>
+              <p className="text-xs text-text-muted">
+                {pendingRequests} {pendingRequests === 1 ? "pendiente" : "pendientes"} · aprobá o rechazá a quienes piden entrar
+              </p>
+            </Card>
+          </Link>
         ) : null}
       </div>
 

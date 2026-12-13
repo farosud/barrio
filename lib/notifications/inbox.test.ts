@@ -269,3 +269,32 @@ describe("formatNoticeAge", () => {
     expect(formatNoticeAge("not a date", now)).toBe("");
   });
 });
+
+describe("join request notices (ticket 019)", () => {
+  const payload = { community_id: "33333333-2222-4333-8444-555555555555", community_slug: "faro-test-019", community_name: "faro test 019" };
+
+  it("links an approval to the community", () => {
+    const view = describeNotice({ type: "join_request_approved", payload }, null);
+    expect(view.title).toBe('te aprobaron en "faro test 019"');
+    expect(view.detail).toBe("ya sos parte de la comunidad.");
+    expect(view.href).toBe("/c/faro-test-019");
+    expect(view.linkLabel).toBe("ir a la comunidad");
+  });
+
+  it("links a decline to the join page and never says who decided", () => {
+    const view = describeNotice({ type: "join_request_declined", payload: { ...payload, decided_by: "someone" } }, null);
+    expect(view.title).toBe('no aprobaron tu solicitud en "faro test 019"');
+    expect(view.href).toBe("/c/faro-test-019/unirme");
+    expect(JSON.stringify(view)).not.toContain("someone");
+  });
+
+  it("drops the link when the slug is not a plain slug, instead of building a path from it", () => {
+    const view = describeNotice({ type: "join_request_approved", payload: { ...payload, community_slug: "../../evil" } }, null);
+    expect(view.href).toBeNull();
+  });
+
+  it("falls back to generic words without a community name", () => {
+    const view = describeNotice({ type: "join_request_approved", payload: { community_slug: "faro-test-019" } }, null);
+    expect(view.title).toBe("te aprobaron en la comunidad");
+  });
+});

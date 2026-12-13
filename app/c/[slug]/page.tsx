@@ -7,7 +7,10 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { FrostedCard } from "@/components/ui/frosted-card";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { CommunityRules } from "@/components/communities/community-rules";
+import { getCommunityRules } from "@/lib/communities/join";
 import { getMemberCommunities } from "@/lib/communities/service";
+import { canApprove } from "@/lib/policy";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listWeeklyFeed, localDateKey, type FormatFilter } from "@/lib/feed/service";
@@ -68,6 +71,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
   // Same cached read the tab bar below uses (ticket 021) - one query per request.
   const unreadCount = await getUnreadCount();
   const profilePrivate = await getProfilePrivate(ctx.supabase, ctx.userId);
+  const communityRules = await getCommunityRules(ctx.supabase, ctx.communityId);
   const handles: Partial<Record<SocialNetwork, string | null>> = {
     x: profilePrivate?.x_handle ?? null,
     github: profilePrivate?.github_handle ?? null,
@@ -130,6 +134,11 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
             <Link href={`/c/${slug}/planes/pasados`} className="text-highlight underline">
               mis planes · pasados
             </Link>
+            {canApprove(ctx.role) ? (
+              <Link href={`/c/${slug}/solicitudes`} className="text-highlight underline">
+                solicitudes
+              </Link>
+            ) : null}
           </div>
         </header>
 
@@ -229,6 +238,8 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
             </div>
           </>
         )}
+
+        <CommunityRules rules={communityRules} />
 
         {ctx.communitySlug ? (
           <Link href={`/c/${slug}/propose`}>

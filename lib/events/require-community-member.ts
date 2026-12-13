@@ -33,7 +33,10 @@ export async function requireCommunityMember(slug: string): Promise<CommunityMem
 
   const community = await getCommunityBySlug(supabase, slug);
   if (!community) {
-    redirect("/onboarding");
+    // Not a member (RLS hides the community) or no such community: the join
+    // landing (ticket 019) shows a public/request community, and sends
+    // anything else on to /onboarding.
+    redirect(`/c/${slug}/unirme`);
   }
 
   const { data: membershipRow } = await supabase
@@ -43,7 +46,7 @@ export async function requireCommunityMember(slug: string): Promise<CommunityMem
     .eq("user_id", data.user.id)
     .maybeSingle();
   if (!membershipRow) {
-    redirect("/onboarding");
+    redirect(`/c/${slug}/unirme`);
   }
 
   const { data: userRow } = await supabase
