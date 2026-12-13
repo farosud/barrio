@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickReason, scoreEvent, slotForStartAt } from "./ranking";
+import { LESS_OF_TYPE_FACTOR, pickReason, scoreEvent, slotForStartAt } from "./ranking";
 import type { FeedEvent, MemberSignals } from "./types";
 
 const TZ = "America/Argentina/Mendoza";
@@ -29,6 +29,22 @@ const neutralMember: MemberSignals = {
   modality: null,
   pastGoingTypes: new Set(["casual_meetup"]),
 };
+
+describe("menos de esto", () => {
+  const event: FeedEvent = { ...baseEvent, type: "dinner" };
+
+  it("halves the score of a type the member asked for less of, and leaves other types alone", () => {
+    const base = scoreEvent(event, neutralMember, TZ).score;
+    const less = scoreEvent(event, { ...neutralMember, lessTypes: new Set(["dinner"]) }, TZ).score;
+    const other = scoreEvent(event, { ...neutralMember, lessTypes: new Set(["workshop"]) }, TZ).score;
+    expect(less).toBeCloseTo(base * LESS_OF_TYPE_FACTOR);
+    expect(other).toBe(base);
+  });
+
+  it("never takes a plan out of the feed (the score stays above zero)", () => {
+    expect(scoreEvent(event, { ...neutralMember, lessTypes: new Set(["dinner"]) }, TZ).score).toBeGreaterThan(0);
+  });
+});
 
 describe("slotForStartAt", () => {
   it("buckets a Saturday morning as sábados de día", () => {

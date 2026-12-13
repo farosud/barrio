@@ -6,6 +6,9 @@ import { PendingSubmit } from "@/components/ui/pending-submit";
 import { createClient } from "@/lib/supabase/server";
 import { listHiddenItems } from "@/lib/feed/hides";
 import { unhideFromFeedAction } from "@/lib/feed/hide-actions";
+import { getLessTypes } from "@/lib/feed/less";
+import { restoreTypeAction } from "@/lib/feed/less-actions";
+import { EVENT_TYPE_LABELS } from "@/lib/events/labels";
 
 // Reads the member's own hides per request - never prerendered.
 export const instant = false;
@@ -18,7 +21,7 @@ export default async function HiddenPage({ searchParams }: HiddenPageProps) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
-  const items = await listHiddenItems(supabase, data.user.id);
+  const [items, lessTypes] = await Promise.all([listHiddenItems(supabase, data.user.id), getLessTypes(supabase, data.user.id)]);
 
   return (
     <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
@@ -31,7 +34,16 @@ export default async function HiddenPage({ searchParams }: HiddenPageProps) {
       </header>
       {restored ? <FormNotice message="listo, vuelve a aparecer en tu feed." /> : null}
       {error ? <FormError message="no pudimos hacer ese cambio. probá de nuevo." /> : null}
-      {items.length === 0 ? <p className="text-text-muted">no ocultaste nada.</p> : null}
+      {items.length === 0 && lessTypes.size === 0 ? <p className="text-text-muted">no ocultaste nada.</p> : null}
+      {[...lessTypes].map((type) => (
+        <Card key={"less-" + type} className="flex items-center justify-between gap-3">
+          <p className="text-sm">menos planes de tipo {EVENT_TYPE_LABELS[type]}</p>
+          <form action={restoreTypeAction}>
+            <input type="hidden" name="event_type" value={type} />
+            <PendingSubmit className="shrink-0 text-xs text-highlight underline">volver a lo normal</PendingSubmit>
+          </form>
+        </Card>
+      ))}
       {items.map((item) => (
         <Card key={item.kind + item.targetId} className="flex items-center justify-between gap-3">
           <p className="text-sm">{item.label}</p>
