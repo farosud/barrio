@@ -143,8 +143,19 @@ type EventDetailRow = {
  * organizing/admin-ing, using the exact same rule as online_url
  * (canReadOnlineUrl - see lib/policy/visibility.ts). Any future surface
  * that lists events (the ticket 008 feed) must apply the same masking.
+ *
+ * `callerUserId`, when given, skips the `supabase.auth.getUser()` call -
+ * needed by the MCP server (ticket 011, lib/mcp), whose per-request
+ * Supabase client carries a short-lived custom JWT rather than a real
+ * GoTrue session, so `auth.getUser()` (which calls GoTrue's own `/user`
+ * endpoint) does not work against it. The caller is already known there
+ * from the personal access token, so it is passed straight through.
  */
-export async function getEventDetail(supabase: SupabaseServerClient, eventId: string): Promise<EventDetail | null> {
+export async function getEventDetail(
+  supabase: SupabaseServerClient,
+  eventId: string,
+  callerUserId?: string,
+): Promise<EventDetail | null> {
   const { data, error } = await supabase
     .from("events")
     .select(
@@ -157,14 +168,14 @@ export async function getEventDetail(supabase: SupabaseServerClient, eventId: st
 
   const row = data as EventDetailRow;
 
-  const [{ data: linkRow }, { data: authData }] = await Promise.all([
+  const [{ data: linkRow }, resolvedUserId] = await Promise.all([
     supabase.from("event_online_links").select("online_url").eq("event_id", eventId).maybeSingle(),
-    supabase.auth.getUser(),
+    callerUserId ? Promise.resolve(callerUserId) : supabase.auth.getUser().then(({ data }) => data.user?.id),
   ]);
 
   let managesEvent = false;
   let rsvpStatus: RsvpStatus | null = null;
-  const userId = authData.user?.id;
+  const userId = resolvedUserId;
   if (userId) {
     const [{ data: membershipRow }, { data: cohostRow }, { data: rsvpRow }] = await Promise.all([
       supabase.from("memberships").select("role").eq("community_id", row.community_id).eq("user_id", userId).maybeSingle(),

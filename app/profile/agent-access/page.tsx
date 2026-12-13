@@ -1,0 +1,100 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CreateTokenForm } from "@/components/agent-tokens/create-token-form";
+import { createClient } from "@/lib/supabase/server";
+import { isAgentTokenActive } from "@/lib/agent-tokens/token";
+import { listMyAgentTokens } from "@/lib/agent-tokens/service";
+import { revokeAgentTokenAction } from "@/lib/agent-tokens/actions";
+
+// Reads the member's session and their own tokens per request - never prerendered.
+export const instant = false;
+
+type AgentAccessPageProps = {
+  searchParams: Promise<{ error?: string }>;
+};
+
+function tokenStatusLabel(token: { revokedAt: string | null; expiresAt: string }): string {
+  if (token.revokedAt !== null) return "revocado";
+  if (!isAgentTokenActive(token)) return "expirado";
+  return "activo";
+}
+
+/**
+ * Ticket 011: a member creates, lists and revokes their own personal
+ * access tokens for the read-only MCP server - see docs/mcp.md for how an
+ * MCP client uses one. No OAuth yet (P1); this is the only credential.
+ */
+export default async function AgentAccessPage({ searchParams }: AgentAccessPageProps) {
+  const { error } = await searchParams;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/welcome");
+
+  const tokens = await listMyAgentTokens(supabase);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <main className="flex-1 space-y-6 px-5 pt-10 pb-6">
+        <header className="space-y-1">
+          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">
+            <Link href="/profile">tu perfil</Link> · acceso de agentes
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight lowercase">tu agente puede leer barrio</h1>
+          <p className="text-text-muted">
+            creá un token para que tu propio asistente (vía MCP) pueda ver tus comunidades, la semana, un evento y tus
+            rsvps - nunca puede escribir ni cambiar nada.
+          </p>
+        </header>
+
+        {error ? (
+          <p role="alert" className="rounded-xl bg-warning-surface px-3 py-2 text-sm text-warning">
+            no pudimos completar esa acción. probá de nuevo.
+          </p>
+        ) : null}
+
+        <CreateTokenForm />
+
+        <div className="space-y-3">
+          <p className="text-sm font-semibold">tus tokens</p>
+          {tokens.length === 0 ? <p className="text-text-muted">todavía no creaste ningún token.</p> : null}
+          {tokens.map((token) => {
+            const status = tokenStatusLabel(token);
+            return (
+              <Card key={token.id} className="space-y-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-sm font-semibold">{token.name}</p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      status === "activo" ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"
+                    }`}
+                  >
+                    {status}
+                  </span>
+                </div>
+                <p className="font-mono text-xs text-text-muted">{token.tokenPrefix}…</p>
+                <p className="text-xs text-text-muted">
+                  creado {new Date(token.createdAt).toLocaleDateString("es-AR")} · expira{" "}
+                  {new Date(token.expiresAt).toLocaleDateString("es-AR")}
+                  {token.lastUsedAt ? ` · usado por última vez ${new Date(token.lastUsedAt).toLocaleDateString("es-AR")}` : ""}
+                </p>
+                {status === "activo" ? (
+                  <form action={revokeAgentTokenAction}>
+                    <input type="hidden" name="token_id" value={token.id} />
+                    <Button type="submit" variant="secondary">
+                      revocar
+                    </Button>
+                  </form>
+                ) : null}
+              </Card>
+            );
+          })}
+        </div>
+      </main>
+
+      <BottomTabBar active="vos" />
+    </div>
+  );
+}

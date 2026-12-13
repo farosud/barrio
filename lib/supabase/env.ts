@@ -22,3 +22,13 @@ export function getSupabaseAnonKey(): string {
 export function isGoogleOAuthEnabled(): boolean {
   return Boolean(process.env.GOOGLE_OAUTH_CLIENT_ID) && Boolean(process.env.GOOGLE_OAUTH_CLIENT_SECRET);
 }
+
+/**
+ * The local stack's JWT signing secret (ticket 011) - used only by
+ * lib/mcp/auth.ts to mint a short-lived per-request token for a member once
+ * their personal access token has been verified. Read from `supabase
+ * status -o env`'s `JWT_SECRET`, never committed - see docs/mcp.md.
+ */
+export function getSupabaseJwtSecret(): string {
+  return requireEnv("SUPABASE_JWT_SECRET");
+}
