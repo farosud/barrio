@@ -9,6 +9,7 @@ import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getCheckinGuestList } from "@/lib/checkin/service";
 import { canCheckIn } from "@/lib/policy";
 import { attendancePhase } from "@/lib/reliability/window";
+import { isUuid } from "@/lib/events/ids";
 
 // Reads the member's session, event and guest list per request - never prerendered.
 export const instant = false;
@@ -25,6 +26,7 @@ type CheckInPageProps = {
  */
 export default async function CheckInPage({ params }: CheckInPageProps) {
   const { slug, eventId } = await params;
+  if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),

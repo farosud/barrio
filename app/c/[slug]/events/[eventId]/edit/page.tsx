@@ -6,6 +6,7 @@ import { getEventDetail, getHostRole, isEventCohost } from "@/lib/events/service
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getGoingCount } from "@/lib/rsvp/service";
 import { canManageEvent } from "@/lib/policy";
+import { isUuid } from "@/lib/events/ids";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -21,6 +22,7 @@ type EditEventPageProps = {
  */
 export default async function EditEventPage({ params }: EditEventPageProps) {
   const { slug, eventId } = await params;
+  if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),
