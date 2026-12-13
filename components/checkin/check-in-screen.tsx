@@ -14,19 +14,24 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { manualCheckInAction, scanCheckInAction, undoCheckInAction, type CheckInActionResult } from "@/lib/checkin/actions";
 import type { GuestListRow } from "@/lib/checkin/service";
+import { NO_SHOW_COPY } from "@/lib/reliability/copy";
+import { clearNoShowAction, markNoShowAction, type NoShowActionResult } from "@/lib/reliability/actions";
+import type { AttendancePhase } from "@/lib/reliability/window";
 
 type CheckInScreenProps = {
   communitySlug: string;
   eventId: string;
   eventTitle: string;
   initialGuests: GuestListRow[];
+  /** Ticket 022: check-in still open (scanner + check-in), marking no-shows, or frozen. Decided on the server per request. */
+  phase: AttendancePhase;
 };
 
 // Scanning the same code again within this window is ignored, so holding
 // the camera steady on one QR doesn't fire the same check-in repeatedly.
 const SCAN_DEBOUNCE_MS = 4000;
 
-export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuests }: CheckInScreenProps) {
+export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuests, phase }: CheckInScreenProps) {
   const [guests, setGuests] = useState(initialGuests);
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -70,6 +75,21 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
     }
   }
 
+  async function handleNoShow(rsvpId: string, kind: "mark" | "clear") {
+    setBusyRsvpId(rsvpId);
+    const result: NoShowActionResult =
+      kind === "mark" ? await markNoShowAction(communitySlug, eventId, rsvpId) : await clearNoShowAction(communitySlug, eventId, rsvpId);
+    setBusyRsvpId(null);
+    if (!result.ok) {
+      setToast({ kind: "error", text: result.message });
+      return;
+    }
+    setGuests((prev) =>
+      prev.map((g) => (g.rsvpId === rsvpId ? { ...g, noShow: result.noShow, noShowSource: result.noShow ? "host" : null } : g)),
+    );
+    setToast({ kind: "success", text: result.noShow ? `marcado como ausente · ${result.displayName}` : `listo, ${result.displayName} sí vino` });
+  }
+
   async function handleScannedCode(code: string) {
     const result = await scanCheckInAction(communitySlug, eventId, code);
     applyResult(result);
@@ -91,7 +111,9 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
         </p>
       ) : null}
 
-      <Scanner onScanned={handleScannedCode} />
+      {phase === "check_in" ? <Scanner onScanned={handleScannedCode} /> : null}
+      {phase === "marking" ? <p className="text-sm text-text-muted">{NO_SHOW_COPY.markingHint}</p> : null}
+      {phase === "frozen" ? <p className="text-sm text-text-muted">{NO_SHOW_COPY.frozenHint}</p> : null}
 
       <div className="space-y-3">
         <p className="text-sm font-semibold">lista de invitados</p>
@@ -115,18 +137,34 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
                   <p className="text-xs text-text-muted">
                     {guest.checkedInAt
                       ? `adentro · ${new Date(guest.checkedInAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
-                      : "no registrado"}
+                      : guest.noShow
+                        ? guest.noShowSource === "host"
+                          ? NO_SHOW_COPY.hostLabel
+                          : NO_SHOW_COPY.autoLabel
+                        : NO_SHOW_COPY.notRecorded}
                   </p>
                 </div>
                 {guest.checkedInAt ? (
-                  <Button variant="secondary" disabled={busyRsvpId === guest.rsvpId} onClick={() => handleUndo(guest.rsvpId)}>
-                    deshacer
-                  </Button>
-                ) : (
+                  phase === "frozen" ? null : (
+                    <Button variant="secondary" disabled={busyRsvpId === guest.rsvpId} onClick={() => handleUndo(guest.rsvpId)}>
+                      deshacer
+                    </Button>
+                  )
+                ) : phase === "check_in" ? (
                   <Button variant="primary" disabled={busyRsvpId === guest.rsvpId} onClick={() => handleManualCheckIn(guest.rsvpId)}>
                     check-in
                   </Button>
-                )}
+                ) : phase === "marking" ? (
+                  guest.noShow ? (
+                    <Button variant="secondary" disabled={busyRsvpId === guest.rsvpId} onClick={() => handleNoShow(guest.rsvpId, "clear")}>
+                      {NO_SHOW_COPY.clearButton}
+                    </Button>
+                  ) : (
+                    <Button variant="secondary" disabled={busyRsvpId === guest.rsvpId} onClick={() => handleNoShow(guest.rsvpId, "mark")}>
+                      {NO_SHOW_COPY.markButton}
+                    </Button>
+                  )
+                ) : null}
               </Card>
             ))}
           </div>

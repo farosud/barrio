@@ -12,6 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { enqueueDueReminders, sendPendingEmails } from "../lib/notifications/job";
+import { markDueNoShows } from "../lib/reliability/job";
 
 function readStatusEnv(): Record<string, string> {
   const output = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], { encoding: "utf8" });
@@ -45,6 +46,10 @@ async function main() {
   for (const result of enqueued) {
     console.log(`enqueued ${result.insertedCount} new "${result.kind}" notification(s)`);
   }
+
+  // Ticket 022: the same loop also writes automatic no-show marks (idempotent).
+  const markedNoShows = await markDueNoShows(supabase, now);
+  console.log(`marked ${markedNoShows} new no-show(s)`);
 
   const origin = env.APP_BASE_URL || "http://127.0.0.1:3000";
   const emailResult = await sendPendingEmails(supabase, { origin, env });
