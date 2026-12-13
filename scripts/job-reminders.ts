@@ -1,0 +1,61 @@
+#!/usr/bin/env tsx
+// `pnpm job:reminders` - ticket 010's local scheduled job. No hosted cron,
+// no deploy config (AGENTS.md): run this by hand, or loop it yourself, e.g.
+//   while true; do pnpm job:reminders; sleep 300; done
+// See docs/reminders.md for the full local setup (including Mailpit).
+//
+// Reads the running stack's own URL/service-role key from
+// `supabase status -o env` (same approach as scripts/test-integration.mjs),
+// unless SUPABASE_API_URL/SUPABASE_SERVICE_ROLE_KEY are already set (lets
+// the integration test suite point this at a known stack without shelling
+// out to the CLI again).
+import { execFileSync } from "node:child_process";
+import { createClient } from "@supabase/supabase-js";
+import { enqueueDueReminders, sendPendingEmails } from "../lib/notifications/job";
+
+function readStatusEnv(): Record<string, string> {
+  const output = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], { encoding: "utf8" });
+  const env: Record<string, string> = {};
+  for (const line of output.split("\n")) {
+    const match = line.match(/^([A-Z0-9_]+)="(.*)"$/);
+    if (match) env[`SUPABASE_${match[1]}`] = match[2];
+  }
+  return env;
+}
+
+function parseNowArg(argv: string[]): Date {
+  const arg = argv.find((a) => a.startsWith("--now="));
+  return arg ? new Date(arg.slice("--now=".length)) : new Date();
+}
+
+async function main() {
+  const statusEnv = process.env.SUPABASE_API_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? {} : readStatusEnv();
+  const env = { ...process.env, ...statusEnv };
+
+  const url = env.SUPABASE_API_URL;
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceRoleKey) {
+    throw new Error("Missing SUPABASE_API_URL / SUPABASE_SERVICE_ROLE_KEY - run `pnpm db:start` first.");
+  }
+
+  const supabase = createClient(url, serviceRoleKey);
+  const now = parseNowArg(process.argv.slice(2));
+
+  const enqueued = await enqueueDueReminders(supabase, now);
+  for (const result of enqueued) {
+    console.log(`enqueued ${result.insertedCount} new "${result.kind}" notification(s)`);
+  }
+
+  const origin = env.APP_BASE_URL || "http://127.0.0.1:3000";
+  const emailResult = await sendPendingEmails(supabase, { origin, env });
+  if (emailResult.skippedDisabled) {
+    console.log("EMAIL_TO_LOCAL_MAILPIT is not \"true\" - left every pending notification in-app only.");
+  } else {
+    console.log(`sent ${emailResult.sent} email(s), skipped ${emailResult.skippedByPreference} by preference.`);
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

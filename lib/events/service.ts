@@ -105,6 +105,8 @@ export type EventDetail = {
   sourceUrl: string | null;
   /** Only present when the caller is allowed to read it (RLS: going/host/co-host/organizer-admin). */
   onlineUrl: string | null;
+  /** Bumped by cancel_event()/reschedule_event() (ticket 010) - carried into every ICS export so a calendar app applies an update instead of ignoring it. */
+  icsSequence: number;
 };
 
 type EventDetailRow = {
@@ -127,6 +129,7 @@ type EventDetailRow = {
   repeat_weekly: boolean;
   repeat_group_id: string | null;
   source_url: string | null;
+  ics_sequence: number;
 };
 
 /**
@@ -159,7 +162,7 @@ export async function getEventDetail(
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, community_id, host_id, type, title, description, cover_url, location_type, address, zone, start_at, end_at, max_people, audience, tags, status, repeat_weekly, repeat_group_id, source_url",
+      "id, community_id, host_id, type, title, description, cover_url, location_type, address, zone, start_at, end_at, max_people, audience, tags, status, repeat_weekly, repeat_group_id, source_url, ics_sequence",
     )
     .eq("id", eventId)
     .maybeSingle();
@@ -210,5 +213,6 @@ export async function getEventDetail(
     repeatGroupId: row.repeat_group_id,
     sourceUrl: row.source_url,
     onlineUrl: (linkRow as { online_url: string } | null)?.online_url ?? null,
+    icsSequence: row.ics_sequence,
   };
 }
