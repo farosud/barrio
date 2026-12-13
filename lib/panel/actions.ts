@@ -10,6 +10,9 @@ import { panelErrorCode } from "./errors";
 import {
   liftSuspension,
   reinstateMember,
+  runTrustedHostPromotion,
+  setTrustedHostPromotion,
+  type PromotionMode,
   removeMember,
   setReportStatus,
   suspendMember,
@@ -25,7 +28,7 @@ function text(formData: FormData, key: string): string {
 }
 
 /** Runs a panel write, then redirects back with ?ok=<code> or ?error=<code> (never the raw message). */
-async function run(slug: string, pageIn: string, okCode: string, work: () => Promise<void>, formData?: FormData): Promise<never> {
+async function run(slug: string, pageIn: string, okCodeIn: string | (() => string), work: () => Promise<void>, formData?: FormData): Promise<never> {
   const q = formData ? text(formData, "q") : "";
   const page = q ? `${pageIn}?q=${encodeURIComponent(q)}` : pageIn;
   let failure: string | null = null;
@@ -36,6 +39,7 @@ async function run(slug: string, pageIn: string, okCode: string, work: () => Pro
   }
   const base = `/c/${slug}/panel${page}`;
   const joiner = base.includes("?") ? "&" : "?";
+  const okCode = typeof okCodeIn === "function" ? okCodeIn() : okCodeIn;
   redirect(failure ? `${base}${joiner}error=${failure}` : `${base}${joiner}ok=${okCode}`);
 }
 
@@ -45,7 +49,7 @@ export async function setReportStatusAction(formData: FormData): Promise<void> {
   const status = text(formData, "status");
   const next = status === "resuelto" ? "resuelto" : "en_revision";
   await run(slug, "/reportes", "report", () =>
-    setReportStatus(ctx.supabase, text(formData, "report_id"), next, text(formData, "note")),
+    setReportStatus(ctx.supabase, text(formData, "report_id"), next, text(formData, "note"), next === "resuelto" ? formData.get("upheld") === "on" : undefined),
   );
 }
 
@@ -149,4 +153,28 @@ export async function rotatePanelInviteAction(formData: FormData): Promise<void>
   await run(slug, "/invitaciones", "invite", async () => {
     await rotateInviteLink(ctx.supabase, text(formData, "invite_id"));
   });
+}
+
+export async function setTrustedHostPromotionAction(formData: FormData): Promise<void> {
+  const slug = text(formData, "slug");
+  const ctx = await requirePanelAccess(slug);
+  const mode = text(formData, "mode") as PromotionMode;
+  await run(slug, "/ajustes", "promotion_mode", async () => {
+    if (mode !== "auto" && mode !== "manual") throw new Error("modo de promoción inválido");
+    await setTrustedHostPromotion(ctx.supabase, ctx.communityId, mode);
+  });
+}
+
+export async function runTrustedHostPromotionAction(formData: FormData): Promise<void> {
+  const slug = text(formData, "slug");
+  const ctx = await requirePanelAccess(slug);
+  let promoted = 0;
+  await run(
+    slug,
+    "/ajustes",
+    () => (promoted > 0 ? "promoted_some" : "promoted_none"),
+    async () => {
+      promoted = await runTrustedHostPromotion(ctx.supabase, ctx.communityId);
+    },
+  );
 }

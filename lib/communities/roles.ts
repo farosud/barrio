@@ -13,7 +13,8 @@ export type ChangeRoleInput = {
 export type RoleChange = {
   id: string;
   targetUserId: string;
-  actorUserId: string;
+  /** null for a change made by the system (automatic trusted-host promotion, ticket 026). */
+  actorUserId: string | null;
   oldRole: MemberRole;
   newRole: MemberRole;
   reason: string;
@@ -40,7 +41,7 @@ export async function changeMemberRole(supabase: SupabaseServerClient, input: Ch
 type RoleChangeRow = {
   id: string;
   target_user_id: string;
-  actor_user_id: string;
+  actor_user_id: string | null;
   old_role: MemberRole;
   new_role: MemberRole;
   reason: string;

@@ -22,6 +22,7 @@ function historyLine(entry: HistoryEntry): string {
   if (entry.kind === "role_change") {
     const from = roleLabel(entry.details?.from as MemberRole);
     const to = roleLabel(entry.details?.to as MemberRole);
+    if (entry.details?.automatic) return `automático: ${target} pasó de ${from} a ${to}`;
     return `${actor} cambió a ${target}: ${from} → ${to}`;
   }
   return `${actor} · ${historyKindLabel(entry.kind)}${target ? ` · ${target}` : ""}`;

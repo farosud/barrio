@@ -1,6 +1,6 @@
 # Ticket 026 — Automatic trusted-host promotion (P0b backlog)
 
-**Status:** open, P0b  
+**Status:** in review, P0b  
 **Branch:** `ticket/026-trusted-host-promotion`  
 **Depends on:** tickets 009, 022  
 **Rule:** Open a PR from the ticket branch. Do not merge. Do not push to `main`. Emi approves every merge. Local only: no deploys, no hosted services, no secrets in the repo.
