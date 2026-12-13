@@ -62,6 +62,8 @@ export type InboxNotificationType =
   | "plan_approved"
   | "plan_declined"
   | "plan_changes_requested"
+  // P0 gap: someone made the member a co-host of a plan (no switch: always shown).
+  | "cohost_added"
   | "join_request_approved"
   | "join_request_declined"
   // Ticket 025: a host's announcement to the guests of a plan.
