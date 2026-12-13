@@ -93,7 +93,12 @@ test("an organizer resolves a report with a note and changes a member's role", a
 
   await openManage(organizerPage.getByTestId("member-card").filter({ hasText: targetName }));
   await organizerPage.getByTestId("member-card").filter({ hasText: targetName }).getByRole("button", { name: "levantar suspensión" }).click();
+  // The page already carries ?ok=suspended from the previous step, so wait for the
+  // lift's own redirect (?ok=lifted) before reading the banner.
+  await organizerPage.waitForURL(/[?&](ok=lifted|error=)/);
+  expect(organizerPage.url()).toContain("ok=lifted");
   await expect(organizerPage.getByText("listo, levantamos la suspensión.")).toBeVisible();
+  await expect(organizerPage.getByTestId("member-card").filter({ hasText: targetName })).not.toContainText("suspendido hasta");
 
   // The history on the panel home shows what happened.
   await organizerPage.goto("/c/faro/panel");
