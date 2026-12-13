@@ -1,0 +1,203 @@
+import type { createClient } from "@/lib/supabase/server";
+import { canReadOnlineUrl, type EventAudience, type EventType, type LocationType, type RsvpStatus } from "@/lib/policy";
+import type { SourceSite } from "./link-import";
+
+type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
+
+export type ProposeEventInput = {
+  communityId: string;
+  type: EventType;
+  title: string;
+  description: string | null;
+  locationType: LocationType;
+  startAt: string;
+  maxPeople: number;
+  audience: EventAudience;
+  endAt?: string | null;
+  coverUrl?: string | null;
+  address?: string | null;
+  zone?: string | null;
+  onlineUrl?: string | null;
+  tags?: string[];
+  repeatWeekly?: boolean;
+  repeatCount?: number;
+  checklistAcknowledged?: boolean;
+  sourceSite?: SourceSite | null;
+  sourceUrl?: string | null;
+  sourceRaw?: Record<string, unknown> | null;
+};
+
+export type ProposedEvent = {
+  id: string;
+  status: "pending_approval" | "published" | "rejected" | "cancelled";
+  startAt: string;
+  repeatGroupId: string | null;
+};
+
+type EventRow = {
+  id: string;
+  status: ProposedEvent["status"];
+  start_at: string;
+  repeat_group_id: string | null;
+};
+
+/**
+ * Calls supabase/migrations/20261213010002_ticket006_propose_event.sql's
+ * propose_event(), which enforces membership, verification, the
+ * permission matrix outcome and the safety checklist inside a security
+ * definer body (see lib/policy for the same rules mirrored in TypeScript,
+ * checked again client/server-side first so the form can show a message
+ * before ever calling this). "Repeat weekly" returns one row per
+ * occurrence, all sharing the same repeat_group_id.
+ */
+export async function proposeEvent(supabase: SupabaseServerClient, input: ProposeEventInput): Promise<ProposedEvent[]> {
+  const { data, error } = await supabase.rpc("propose_event", {
+    p_community_id: input.communityId,
+    p_type: input.type,
+    p_title: input.title,
+    p_description: input.description,
+    p_location_type: input.locationType,
+    p_start_at: input.startAt,
+    p_max_people: input.maxPeople,
+    p_audience: input.audience,
+    p_end_at: input.endAt ?? null,
+    p_cover_url: input.coverUrl ?? null,
+    p_address: input.address ?? null,
+    p_zone: input.zone ?? null,
+    p_online_url: input.onlineUrl ?? null,
+    p_tags: input.tags ?? [],
+    p_repeat_weekly: input.repeatWeekly ?? false,
+    p_repeat_count: input.repeatCount ?? 8,
+    p_checklist_acknowledged: input.checklistAcknowledged ?? false,
+    p_source_site: input.sourceSite ?? null,
+    p_source_url: input.sourceUrl ?? null,
+    p_source_raw: input.sourceRaw ?? null,
+  });
+  if (error) throw new Error(error.message);
+
+  return ((data ?? []) as EventRow[]).map((row) => ({
+    id: row.id,
+    status: row.status,
+    startAt: row.start_at,
+    repeatGroupId: row.repeat_group_id,
+  }));
+}
+
+export type EventDetail = {
+  id: string;
+  communityId: string;
+  hostId: string;
+  type: EventType;
+  title: string;
+  description: string | null;
+  coverUrl: string | null;
+  locationType: LocationType;
+  address: string | null;
+  zone: string | null;
+  startAt: string;
+  endAt: string | null;
+  maxPeople: number;
+  audience: EventAudience;
+  tags: string[];
+  status: ProposedEvent["status"];
+  repeatWeekly: boolean;
+  repeatGroupId: string | null;
+  sourceUrl: string | null;
+  /** Only present when the caller is allowed to read it (RLS: going/host/co-host/organizer-admin). */
+  onlineUrl: string | null;
+};
+
+type EventDetailRow = {
+  id: string;
+  community_id: string;
+  host_id: string;
+  type: EventType;
+  title: string;
+  description: string | null;
+  cover_url: string | null;
+  location_type: LocationType;
+  address: string | null;
+  zone: string | null;
+  start_at: string;
+  end_at: string | null;
+  max_people: number;
+  audience: EventAudience;
+  tags: string[];
+  status: ProposedEvent["status"];
+  repeat_weekly: boolean;
+  repeat_group_id: string | null;
+  source_url: string | null;
+};
+
+/**
+ * An event by id, with its online_url if (and only if) RLS on
+ * event_online_links lets the caller's session read it - never filtered in
+ * application code, so there is nothing here that could leak it by
+ * accident (ticket 006 acceptance: "online_url is only returned to
+ * members who RSVP'd going, the host and organisers").
+ *
+ * `address` is a plain column on `events` (not RLS-gated like
+ * online_url - there is no separate table for it), so the "exact address
+ * hidden until RSVP" acceptance criterion is enforced here instead: masked
+ * to null for anyone who isn't going, hosting, co-hosting or
+ * organizing/admin-ing, using the exact same rule as online_url
+ * (canReadOnlineUrl - see lib/policy/visibility.ts). Any future surface
+ * that lists events (the ticket 008 feed) must apply the same masking.
+ */
+export async function getEventDetail(supabase: SupabaseServerClient, eventId: string): Promise<EventDetail | null> {
+  const { data, error } = await supabase
+    .from("events")
+    .select(
+      "id, community_id, host_id, type, title, description, cover_url, location_type, address, zone, start_at, end_at, max_people, audience, tags, status, repeat_weekly, repeat_group_id, source_url",
+    )
+    .eq("id", eventId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+
+  const row = data as EventDetailRow;
+
+  const [{ data: linkRow }, { data: authData }] = await Promise.all([
+    supabase.from("event_online_links").select("online_url").eq("event_id", eventId).maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
+
+  let managesEvent = false;
+  let rsvpStatus: RsvpStatus | null = null;
+  const userId = authData.user?.id;
+  if (userId) {
+    const [{ data: membershipRow }, { data: cohostRow }, { data: rsvpRow }] = await Promise.all([
+      supabase.from("memberships").select("role").eq("community_id", row.community_id).eq("user_id", userId).maybeSingle(),
+      supabase.from("event_cohosts").select("user_id").eq("event_id", eventId).eq("user_id", userId).maybeSingle(),
+      supabase.from("rsvps").select("status").eq("event_id", eventId).eq("user_id", userId).maybeSingle(),
+    ]);
+    const role = (membershipRow as { role: string } | null)?.role;
+    managesEvent = row.host_id === userId || Boolean(cohostRow) || role === "organizer" || role === "admin";
+    rsvpStatus = (rsvpRow as { status: RsvpStatus } | null)?.status ?? null;
+  }
+
+  const canReadAddress = canReadOnlineUrl({ rsvpStatus, managesEvent });
+
+  return {
+    id: row.id,
+    communityId: row.community_id,
+    hostId: row.host_id,
+    type: row.type,
+    title: row.title,
+    description: row.description,
+    coverUrl: row.cover_url,
+    locationType: row.location_type,
+    address: row.location_type !== "online" && canReadAddress ? row.address : null,
+    zone: row.zone,
+    startAt: row.start_at,
+    endAt: row.end_at,
+    maxPeople: row.max_people,
+    audience: row.audience,
+    tags: row.tags,
+    status: row.status,
+    repeatWeekly: row.repeat_weekly,
+    repeatGroupId: row.repeat_group_id,
+    sourceUrl: row.source_url,
+    onlineUrl: (linkRow as { online_url: string } | null)?.online_url ?? null,
+  };
+}

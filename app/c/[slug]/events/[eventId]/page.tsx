@@ -1,0 +1,136 @@
+import { notFound } from "next/navigation";
+import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { FormNotice } from "@/components/ui/form-message";
+import { getMemberCommunities } from "@/lib/communities/service";
+import { getEventDetail } from "@/lib/events/service";
+import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
+import { requireCommunityMember } from "@/lib/events/require-community-member";
+import { reportEventAction } from "@/lib/events/reports";
+
+// Reads the member's session, community and event per request - never prerendered.
+export const instant = false;
+
+type EventDetailPageProps = {
+  params: Promise<{ slug: string; eventId: string }>;
+  searchParams: Promise<{ reported?: string; error?: string }>;
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending_approval: "pendiente de aprobación",
+  published: "publicado",
+  rejected: "rechazado",
+  cancelled: "cancelado",
+};
+
+/**
+ * Ticket 006's event detail (mockup 05), without RSVP actions - those are
+ * ticket 008. The online link and exact address only appear when
+ * lib/events/service.ts's getEventDetail() already decided the caller may
+ * read them (RLS for online_url, app-layer masking for address); this page
+ * never has to re-check who's allowed to see what.
+ */
+export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
+  const { slug, eventId } = await params;
+  const { reported, error } = await searchParams;
+  const ctx = await requireCommunityMember(slug);
+  const [communities, event] = await Promise.all([
+    getMemberCommunities(ctx.supabase),
+    getEventDetail(ctx.supabase, eventId),
+  ]);
+
+  if (!event || event.communityId !== ctx.communityId) {
+    notFound();
+  }
+
+  const startDate = new Date(event.startAt);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <CommunitySwitcher communities={communities} currentSlug={slug} />
+      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+        <header className="space-y-1">
+          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">{EVENT_TYPE_LABELS[event.type]}</p>
+          <h1 className="text-2xl font-semibold tracking-tight lowercase">{event.title}</h1>
+          <p className="text-text-muted">
+            {startDate.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })} ·{" "}
+            {startDate.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+          </p>
+        </header>
+
+        <div className="flex flex-wrap gap-2">
+          {event.locationType !== "in_person" ? <Chip selected>{LOCATION_TYPE_LABELS[event.locationType]}</Chip> : null}
+          <Chip>
+            {event.maxPeople} cupos
+          </Chip>
+          {event.status !== "published" ? <Chip>{STATUS_LABELS[event.status] ?? event.status}</Chip> : null}
+        </div>
+
+        {event.description ? <p className="text-text-primary">{event.description}</p> : null}
+
+        <Card className="space-y-2">
+          <p className="text-sm font-semibold">lugar</p>
+          {event.locationType === "online" ? (
+            <p className="text-text-primary">online</p>
+          ) : event.address ? (
+            <p className="text-text-primary">{event.address}</p>
+          ) : (
+            <p className="text-text-muted">la dirección se muestra cuando confirmás que vas.</p>
+          )}
+          {event.zone ? <p className="text-xs text-text-muted">{event.zone}</p> : null}
+        </Card>
+
+        {event.locationType !== "in_person" ? (
+          <Card className="space-y-2">
+            <p className="text-sm font-semibold">link para {event.locationType === "hybrid" ? "sumarte online" : "conectarte"}</p>
+            {event.onlineUrl ? (
+              <a href={event.onlineUrl} className="break-all text-highlight underline">
+                {event.onlineUrl}
+              </a>
+            ) : (
+              <p className="text-text-muted">se muestra cuando te anotás con &quot;voy&quot;.</p>
+            )}
+          </Card>
+        ) : null}
+
+        {event.sourceUrl ? (
+          <p className="text-xs text-text-muted">
+            importado de{" "}
+            <a href={event.sourceUrl} className="underline">
+              {event.sourceUrl}
+            </a>
+          </p>
+        ) : null}
+
+        {reported ? <FormNotice message="gracias, lo revisamos." /> : null}
+        {error ? <FormNotice message="no pudimos enviar el reporte. probá de nuevo." /> : null}
+
+        <details className="rounded-2xl border border-white/10 p-4">
+          <summary className="cursor-pointer text-sm text-text-muted">reportar este plan</summary>
+          <form action={reportEventAction} className="mt-3 space-y-3">
+            <input type="hidden" name="event_id" value={event.id} />
+            <input type="hidden" name="slug" value={slug} />
+            <div className="flex flex-col gap-2">
+              {REPORT_REASONS.map((r) => (
+                <label key={r.value} className="flex items-center gap-2 text-sm text-text-primary">
+                  <input type="radio" name="reason" value={r.value} required />
+                  {r.label}
+                </label>
+              ))}
+            </div>
+            <textarea
+              name="details"
+              placeholder="contanos más (opcional)"
+              className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
+            />
+            <Button type="submit" variant="secondary" className="w-full">
+              enviar reporte
+            </Button>
+          </form>
+        </details>
+      </main>
+    </div>
+  );
+}
