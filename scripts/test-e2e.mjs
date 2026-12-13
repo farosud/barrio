@@ -6,6 +6,7 @@
 // names the test files read directly and the NEXT_PUBLIC_SUPABASE_* names
 // the app itself needs to start, mirroring scripts/test-integration.mjs.
 import { execFileSync, spawnSync } from "node:child_process";
+import { generateVAPIDKeys } from "web-push";
 
 const statusOutput = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], {
   encoding: "utf8",
@@ -21,6 +22,17 @@ for (const line of statusOutput.split("\n")) {
 env.NEXT_PUBLIC_SUPABASE_URL = env.SUPABASE_API_URL;
 env.NEXT_PUBLIC_SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY;
 env.SUPABASE_SERVICE_ROLE_KEY = env.SUPABASE_SERVICE_ROLE_KEY;
+
+// Ticket 024: web push ON for the main e2e server, for this run only. The
+// VAPID key pair is generated here, at runtime, and only its PUBLIC half
+// is handed to the app (the browser needs it to subscribe; e2e/push.spec.ts
+// stubs the browser's push APIs, so no push service is contacted). The
+// private half is dropped: with no private key the app cannot build a
+// sender, so this run can never send a push. Nothing is written to disk.
+env.WEB_PUSH_ENABLED = "true";
+env.WEB_PUSH_VAPID_PUBLIC_KEY = generateVAPIDKeys().publicKey;
+delete env.WEB_PUSH_VAPID_PRIVATE_KEY;
+delete env.WEB_PUSH_SUBJECT;
 
 const result = spawnSync("pnpm", ["exec", "playwright", "test"], { stdio: "inherit", env });
 

@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Ticket 024: the e2e run starts a second dev server with web push off
+  // (playwright.config.ts). Two dev servers cannot share one build
+  // directory, so that one sets NEXT_DIST_DIR. Unset everywhere else.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   cacheComponents: true,
   partialPrefetching: true,
   // The e2e stack (scripts/test-e2e.mjs, playwright.config.ts) drives the

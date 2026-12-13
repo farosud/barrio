@@ -268,3 +268,54 @@ export async function insertNotice(email: string, type: string, payload: Record<
     await client.end();
   }
 }
+
+/**
+ * Ticket 024: the push e2e spec checks what the opt-in button actually
+ * stored. A member can only read their own subscriptions through the app,
+ * and the page never prints an endpoint, so this reads the table directly -
+ * same direct-Postgres approach as getUserIdByEmail (test verification
+ * only). Returns the member's stored endpoints, sorted.
+ */
+export async function getPushSubscriptionEndpoints(email: string): Promise<string[]> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query(
+      `select s.endpoint
+         from public.push_subscriptions s
+         join auth.users u on u.id = s.user_id
+        where u.email = $1
+        order by s.endpoint`,
+      [email],
+    );
+    return rows.map((row) => row.endpoint as string);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Ticket 024: the member's stored push switch for one preference type - null when there is no row yet (which means on). */
+export async function getPushPreference(email: string, type: string): Promise<boolean | null> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query(
+      `select p.push_enabled
+         from public.notification_preferences p
+         join auth.users u on u.id = p.user_id
+        where u.email = $1 and p.type = $2`,
+      [email, type],
+    );
+    return rows.length > 0 ? (rows[0].push_enabled as boolean) : null;
+  } finally {
+    await client.end();
+  }
+}
