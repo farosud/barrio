@@ -102,6 +102,8 @@ function copyFor(type: string, plan: string, payload: Record<string, unknown>, e
       return { title: `te invitamos a ${plan}`, detail: "lo armaron para gente como vos." };
     case "plan_approved":
       return { title: `aprobaron tu plan ${plan}`, detail: "ya está publicado." };
+    case "cohost_added":
+      return { title: "te sumaron como coanfitrión de " + plan, detail: "ya podés editar el plan y ver quién va." };
     case "plan_declined": {
       const reason = textField(payload, "reason");
       return { title: `no aprobaron tu plan ${plan}`, detail: reason ? `nota de quien lo revisó: ${reason}` : null };

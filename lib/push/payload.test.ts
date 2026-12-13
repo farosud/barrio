@@ -29,6 +29,7 @@ describe("buildPushPayload", () => {
       "plan_approved",
       "plan_declined",
       "plan_changes_requested",
+      "cohost_added",
       "announcement",
       "a_kind_from_the_future",
     ]) {
