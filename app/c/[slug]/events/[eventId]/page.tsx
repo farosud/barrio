@@ -178,6 +178,24 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           />
         ) : null}
 
+        {event.status === "published" && myRsvp === "going" ? (
+          <Link href={`/c/${slug}/events/${event.id}/ticket`}>
+            <Card className="space-y-1">
+              <p className="text-sm font-semibold">mi entrada</p>
+              <p className="text-highlight">ver mi código para el check-in →</p>
+            </Card>
+          </Link>
+        ) : null}
+
+        {event.status === "published" && Boolean(managesEventResult.data) ? (
+          <Link href={`/c/${slug}/events/${event.id}/check-in`}>
+            <Card className="space-y-1">
+              <p className="text-sm font-semibold">check-in</p>
+              <p className="text-highlight">escanear entradas y lista de invitados →</p>
+            </Card>
+          </Link>
+        ) : null}
+
         {isHost && approval && approval.status !== "not_required" ? (
           <Card className="space-y-1">
             <p className="text-sm font-semibold">estado de tu propuesta</p>
