@@ -322,6 +322,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <Link href="/profile/calendar" className="block text-highlight underline">
             tu calendario (link privado) →
           </Link>
+          <Link href="/profile/ocultos" className="block text-highlight underline">
+            ocultos del feed
+          </Link>
           <Link href="/profile/blocks" className="block text-highlight underline">
             personas bloqueadas →
           </Link>

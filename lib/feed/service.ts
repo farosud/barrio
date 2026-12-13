@@ -4,6 +4,7 @@ import { applyTypeDiversity } from "./diversity";
 import { pickReason, scoreEvent } from "./ranking";
 import { getGoingCounts } from "@/lib/rsvp/service";
 import type { FeedEvent, MemberSignals, ScoredFeedEvent } from "./types";
+import { getFeedHides, isHidden } from "./hides";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -81,7 +82,9 @@ export async function listWeeklyFeed(
   if (eventsError) throw new Error(eventsError.message);
   if (!eventRows || eventRows.length === 0) return [];
 
+  const hides = await getFeedHides(supabase, userId);
   const filteredRows = eventRows.filter((row) => {
+    if (isHidden(hides, { id: row.id as string, hostId: row.host_id as string })) return false;
     if (!matchesFormatFilter(row.location_type as LocationType, format)) return false;
     if (options.dayKey && localDateKey(new Date(row.start_at as string), timeZone) !== options.dayKey) return false;
     return true;

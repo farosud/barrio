@@ -32,6 +32,8 @@ import { formatNoticeAge } from "@/lib/notifications/inbox";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { isUuid } from "@/lib/events/ids";
+import { hideFromFeedAction } from "@/lib/feed/hide-actions";
+import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
 
@@ -46,6 +48,7 @@ type EventDetailPageProps = {
     blocked?: string;
     cancelled?: string;
     error?: string;
+    hidden?: string;
     cohost?: string;
     cohost_q?: string;
   }>;
@@ -83,7 +86,7 @@ const APPROVAL_NOTE_LABELS: Record<string, string> = {
 export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
   const { slug, eventId } = await params;
   if (!isUuid(eventId)) notFound();
-  const { reported, reported_user: reportedUser, blocked, cancelled, error, cohost: cohostOutcome, cohost_q: cohostQ } = await searchParams;
+  const { reported, reported_user: reportedUser, blocked, cancelled, error, hidden, cohost: cohostOutcome, cohost_q: cohostQ } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),
@@ -451,6 +454,24 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         </details>
 
         {/* "report a person" and "block" (mockup 17, ticket 010) - targets whoever organizes this plan. */}
+        {!isHost ? (
+          <div className="flex flex-wrap gap-4 text-sm">
+            {hidden ? <FormNotice message="listo, no lo vas a ver más en tu feed. lo podés deshacer en tu perfil > ocultos." /> : null}
+            <form action={hideFromFeedAction}>
+              <input type="hidden" name="kind" value="event" />
+              <input type="hidden" name="target_id" value={event.id} />
+              <input type="hidden" name="redirect_to" value={`/c/${slug}/events/${event.id}`} />
+              <PendingSubmit className="text-text-muted underline">no me interesa</PendingSubmit>
+            </form>
+            <form action={hideFromFeedAction}>
+              <input type="hidden" name="kind" value="host" />
+              <input type="hidden" name="target_id" value={event.hostId} />
+              <input type="hidden" name="redirect_to" value={`/c/${slug}/events/${event.id}`} />
+              <PendingSubmit className="text-text-muted underline">ocultar planes de quien organiza</PendingSubmit>
+            </form>
+          </div>
+        ) : null}
+
         {!isHost ? (
           <details className="rounded-2xl border border-white/10 p-4">
             <summary className="cursor-pointer text-sm text-text-muted">reportar o bloquear a quien organiza</summary>
