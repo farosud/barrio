@@ -11,7 +11,7 @@
 -- inbox with its in-app switch. Fixture slugs 'faro-test-025' and
 -- 'faro-test-025-b' - never 'faro' (seeded) or 'faro-test'.
 begin;
-select plan(54);
+select plan(56);
 
 select test_helpers.create_community('faro-test-025') as faro_id \gset
 select test_helpers.create_community('faro-test-025-b') as faro_b_id \gset
