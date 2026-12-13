@@ -8,7 +8,7 @@ A small, read-only MCP server so a member's own AI agent can read their Barrio p
 - Server + tools: `lib/mcp/server.ts` (registers the four tools, all `readOnlyHint`), `lib/mcp/tools.ts` (calls the same service layer and `lib/policy` the app uses), `lib/mcp/shape.ts` (pure response shaping - strips the feed's internal score, reduces other members to a first name, tags event descriptions as user content).
 - Auth: `lib/mcp/auth.ts` (token verification + JWT minting), `lib/mcp/rate-limit.ts` (in-memory per-token limiter).
 - Personal access tokens: `lib/agent-tokens/` (generation/hashing, the service layer, server actions) and the settings screen at `/profile/agent-access`.
-- Schema: `supabase/migrations/20261213040001_ticket011_agent_tokens.sql` (the `agent_tokens` table and `verify_agent_token()`).
+- Schema: `supabase/migrations/20261213060001_ticket011_agent_tokens.sql` (the `agent_tokens` table and `verify_agent_token()`).
 
 ## Tools
 

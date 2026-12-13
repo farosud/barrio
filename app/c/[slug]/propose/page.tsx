@@ -3,6 +3,8 @@ import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { ProposeForm } from "@/components/events/propose-form";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
+import { getProfile, getProfilePrivate } from "@/lib/profile/service";
+import { rankIdeas } from "@/lib/scout/ideas";
 
 // Reads the member's session, community and role per request - never prerendered.
 export const instant = false;
@@ -33,10 +35,21 @@ export default async function ProposePage({ params }: ProposePageProps) {
     );
   }
 
+  const [profile, profilePrivate] = await Promise.all([
+    getProfile(ctx.supabase, ctx.userId),
+    getProfilePrivate(ctx.supabase, ctx.userId),
+  ]);
+
+  const ideas = rankIdeas({
+    interests: profile?.interests ?? [],
+    city: profilePrivate?.city ?? null,
+    modality: (profilePrivate?.preferences.modality as "online" | "presencial" | "híbrido" | null | undefined) ?? null,
+  });
+
   return (
     <div className="flex flex-1 flex-col">
       <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <ProposeForm communitySlug={slug} communityName={ctx.communityName} role={ctx.role} />
+      <ProposeForm communitySlug={slug} communityName={ctx.communityName} role={ctx.role} ideas={ideas} />
     </div>
   );
 }

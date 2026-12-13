@@ -1,6 +1,8 @@
 "use server";
 
 import { canProposeEventType } from "@/lib/policy";
+import { getScoutPreview, submitScoutInvites } from "@/lib/scout/service";
+import type { ScoutCandidate } from "@/lib/scout/types";
 import { importEventFromUrl, type ImportResult, type SourceSite } from "./link-import";
 import { requireCommunityMember } from "./require-community-member";
 import { isSafetyChecklistComplete } from "./safety-checklist";
@@ -18,6 +20,8 @@ export type ProposeEventActionInput = ProposeEventFormInput & {
   sourceSite?: SourceSite | null;
   sourceUrl?: string | null;
   sourceRaw?: Record<string, unknown> | null;
+  /** The scout preview ids the host kept after toggling some off (ticket 012). Ignored unless audience is "scout". */
+  scoutUserIds?: string[];
 };
 
 export type ProposeEventActionResult =
@@ -68,7 +72,45 @@ export async function proposeEventAction(input: ProposeEventActionInput): Promis
     sourceRaw: input.sourceRaw ?? null,
   });
 
+  // Scout invites are only ever stored for the first occurrence - ticket
+  // 012 and ticket 006's "repeat weekly" were never specified together,
+  // and scouting the same ~5 people into 8 weekly occurrences at once
+  // would blow past the weekly cap by design. A decision, not a bug.
+  const [firstEvent] = events;
+  if (input.audience === "scout" && firstEvent && input.scoutUserIds?.length) {
+    await submitScoutInvites(ctx.supabase, firstEvent.id, input.scoutUserIds);
+  }
+
   return { ok: true, events };
+}
+
+/**
+ * The scout preview for the propose form's current type/day/time, before
+ * the event exists (ticket 012: "show a preview of about 5 suggested
+ * members" while still filling out the form).
+ */
+export async function getScoutPreviewAction(
+  communitySlug: string,
+  input: { type: ProposeEventFormInput["type"]; startAt: string },
+): Promise<{ ok: true; candidates: ScoutCandidate[] } | { ok: false; message: string }> {
+  const ctx = await requireCommunityMember(communitySlug);
+  if (!ctx.emailVerified) {
+    return { ok: false, message: "confirmá tu email para usar el scout." };
+  }
+  if (!input.type) {
+    return { ok: false, message: "elegí un tipo de plan primero." };
+  }
+  const startAt = new Date(input.startAt);
+  if (Number.isNaN(startAt.getTime())) {
+    return { ok: false, message: "elegí un día y una hora primero." };
+  }
+
+  const candidates = await getScoutPreview(ctx.supabase, {
+    communityId: ctx.communityId,
+    eventType: input.type,
+    startAt: startAt.toISOString(),
+  });
+  return { ok: true, candidates };
 }
 
 /**

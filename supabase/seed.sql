@@ -37,9 +37,14 @@ begin
   update public.profiles set display_name = 'Admin Demo' where user_id = admin_id;
   update public.profiles set display_name = 'Organizadora Demo' where user_id = organizer_id;
   update public.profiles set display_name = 'Host Demo' where user_id = host_id;
-  update public.profiles set display_name = 'Miembro Demo Uno' where user_id = member1_id;
-  update public.profiles set display_name = 'Miembro Demo Dos' where user_id = member2_id;
+  update public.profiles set display_name = 'Miembro Demo Uno', interests = array['emprender'] where user_id = member1_id;
+  update public.profiles set display_name = 'Miembro Demo Dos', interests = array['cenas con gente nueva'] where user_id = member2_id;
   update public.profiles set display_name = 'Miembro Demo Tres' where user_id = member3_id;
+
+  -- Ticket 012: dummy member3 opts out of scout suggestions, so e2e/manual
+  -- testing has a deterministic "never suggested, never invited" case
+  -- alongside member1/member2's deterministic interest-based matches.
+  update public.profile_private set scout_suggestions_enabled = false where user_id = member3_id;
 
   insert into public.memberships (community_id, user_id, role) values
     (faro_id, admin_id, 'admin'),
