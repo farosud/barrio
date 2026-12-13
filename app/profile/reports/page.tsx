@@ -1,0 +1,65 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Card } from "@/components/ui/card";
+import { createClient } from "@/lib/supabase/server";
+import { listMyReports } from "@/lib/safety/reports";
+import { REPORT_REASONS } from "@/lib/safety/report-reasons";
+import { reportStatusLabel } from "@/lib/safety/report-status";
+
+// Reads the member's session and their own reports per request - never prerendered.
+export const instant = false;
+
+const REASON_LABEL = new Map<string, string>(REPORT_REASONS.map((r) => [r.value, r.label]));
+const TARGET_TYPE_LABEL: Record<string, string> = { event: "un plan", user: "una persona", feedback: "un comentario" };
+
+/**
+ * "mis reportes" (ticket 016): every report the member filed, newest
+ * first, with its status - the reports RLS policy ("reports read own
+ * reports", ticket 002) already restricts this to the reporter's own
+ * rows, so no new policy or function was needed to read it.
+ */
+export default async function MyReportsPage() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/welcome");
+
+  const reports = await listMyReports(supabase, data.user.id);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
+        <header className="space-y-1">
+          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
+          <h1 className="text-2xl font-semibold tracking-tight lowercase">mis reportes</h1>
+          <p className="text-text-muted">son confidenciales - solo los vemos vos y quienes organizan la comunidad.</p>
+        </header>
+
+        {reports.length === 0 ? (
+          <p className="text-text-muted">todavía no reportaste nada.</p>
+        ) : (
+          <div className="space-y-3">
+            {reports.map((report) => (
+              <Card key={report.id} className="space-y-1">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold">
+                    reportaste {TARGET_TYPE_LABEL[report.targetType] ?? report.targetType}
+                  </p>
+                  <span className="rounded-full bg-bg-sheet px-3 py-1 text-xs text-text-muted">
+                    {reportStatusLabel(report.status)}
+                  </span>
+                </div>
+                <p className="text-sm text-text-muted">{REASON_LABEL.get(report.reason) ?? report.reason}</p>
+                {report.details ? <p className="text-sm text-text-primary">{report.details}</p> : null}
+                <p className="text-xs text-text-muted">{new Date(report.createdAt).toLocaleDateString("es-AR")}</p>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        <Link href="/profile" className="block text-sm text-text-muted underline">
+          volver a tu perfil
+        </Link>
+      </main>
+    </div>
+  );
+}

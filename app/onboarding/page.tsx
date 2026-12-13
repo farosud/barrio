@@ -26,7 +26,7 @@ export default async function OnboardingPage() {
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at")
+    .select("email_verified_at, conduct_accepted_at")
     .eq("id", data.user.id)
     .single();
 
@@ -39,6 +39,13 @@ export default async function OnboardingPage() {
         </p>
       </AuthShell>
     );
+  }
+
+  // Ticket 016: same retroactive conduct gate as app/page.tsx - sign-in
+  // always lands here (lib/auth/actions.ts), so this is the other place a
+  // pre-existing member without an acceptance gets prompted.
+  if (!userRow.conduct_accepted_at) {
+    redirect("/conducta?next=%2Fonboarding");
   }
 
   const profilePrivate = await getProfilePrivate(supabase, data.user.id);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canReadOnlineUrl, canReadPrivateProfileField, canReadSocialHandle } from "./visibility";
+import { canBlockUser, canReadOnlineUrl, canReadPrivateProfileField, canReadSocialHandle } from "./visibility";
 
 describe("canReadOnlineUrl", () => {
   it("is readable by a member who RSVP'd going", () => {
@@ -55,5 +55,12 @@ describe("canReadPrivateProfileField", () => {
   it("only the owner reads private profile fields", () => {
     expect(canReadPrivateProfileField({ isOwner: true })).toBe(true);
     expect(canReadPrivateProfileField({ isOwner: false })).toBe(false);
+  });
+});
+
+describe("canBlockUser", () => {
+  it("a member can block anyone but themself", () => {
+    expect(canBlockUser({ actorId: "a", targetId: "b" })).toBe(true);
+    expect(canBlockUser({ actorId: "a", targetId: "a" })).toBe(false);
   });
 });
