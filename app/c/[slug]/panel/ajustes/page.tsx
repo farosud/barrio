@@ -5,9 +5,10 @@ import { TextField } from "@/components/ui/text-field";
 import { TextareaField } from "@/components/ui/textarea";
 import { PALETTE, PALETTE_KEYS, paletteGradientStyle } from "@/lib/communities/palette";
 import { requirePanelAccess } from "@/lib/panel/access";
-import { updateSettingsAction } from "@/lib/panel/actions";
+import { runTrustedHostPromotionAction, setTrustedHostPromotionAction, updateSettingsAction } from "@/lib/panel/actions";
 import { getCommunitySettings, type AccessMode } from "@/lib/panel/service";
 import { canEditSettings } from "@/lib/policy";
+import { TRUSTED_HOST_RULES } from "@/lib/promotion/rules";
 
 // Reads the member's session and the community's settings per request - never prerendered.
 export const instant = false;
@@ -81,6 +82,39 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
           </Button>
         </form>
       )}
+
+      {settings && editable ? (
+        <section className="mt-6 space-y-3" data-testid="promotion-settings">
+          <h2 className="text-lg font-semibold lowercase">host de confianza</h2>
+          <p className="text-sm text-text-muted">
+            en automático, cada noche pasa a host de confianza quien tiene {TRUSTED_HOST_RULES.minHostedPlans}+ planes hechos, un promedio de{" "}
+            {TRUSTED_HOST_RULES.minAverageHostRating.toFixed(1)}+ con {TRUSTED_HOST_RULES.minResponses}+ respuestas, {TRUSTED_HOST_RULES.minDaysInCommunity}+ días en la
+            comunidad y ningún reporte confirmado. en manual solo lo decide el equipo.
+          </p>
+          <form action={setTrustedHostPromotionAction} className="space-y-2">
+            <input type="hidden" name="slug" value={slug} />
+            <label className="flex items-center gap-2 text-sm text-text-primary">
+              <input type="radio" name="mode" value="auto" defaultChecked={settings.trustedHostPromotion === "auto"} />
+              automática
+            </label>
+            <label className="flex items-center gap-2 text-sm text-text-primary">
+              <input type="radio" name="mode" value="manual" defaultChecked={settings.trustedHostPromotion === "manual"} />
+              manual
+            </label>
+            <Button type="submit" variant="secondary">
+              guardar
+            </Button>
+          </form>
+          {settings.trustedHostPromotion === "auto" ? (
+            <form action={runTrustedHostPromotionAction}>
+              <input type="hidden" name="slug" value={slug} />
+              <Button type="submit" variant="secondary">
+                revisar ahora
+              </Button>
+            </form>
+          ) : null}
+        </section>
+      ) : null}
     </PanelShell>
   );
 }

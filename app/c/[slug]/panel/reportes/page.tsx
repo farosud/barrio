@@ -73,6 +73,15 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
             <input type="hidden" name="report_id" value={report.reportId} />
             <input type="hidden" name="status" value="resuelto" />
             <TextareaField label="nota de resolución" name="note" id={`note-${report.reportId}`} rows={2} required placeholder="qué hicimos" />
+            <label className="flex items-start gap-2 text-sm text-text-primary">
+              <input type="checkbox" name="upheld" className="mt-1" />
+              <span>
+                se confirmó el reporte
+                <span className="block text-xs text-text-muted">
+                  si es de seguridad y la persona es host de confianza, deja de serlo. una vez resuelto ya no se cambia.
+                </span>
+              </span>
+            </label>
             <Button type="submit" variant="primary">
               resolver
             </Button>

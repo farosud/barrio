@@ -5,6 +5,7 @@ import type { PaletteKey } from "@/lib/communities/palette";
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 export type AccessMode = "public" | "request" | "invite_only";
+export type PromotionMode = "auto" | "manual";
 export type ReportStatus = "recibido" | "en_revision" | "resuelto";
 
 export type PanelCounts = { openReports: number; members: number; suspended: number; activeInvites: number };
@@ -52,6 +53,7 @@ export type CommunitySettings = {
   accentKey: PaletteKey | null;
   accessMode: AccessMode;
   rules: string | null;
+  trustedHostPromotion: PromotionMode;
 };
 
 type Row = Record<string, unknown>;
@@ -111,8 +113,14 @@ export async function setReportStatus(
   reportId: string,
   status: Exclude<ReportStatus, "recibido">,
   note?: string,
+  upheld?: boolean,
 ): Promise<void> {
-  await rpcVoid(supabase, "set_report_status", { p_report_id: reportId, p_status: status, p_note: note?.trim() || null });
+  await rpcVoid(supabase, "set_report_status", {
+    p_report_id: reportId,
+    p_status: status,
+    p_note: note?.trim() || null,
+    p_upheld: upheld ?? null,
+  });
 }
 
 export async function getPanelHistory(supabase: SupabaseServerClient, communityId: string, limit = 20): Promise<HistoryEntry[]> {
@@ -189,7 +197,7 @@ export async function updateCommunitySettings(
 export async function getCommunitySettings(supabase: SupabaseServerClient, communityId: string): Promise<CommunitySettings | null> {
   const { data, error } = await supabase
     .from("communities")
-    .select("id, name, accent_key, access_mode, rules")
+    .select("id, name, accent_key, access_mode, rules, trusted_host_promotion")
     .eq("id", communityId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -200,6 +208,7 @@ export async function getCommunitySettings(supabase: SupabaseServerClient, commu
     accentKey: (data.accent_key as PaletteKey | null) ?? null,
     accessMode: data.access_mode as AccessMode,
     rules: (data.rules as string | null) ?? null,
+    trustedHostPromotion: data.trusted_host_promotion as PromotionMode,
   };
 }
 
@@ -223,4 +232,16 @@ export async function getRemovedMembers(supabase: SupabaseServerClient, communit
     reason: row.reason as string,
     removedAt: row.removed_at as string,
   }));
+}
+
+/** Ticket 026: admin-only switch between automatic and manual trusted-host promotion. */
+export async function setTrustedHostPromotion(supabase: SupabaseServerClient, communityId: string, mode: PromotionMode): Promise<void> {
+  await rpcVoid(supabase, "set_trusted_host_promotion", { p_community_id: communityId, p_mode: mode });
+}
+
+/** Ticket 026: admin-only on-demand review (same rules as the nightly job); returns how many were promoted. */
+export async function runTrustedHostPromotion(supabase: SupabaseServerClient, communityId: string): Promise<number> {
+  const { data, error } = await supabase.rpc("run_trusted_host_promotion", { p_community_id: communityId });
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
 }

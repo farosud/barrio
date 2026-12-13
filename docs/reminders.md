@@ -38,6 +38,10 @@ marks for going RSVPs with no check-in once a plan's check-in window has closed,
 where the host actually checked at least one person in. Idempotent, and a host's "sí vino" is never
 undone by it. See the Ticket 022 entry in `docs/STATUS.md`.
 
+It also calls `promote_trusted_hosts(now())` (ticket 026): members who meet the trusted-host rules are
+promoted in every community on automatic promotion (manual communities are skipped). Idempotent; each
+promotion is logged in `role_changes` as automatic. See the Ticket 026 entry in `docs/STATUS.md`.
+
 `--now=<ISO8601>` overrides the clock, e.g. `pnpm job:reminders --now=2026-12-20T12:00:00Z` - used
 by the integration test, and handy for manually walking through a scenario without waiting for
 real time to pass.

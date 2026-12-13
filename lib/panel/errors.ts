@@ -29,6 +29,9 @@ const PANEL_ERRORS: PanelError[] = [
   { code: "settings_name", match: "el nombre tiene que tener entre 2 y 60 caracteres", text: "el nombre tiene que tener entre 2 y 60 caracteres." },
   { code: "settings_color", match: "elegí un color de la paleta", text: "elegí un color de la paleta." },
   { code: "settings_rules", match: "las reglas pueden tener hasta 2000 caracteres", text: "las reglas pueden tener hasta 2000 caracteres." },
+  { code: "promotion_admin", match: "solo un admin puede revisar las promociones", text: "solo un admin puede revisar las promociones." },
+  { code: "promotion_off", match: "la promoción automática está apagada en esta comunidad", text: "la promoción automática está apagada: pasala a automática para revisar." },
+  { code: "promotion_mode", match: "modo de promoción inválido", text: "ese modo de promoción no existe." },
   { code: "role_denied", match: "not allowed to", text: "con tu rol no podés hacer ese cambio." },
   { code: "role_self", match: "cannot change your own role", text: "no podés cambiar tu propio rol." },
   { code: "role_last_admin", match: "last admin", text: "no podés dejar a la comunidad sin admin." },
@@ -55,6 +58,9 @@ const OK_TEXT: Record<string, string> = {
   reinstated: "listo, esa persona puede volver a entrar con una invitación.",
   settings: "listo, guardamos los ajustes.",
   invite: "listo.",
+  promotion_mode: "listo, guardamos cómo se promueve a host de confianza.",
+  promoted_some: "listo, promovimos a gente nueva a host de confianza (mirá los últimos movimientos).",
+  promoted_none: "listo, por ahora nadie más cumple las reglas.",
 };
 
 export function panelOkText(code: string | undefined): string | null {

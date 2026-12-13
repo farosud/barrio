@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { enqueueDueReminders, sendPendingEmails } from "../lib/notifications/job";
 import { markDueNoShows } from "../lib/reliability/job";
+import { promoteTrustedHosts } from "../lib/promotion/job";
 import { sendPendingPushes } from "../lib/push/job";
 import { withWebPushEnv } from "./job-env";
 
@@ -52,6 +53,10 @@ async function main() {
   // Ticket 022: the same loop also writes automatic no-show marks (idempotent).
   const markedNoShows = await markDueNoShows(supabase, now);
   console.log(`marked ${markedNoShows} new no-show(s)`);
+
+  // Ticket 026: the nightly trusted-host promotion (idempotent; manual communities are skipped).
+  const promoted = await promoteTrustedHosts(supabase, now);
+  console.log(`promoted ${promoted} member(s) to trusted host`);
 
   const origin = env.APP_BASE_URL || "http://127.0.0.1:3000";
   const emailResult = await sendPendingEmails(supabase, { origin, env });
