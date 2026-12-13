@@ -55,8 +55,13 @@ The preview (https://barrio-seven.vercel.app) runs the jobs on a schedule, free,
 | `/api/cron/waves` | opens scheduled waves whose date has passed (`job:waves`) | Vercel cron | daily, 08:00 UTC (05:00 Mendoza) |
 | `/api/cron/no-shows` | automatic no-show marks | Vercel cron | daily, 08:10 UTC |
 | `/api/cron/promotion` | trusted-host promotion (manual communities are skipped) | Vercel cron | daily, 08:20 UTC |
+| `/api/cron/reminders` | in-app reminders (24 h, 2 h), feedback requests, email send (off) | GitHub Actions `scheduled-jobs` | hourly, minute 07 |
+| `/api/cron/push` | web push send (off on the preview, answers `enabled: false`) | GitHub Actions | hourly |
+| `/api/cron/waves` and `/api/cron/no-shows` | same as the daily ones, so a wave or a no-show does not wait for the next morning | GitHub Actions | hourly |
 
 Vercel Hobby crons run at most once a day and may start up to an hour late. `CRON_SECRET` is a sensitive Vercel env var, and Vercel sends it by itself. The routes need `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, which the preview already has.
+
+The GitHub workflow (`.github/workflows/scheduled-jobs.yml`) calls each route with `Authorization: Bearer $CRON_SECRET` and the Vercel *Protection Bypass for Automation* header, because the preview sits behind Vercel Authentication. Both are GitHub Actions secrets (`CRON_SECRET`, `VERCEL_AUTOMATION_BYPASS_SECRET`), and the run fails if a route does not answer 200. It is hourly, not every 15 minutes, to stay inside GitHub's free minutes on a private repo (one billed minute per run, about 730 a month). Run it by hand from the Actions tab (*Run workflow*). GitHub pauses scheduled workflows after 60 days without repo activity. If the bypass secret is ever revoked in Vercel, the hourly calls get a redirect and fail.
 
 Locally, nothing changes: run `pnpm job:reminders`, `pnpm job:push` and `pnpm job:waves` by hand. Email and web push stay off on the preview, so the `reminders` route only writes in-app notices and the `push` route answers `enabled: false`.
 

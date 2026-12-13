@@ -12,7 +12,7 @@ The jobs (`pnpm job:reminders`, `job:push`, `job:waves`) were local scripts with
 
 - `/api/cron/<job>` routes (GET): `waves`, `no-shows`, `promotion`, `push`, `reminders`. Each answers 401 unless `Authorization: Bearer ${CRON_SECRET}` matches (and 401 for everyone when `CRON_SECRET` is not set). Each calls the same `lib/*/job.ts` function the scripts call, with a service-role client, and answers JSON: 200 `{ job, ok, ranAt, result }`, or 500 `{ ok: false, error }`. They are idempotent, so overlapping or repeated calls write nothing twice.
 - `vercel.json` crons (Vercel Hobby runs a cron at most once a day): `waves`, `no-shows`, `promotion`, daily. Vercel sends `CRON_SECRET` itself and cron requests get past Deployment Protection.
-- A GitHub Actions schedule (second PR) for what has to run more often: `reminders`, `push`, `waves`, `no-shows` every 15 minutes.
+- A GitHub Actions schedule (second PR) for what has to run more often: `reminders`, `push`, `waves`, `no-shows` hourly (minute 07).
 - `CRON_SECRET` is a random value set as a sensitive Vercel env var (production and preview) and as a GitHub Actions secret. No secret is in the repo, the docs or this note.
 
 ## Not changed
