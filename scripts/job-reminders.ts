@@ -13,6 +13,8 @@ import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { enqueueDueReminders, sendPendingEmails } from "../lib/notifications/job";
 import { markDueNoShows } from "../lib/reliability/job";
+import { sendPendingPushes } from "../lib/push/job";
+import { withWebPushEnv } from "./job-env";
 
 function readStatusEnv(): Record<string, string> {
   const output = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "env"], { encoding: "utf8" });
@@ -58,6 +60,12 @@ async function main() {
   } else {
     console.log(`sent ${emailResult.sent} email(s), skipped ${emailResult.skippedByPreference} by preference.`);
   }
+
+  // Ticket 024: last, so the notices this run just wrote can be pushed too.
+  // Logs "web push disabled" and does nothing unless WEB_PUSH_ENABLED=true
+  // and the VAPID keys are set (.env.local). At most once per notice per
+  // device, however often this or `pnpm job:push` runs.
+  await sendPendingPushes(supabase, { env: withWebPushEnv(env), now });
 }
 
 main().catch((error) => {

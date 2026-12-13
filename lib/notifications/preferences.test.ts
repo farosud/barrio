@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getNotificationPreferences, getNotificationSettings, setInAppPreference, setNotificationPreference } from "./preferences";
+import { getNotificationPreferences, getNotificationSettings, setInAppPreference, setNotificationPreference, setPushPreference } from "./preferences";
 
-type Row = { type: string; email_enabled: boolean; in_app_enabled: boolean };
+type Row = { type: string; email_enabled: boolean; in_app_enabled: boolean; push_enabled?: boolean };
 
 // The smallest stand-in for the Supabase query builder these four functions
 // use: from().select().eq() resolving to rows, and from().upsert().
@@ -49,15 +49,15 @@ describe("getNotificationSettings (the settings screen)", () => {
   it("defaults both switches to on, with no email switch for in-app-only types", async () => {
     const { client } = fakeSupabase([]);
     const settings = await getNotificationSettings(client, "u1");
-    expect(settings.reminder).toEqual({ inApp: true, email: true });
-    expect(settings.scout_invite).toEqual({ inApp: true, email: null });
-    expect(settings.plan_decision).toEqual({ inApp: true, email: null });
-    expect(settings.announcement).toEqual({ inApp: true, email: null });
+    expect(settings.reminder).toEqual({ inApp: true, email: true, push: true });
+    expect(settings.scout_invite).toEqual({ inApp: true, email: null, push: true });
+    expect(settings.plan_decision).toEqual({ inApp: true, email: null, push: true });
+    expect(settings.announcement).toEqual({ inApp: true, email: null, push: true });
   });
 
   it("reads the announcement switch (ticket 025), in-app only, and keeps it away from the mailer", async () => {
     const { client } = fakeSupabase([{ type: "announcement", email_enabled: true, in_app_enabled: false }]);
-    expect((await getNotificationSettings(client, "u1")).announcement).toEqual({ inApp: false, email: null });
+    expect((await getNotificationSettings(client, "u1")).announcement).toEqual({ inApp: false, email: null, push: true });
     expect(await getNotificationPreferences(client, "u1")).not.toHaveProperty("announcement");
   });
 
@@ -69,9 +69,9 @@ describe("getNotificationSettings (the settings screen)", () => {
       { type: "made_up", email_enabled: false, in_app_enabled: false },
     ]);
     const settings = await getNotificationSettings(client, "u1");
-    expect(settings.event_changed).toEqual({ inApp: true, email: false });
-    expect(settings.event_cancelled).toEqual({ inApp: false, email: true });
-    expect(settings.scout_invite).toEqual({ inApp: false, email: null });
+    expect(settings.event_changed).toEqual({ inApp: true, email: false, push: true });
+    expect(settings.event_cancelled).toEqual({ inApp: false, email: true, push: true });
+    expect(settings.scout_invite).toEqual({ inApp: false, email: null, push: true });
     expect(settings).not.toHaveProperty("made_up");
   });
 });
@@ -91,5 +91,37 @@ describe("the two setters only write their own column", () => {
     await setNotificationPreference(client, "u1", "reminder", false);
     expect(upserts[0].values).toMatchObject({ user_id: "u1", type: "reminder", email_enabled: false });
     expect(upserts[0].values).not.toHaveProperty("in_app_enabled");
+  });
+
+  it("setPushPreference (ticket 024) sends push_enabled and neither of the other two", async () => {
+    const { client, upserts } = fakeSupabase([]);
+    await setPushPreference(client, "u1", "announcement", false);
+    expect(upserts).toHaveLength(1);
+    expect(upserts[0].values).toMatchObject({ user_id: "u1", type: "announcement", push_enabled: false });
+    expect(upserts[0].values).not.toHaveProperty("email_enabled");
+    expect(upserts[0].values).not.toHaveProperty("in_app_enabled");
+    expect(upserts[0].options).toEqual({ onConflict: "user_id,type" });
+  });
+});
+
+describe("the push switch (ticket 024)", () => {
+  it("is read from its own column, for every type, and a missing column value means on", async () => {
+    const { client } = fakeSupabase([
+      { type: "reminder", email_enabled: true, in_app_enabled: true, push_enabled: false },
+      { type: "scout_invite", email_enabled: true, in_app_enabled: true, push_enabled: false },
+      { type: "event_changed", email_enabled: false, in_app_enabled: false, push_enabled: true },
+      { type: "plan_decision", email_enabled: true, in_app_enabled: true },
+    ]);
+    const settings = await getNotificationSettings(client, "u1");
+    expect(settings.reminder).toEqual({ inApp: true, email: true, push: false });
+    expect(settings.scout_invite).toEqual({ inApp: true, email: null, push: false });
+    expect(settings.event_changed).toEqual({ inApp: false, email: false, push: true });
+    expect(settings.plan_decision.push).toBe(true);
+    expect(settings.announcement.push).toBe(true);
+  });
+
+  it("never changes what the mailer reads", async () => {
+    const { client } = fakeSupabase([{ type: "reminder", email_enabled: true, in_app_enabled: true, push_enabled: false }]);
+    expect((await getNotificationPreferences(client, "u1")).reminder).toBe(true);
   });
 });
