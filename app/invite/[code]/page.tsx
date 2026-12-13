@@ -16,12 +16,19 @@ export default async function InvitePage({ params }: InvitePageProps) {
 
   const supabase = await createClient();
   const { data } = await supabase.rpc("get_invite_preview", { invite_code: code }).single();
-  const preview = data as { is_valid: boolean; community_name: string | null } | null;
+  const preview = data as { is_valid: boolean; community_name: string | null; community_slug: string | null } | null;
 
   if (!preview?.is_valid) {
     return (
       <AuthShell title="este link no funciona">
         <AuthError message={INVITE_INVALID_MESSAGE} />
+        {preview?.community_slug ? (
+          <Link href={`/c/${preview.community_slug}/unirme`}>
+            <Button type="button" variant="primary" className="w-full">
+              pedir entrar a la comunidad
+            </Button>
+          </Link>
+        ) : null}
         <Link href="/welcome">
           <Button type="button" variant="secondary" className="w-full">
             volver
