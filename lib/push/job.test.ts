@@ -22,7 +22,7 @@ describe("runPushJob", () => {
 
     const result = await runPushJob({ store, sender });
 
-    expect(result).toEqual({ enabled: true, sent: 3, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0 });
+    expect(result).toEqual({ enabled: true, sent: 3, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0, heldForQuietHours: 0 });
     expect(sends.map((s) => `${s.payload.tag}>${s.target.endpoint}`)).toEqual([
       `${N1}>https://push.invalid/phone`,
       `${N1}>https://push.invalid/laptop`,
@@ -186,7 +186,7 @@ describe("sendPendingPushes", () => {
 
     const result = await sendPendingPushes(client, { env: {}, log });
 
-    expect(result).toEqual({ enabled: false, sent: 0, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0 });
+    expect(result).toEqual({ enabled: false, sent: 0, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0, heldForQuietHours: 0 });
     expect(log).toHaveBeenCalledWith("web push disabled");
     expect(rpc).not.toHaveBeenCalled();
     expect(from).not.toHaveBeenCalled();
@@ -268,3 +268,21 @@ describe("sendPendingPushes", () => {
     expect(() => (stubbedSendNotification as unknown as () => void)()).toThrow(/called from a unit test/);
   });
 });
+
+describe("quiet hours in the scheduled job (P0G-04)", () => {
+  it("leaves a non-urgent notice pending at 03:00 Mendoza and sends an event change", async () => {
+    const { store, statusOf } = createFakePushStore([
+      pendingPush({ notificationId: N1, subscriptionId: "phone", type: "reminder_24h" }),
+      pendingPush({ notificationId: N2, subscriptionId: "phone", type: "event_changed" }),
+    ]);
+    const { sender, sends } = createFakePushSender();
+    const night = new Date(Date.UTC(2026, 11, 14, 6, 0));
+
+    const result = await runPushJob({ store, sender, now: night, quietHours: true });
+
+    expect(result).toMatchObject({ sent: 1, heldForQuietHours: 1 });
+    expect(sends).toHaveLength(1);
+    expect(statusOf(N2, "phone")).toBe("sent");
+  });
+});
+
