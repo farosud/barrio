@@ -269,16 +269,6 @@ export async function insertNotice(email: string, type: string, payload: Record<
   }
 }
 
-<<<<<<< HEAD
-/**
- * Ticket 024: the push e2e spec checks what the opt-in button actually
- * stored. A member can only read their own subscriptions through the app,
- * and the page never prints an endpoint, so this reads the table directly -
- * same direct-Postgres approach as getUserIdByEmail (test verification
- * only). Returns the member's stored endpoints, sorted.
- */
-export async function getPushSubscriptionEndpoints(email: string): Promise<string[]> {
-=======
 
 /**
  * Ticket 019: the join-request e2e spec needs communities in each access
@@ -294,7 +284,6 @@ export async function createCommunityDirect(
   accessMode: "public" | "request" | "invite_only",
   rules: string,
 ): Promise<void> {
->>>>>>> origin/main
   const connectionString = process.env.SUPABASE_DB_URL;
   if (!connectionString) {
     throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
@@ -303,7 +292,37 @@ export async function createCommunityDirect(
   await client.connect();
   try {
     const { rows } = await client.query(
-<<<<<<< HEAD
+      `insert into public.communities (slug, name, access_mode, rules, created_by)
+       select $1, $2, $3::public.community_access_mode, $4, u.id from auth.users u where u.email = $5
+       returning id, created_by`,
+      [slug, name, accessMode, rules, adminEmail],
+    );
+    await client.query(
+      `insert into public.memberships (community_id, user_id, role, conduct_accepted_at)
+       values ($1, $2, 'admin', (select conduct_accepted_at from public.users where id = $2))`,
+      [rows[0].id, rows[0].created_by],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Ticket 024: the push e2e spec checks what the opt-in button actually
+ * stored. A member can only read their own subscriptions through the app,
+ * and the page never prints an endpoint, so this reads the table directly -
+ * same direct-Postgres approach as getUserIdByEmail (test verification
+ * only). Returns the member's stored endpoints, sorted.
+ */
+export async function getPushSubscriptionEndpoints(email: string): Promise<string[]> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query(
       `select s.endpoint
          from public.push_subscriptions s
          join auth.users u on u.id = s.user_id
@@ -334,18 +353,6 @@ export async function getPushPreference(email: string, type: string): Promise<bo
       [email, type],
     );
     return rows.length > 0 ? (rows[0].push_enabled as boolean) : null;
-=======
-      `insert into public.communities (slug, name, access_mode, rules, created_by)
-       select $1, $2, $3::public.community_access_mode, $4, u.id from auth.users u where u.email = $5
-       returning id, created_by`,
-      [slug, name, accessMode, rules, adminEmail],
-    );
-    await client.query(
-      `insert into public.memberships (community_id, user_id, role, conduct_accepted_at)
-       values ($1, $2, 'admin', (select conduct_accepted_at from public.users where id = $2))`,
-      [rows[0].id, rows[0].created_by],
-    );
->>>>>>> origin/main
   } finally {
     await client.end();
   }
