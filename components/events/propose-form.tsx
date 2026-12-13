@@ -29,13 +29,16 @@ import { EVENT_TYPE_LABELS, EVENT_TYPES, LOCATION_TYPE_LABELS, LOCATION_TYPES } 
 import { SAFETY_CHECKLIST_ITEMS } from "@/lib/events/safety-checklist";
 import type { SourceSite } from "@/lib/events/link-import";
 import { MAX_PEOPLE_QUICK_PICKS, validateProposeEventForm, type ProposeEventFormErrors } from "@/lib/events/validation";
-import { nextOccurrence, type ScoredIdea } from "@/lib/scout/ideas";
+import { nextOccurrenceLocal, type ScoredIdea } from "@/lib/scout/ideas";
+import { toZonedLocal } from "@/lib/time/zone";
 import type { ScoutCandidate } from "@/lib/scout/types";
 
 type ProposeFormProps = {
   communitySlug: string;
   communityName: string;
   role: MemberRole;
+  /** The community's IANA zone: the "día y hora" field is wall-clock time there. */
+  timeZone: string;
   /** "planes recomendados para vos" (ticket 012), already ranked server-side for this member. */
   ideas: ScoredIdea[];
 };
@@ -47,17 +50,15 @@ const AUDIENCE_OPTIONS: { value: EventAudience; label: string; hint: string }[] 
 
 const WEEKDAY_LABELS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
-function defaultStartAt(): string {
-  const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  d.setMinutes(0, 0, 0);
-  return d.toISOString().slice(0, 16);
+function defaultStartAt(timeZone: string): string {
+  return toZonedLocal(new Date(Date.now() + 24 * 60 * 60 * 1000), timeZone).slice(0, 13) + ":00";
 }
 
 function ideaMeta(idea: ScoredIdea): string {
   return `${idea.capacity} personas · ${WEEKDAY_LABELS[idea.weekday]} ${idea.time} · ${EVENT_TYPE_LABELS[idea.type]}`;
 }
 
-export function ProposeForm({ communitySlug, communityName, role, ideas }: ProposeFormProps) {
+export function ProposeForm({ communitySlug, communityName, role, timeZone, ideas }: ProposeFormProps) {
   const [linkMode, setLinkMode] = useState<"link" | "none">("link");
   const [linkUrl, setLinkUrl] = useState("");
   const [importing, setImporting] = useState(false);
@@ -73,7 +74,7 @@ export function ProposeForm({ communitySlug, communityName, role, ideas }: Propo
   const [locationType, setLocationType] = useState<LocationType>("in_person");
   const [address, setAddress] = useState("");
   const [onlineUrl, setOnlineUrl] = useState("");
-  const [startAt, setStartAt] = useState(defaultStartAt());
+  const [startAt, setStartAt] = useState(() => defaultStartAt(timeZone));
   const [maxPeople, setMaxPeople] = useState("12");
   const [audience, setAudience] = useState<EventAudience>("everyone");
   const [repeatWeekly, setRepeatWeekly] = useState(false);
@@ -144,7 +145,7 @@ export function ProposeForm({ communitySlug, communityName, role, ideas }: Propo
     setDescription(idea.line);
     setType(idea.type);
     setLocationType(idea.locationType);
-    const ideaStartAt = nextOccurrence(idea.weekday, idea.time).toISOString().slice(0, 16);
+    const ideaStartAt = nextOccurrenceLocal(idea.weekday, idea.time, timeZone);
     setStartAt(ideaStartAt);
     setMaxPeople(String(idea.capacity));
     if (idea.locationType !== "online") {
@@ -177,7 +178,7 @@ export function ProposeForm({ communitySlug, communityName, role, ideas }: Propo
     if (data.startAt) {
       const parsed = new Date(data.startAt);
       if (!Number.isNaN(parsed.getTime())) {
-        setStartAt(parsed.toISOString().slice(0, 16));
+        setStartAt(toZonedLocal(parsed, timeZone));
       }
     }
     if (data.location) setAddress(data.location);
@@ -215,7 +216,7 @@ export function ProposeForm({ communitySlug, communityName, role, ideas }: Propo
       checklistCheckedIds,
     };
 
-    const clientErrors = validateProposeEventForm(formInput, role);
+    const clientErrors = validateProposeEventForm(formInput, role, timeZone);
     if (type && !canProposeEventType(role, type)) {
       clientErrors.type = "no podés proponer este tipo de plan con tu rol actual.";
     }

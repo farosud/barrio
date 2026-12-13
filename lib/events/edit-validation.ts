@@ -9,6 +9,7 @@ import {
   type LocationType,
   type MemberRole,
 } from "@/lib/policy";
+import { DEFAULT_TIME_ZONE, parseZonedLocal } from "@/lib/time/zone";
 
 export type EditEventFormInput = {
   title: string;
@@ -41,7 +42,7 @@ export { MAX_MAX_PEOPLE, MIN_MAX_PEOPLE };
  */
 export function validateEditEventForm(
   input: EditEventFormInput,
-  options: { currentType: EventType; hostRole: MemberRole; goingCount: number },
+  options: { currentType: EventType; hostRole: MemberRole; goingCount: number; timeZone?: string },
 ): EditEventFormErrors {
   const errors: EditEventFormErrors = {};
 
@@ -53,7 +54,8 @@ export function validateEditEventForm(
     errors.type = "el host no puede proponer este tipo de plan con su rol actual.";
   }
 
-  const startAt = new Date(input.startAt);
+  const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
+  const startAt = parseZonedLocal(input.startAt, timeZone);
   if (!input.startAt || Number.isNaN(startAt.getTime())) {
     errors.startAt = "elegí un día y una hora";
   } else if (startAt.getTime() < Date.now()) {
@@ -61,7 +63,7 @@ export function validateEditEventForm(
   }
 
   if (input.endAt) {
-    const endAt = new Date(input.endAt);
+    const endAt = parseZonedLocal(input.endAt, timeZone);
     if (Number.isNaN(endAt.getTime())) {
       errors.endAt = "esa hora de fin no es válida";
     } else if (!Number.isNaN(startAt.getTime()) && endAt.getTime() <= startAt.getTime()) {

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -330,6 +331,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             código de conducta →
           </Link>
         </Card>
+
+        <SignOutButton />
       </main>
 
       <MemberTabBar active="perfil" communitySlug={communitySlug} />

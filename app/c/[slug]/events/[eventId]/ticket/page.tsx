@@ -9,6 +9,7 @@ import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { buildCheckinPayload } from "@/lib/checkin/qr";
 import { renderCheckinQrSvg } from "@/lib/checkin/render";
 import { getMyCheckinStatus, getOrCreateMyCheckinToken } from "@/lib/checkin/service";
+import { formatDay, formatClock } from "@/lib/time/zone";
 
 // Reads the member's session, event and own rsvp/token per request - never prerendered.
 export const instant = false;
@@ -48,8 +49,8 @@ export default async function TicketPage({ params }: TicketPageProps) {
           <p className="font-mono text-xs tracking-widest text-text-muted uppercase">mi entrada</p>
           <h1 className="text-2xl font-semibold tracking-tight lowercase">{event.title}</h1>
           <p className="text-text-muted">
-            {startDate.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })} ·{" "}
-            {startDate.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+            {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
+            {formatClock(startDate, ctx.communityTimeZone)}
           </p>
         </header>
 
@@ -88,7 +89,7 @@ async function TicketCard({
       {checkedInAt ? (
         <p className="text-sm text-success">
           ya hiciste check-in ·{" "}
-          {new Date(checkedInAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+          {formatClock(checkedInAt, ctx.communityTimeZone)}
         </p>
       ) : (
         <p className="text-sm text-text-muted">mostrá este código en la entrada</p>
