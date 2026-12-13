@@ -7,7 +7,7 @@ account. Everything below runs against the local Supabase CLI stack (`pnpm db:st
 
 Every reminder and notice is first a row in `public.notifications` (readable only by its own
 `user_id` - see the RLS policy). The job and every write path that produces one
-(`enqueue_due_reminders`, `set_rsvp`, `cancel_event`, `reschedule_event`) is idempotent: each
+(`enqueue_due_reminders`, `set_rsvp`, `cancel_plan_cascade`, `update_plan`) is idempotent: each
 insert carries a `dedupe_key` unique per `(rsvp, reminder kind)` (or per `(rsvp, kind,
 ics_sequence)` for change/cancel notices), so running the job twice - or calling an action twice -
 never creates a duplicate.
@@ -66,7 +66,7 @@ just that one preference off.
   Calendar template link and an Apple Calendar button (the same `.ics` link - Apple Calendar has
   no separate template scheme) on the event page. Respects the same address/online-link visibility
   rules as the rest of the app (nothing new to leak).
-- Cancelling a plan (`cancel_event`) emits `METHOD:CANCEL` / `STATUS:CANCELLED` for that one
+- Cancelling a plan (`cancel_plan_cascade`) emits `METHOD:CANCEL` / `STATUS:CANCELLED` for that one
   export; a plan that's merely cancelled while still showing up in someone's private *feed*
   (below) shows `STATUS:CANCELLED` there too, under an overall `METHOD:PUBLISH` (a subscription
   feed isn't a one-off cancellation notice - see `lib/calendar/ics.ts`'s comment).

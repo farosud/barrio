@@ -7,6 +7,7 @@ export const INVITE_INVALID_MESSAGE = "pedile un link nuevo a quien te invitó";
 export const AUTH_ERROR_MESSAGES: Record<string, string> = {
   weak_password: "la contraseña tiene que tener al menos 10 caracteres.",
   age_not_confirmed: "tenés que confirmar que sos mayor de 18 años para seguir.",
+  conduct_not_accepted: "tenés que aceptar el código de conducta para seguir.",
   invalid_email: "ese email no parece válido.",
   email_in_use: "ese email ya tiene una cuenta. ¿querés iniciar sesión?",
   signup_failed: "no pudimos crear tu cuenta. probá de nuevo.",

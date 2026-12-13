@@ -105,7 +105,7 @@ export type EventDetail = {
   sourceUrl: string | null;
   /** Only present when the caller is allowed to read it (RLS: going/host/co-host/organizer-admin). */
   onlineUrl: string | null;
-  /** Bumped by cancel_event()/reschedule_event() (ticket 010) - carried into every ICS export so a calendar app applies an update instead of ignoring it. */
+  /** Bumped by update_plan()/cancel_plan_cascade() (tickets 013 and 027) - carried into every ICS export so a calendar app applies an update instead of ignoring it. */
   icsSequence: number;
 };
 
