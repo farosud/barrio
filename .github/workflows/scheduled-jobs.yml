@@ -1,0 +1,43 @@
+# Hourly run of the background jobs on the Vercel preview (ops 01).
+# Vercel Hobby crons run once a day, so the jobs that should run more often are called from here.
+# Free-minutes budget: one short job per run, hourly, is about 730 billed minutes a month.
+name: scheduled-jobs
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: https://barrio-seven.vercel.app
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: Call the job routes
+        run: |
+          set -u
+          if [ -z "$CRON_SECRET" ] || [ -z "$BYPASS_SECRET" ]; then
+            echo "Missing CRON_SECRET or VERCEL_AUTOMATION_BYPASS_SECRET repository secret."
+            exit 1
+          fi
+          failed=0
+          for job in reminders push waves no-shows; do
+            code=$(curl -sS --max-time 90 -o "$RUNNER_TEMP/out.json" -w '%{http_code}' \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              -H "x-vercel-protection-bypass: $BYPASS_SECRET" \
+              "$BASE_URL/api/cron/$job") || code=000
+            echo "$job -> HTTP $code"
+            head -c 600 "$RUNNER_TEMP/out.json" 2>/dev/null; echo
+            [ "$code" = "200" ] || failed=1
+          done
+          exit $failed
