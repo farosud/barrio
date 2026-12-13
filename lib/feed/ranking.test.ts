@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import { pickReason, scoreEvent, slotForStartAt } from "./ranking";
+import type { FeedEvent, MemberSignals } from "./types";
+
+const TZ = "America/Argentina/Mendoza";
+
+const baseEvent: FeedEvent = {
+  id: "e1",
+  type: "casual_meetup",
+  title: "asado de los viernes",
+  startAt: "2026-12-19T20:00:00-03:00",
+  maxPeople: 20,
+  locationType: "in_person",
+  zone: null,
+  hostId: "host1",
+  hostDisplayName: "Host Uno",
+  goingCount: 3,
+  tags: [],
+};
+
+// Fully neutral on every signal, including novelty: a member who has
+// already gone to this exact event type before (so novelty isn't "this is
+// their very first one" either) - see the dedicated novelty test for a
+// brand-new member, who legitimately scores above neutral there.
+const neutralMember: MemberSignals = {
+  interests: [],
+  zones: [],
+  availability: {},
+  modality: null,
+  pastGoingTypes: new Set(["casual_meetup"]),
+};
+
+describe("slotForStartAt", () => {
+  it("buckets a Saturday morning as sábados de día", () => {
+    expect(slotForStartAt(new Date("2026-12-19T10:00:00-03:00"), TZ)).toBe("sábados de día");
+  });
+
+  it("buckets a Saturday night as sábados a la noche", () => {
+    expect(slotForStartAt(new Date("2026-12-19T21:00:00-03:00"), TZ)).toBe("sábados a la noche");
+  });
+
+  it("buckets a Sunday morning as domingos a la mañana", () => {
+    expect(slotForStartAt(new Date("2026-12-20T10:00:00-03:00"), TZ)).toBe("domingos a la mañana");
+  });
+
+  it("buckets a Sunday afternoon as domingos a la tarde", () => {
+    expect(slotForStartAt(new Date("2026-12-20T16:00:00-03:00"), TZ)).toBe("domingos a la tarde");
+  });
+
+  it("buckets a weekday midday as mediodías", () => {
+    expect(slotForStartAt(new Date("2026-12-16T13:00:00-03:00"), TZ)).toBe("mediodías");
+  });
+
+  it("buckets a weekday evening as noches entre semana", () => {
+    expect(slotForStartAt(new Date("2026-12-16T20:00:00-03:00"), TZ)).toBe("noches entre semana");
+  });
+
+  it("reads the event's own time zone, not the server process's local one", () => {
+    // 2026-12-20T01:30:00Z is Saturday night in Mendoza (UTC-3) but
+    // already Sunday morning in UTC - a server running in UTC must still
+    // bucket this the Mendoza way, not shift it to the wrong day.
+    const instant = new Date("2026-12-20T01:30:00Z");
+    expect(slotForStartAt(instant, TZ)).toBe("sábados a la noche");
+    expect(slotForStartAt(instant, "UTC")).toBe("domingos a la mañana");
+  });
+});
+
+describe("scoreEvent", () => {
+  it("scores a member with no matching signals near neutral (novelty has no neutral state - it's 0.4 for a repeat type)", () => {
+    const { score } = scoreEvent(baseEvent, neutralMember, TZ);
+    expect(score).toBeCloseTo(0.495, 5);
+  });
+
+  it("rewards a matching interest for the event's type", () => {
+    const member: MemberSignals = { ...neutralMember, interests: ["cenas con gente nueva"] };
+    const { score: interestedScore } = scoreEvent(baseEvent, member, TZ);
+    const { score: neutralScore } = scoreEvent(baseEvent, neutralMember, TZ);
+    expect(interestedScore).toBeGreaterThan(neutralScore);
+  });
+
+  it("rewards a matching availability slot", () => {
+    const member: MemberSignals = { ...neutralMember, availability: { "sábados a la noche": true } };
+    const { score } = scoreEvent(baseEvent, member, TZ);
+    expect(score).toBeGreaterThan(0.5);
+  });
+
+  it("penalizes an availability slot the member marked unavailable", () => {
+    const member: MemberSignals = { ...neutralMember, availability: { "sábados a la noche": false } };
+    const { score } = scoreEvent(baseEvent, member, TZ);
+    expect(score).toBeLessThan(0.5);
+  });
+
+  it("rewards a matching zone", () => {
+    const event: FeedEvent = { ...baseEvent, zone: "Godoy Cruz" };
+    const member: MemberSignals = { ...neutralMember, zones: ["Godoy Cruz"] };
+    const { score } = scoreEvent(event, member, TZ);
+    expect(score).toBeGreaterThan(0.5);
+  });
+
+  it("rewards a matching format preference", () => {
+    const member: MemberSignals = { ...neutralMember, modality: "presencial" };
+    const { score } = scoreEvent(baseEvent, member, TZ);
+    expect(score).toBeGreaterThan(0.5);
+  });
+
+  it("rewards novelty for a member who has never gone to this type of event", () => {
+    const brandNewMember: MemberSignals = { ...neutralMember, pastGoingTypes: new Set() };
+    const { score } = scoreEvent(baseEvent, brandNewMember, TZ);
+    expect(score).toBeGreaterThan(0.5);
+  });
+
+  it("penalizes a type the member has already gone to before, relative to a brand-new member", () => {
+    const brandNewMember: MemberSignals = { ...neutralMember, pastGoingTypes: new Set() };
+    const { score: repeatScore } = scoreEvent(baseEvent, neutralMember, TZ);
+    const { score: novelScore } = scoreEvent(baseEvent, brandNewMember, TZ);
+    expect(repeatScore).toBeLessThan(novelScore);
+  });
+});
+
+describe("pickReason", () => {
+  it("falls back to a popularity reason when every signal is neutral", () => {
+    const { breakdown } = scoreEvent(baseEvent, neutralMember, TZ);
+    const reason = pickReason(baseEvent, breakdown);
+    expect(reason).toContain("ya confirmaron 3 en faro");
+  });
+
+  it("falls back to a new-plan reason when nobody has RSVP'd yet either", () => {
+    const event: FeedEvent = { ...baseEvent, goingCount: 0 };
+    const { breakdown } = scoreEvent(event, neutralMember, TZ);
+    expect(pickReason(event, breakdown)).toBe("es un plan nuevo en faro esta semana");
+  });
+
+  it("never mentions a percentage or score", () => {
+    const member: MemberSignals = { ...neutralMember, interests: ["cenas con gente nueva"], zones: ["Godoy Cruz"] };
+    const event: FeedEvent = { ...baseEvent, zone: "Godoy Cruz" };
+    const { breakdown } = scoreEvent(event, member, TZ);
+    const reason = pickReason(event, breakdown);
+    expect(reason).not.toMatch(/%|\d+\s*(pts|puntos|score)/i);
+  });
+
+  it("names the matched interest when that is the strongest signal", () => {
+    const member: MemberSignals = { ...neutralMember, interests: ["cenas con gente nueva"] };
+    const { breakdown } = scoreEvent(baseEvent, member, TZ);
+    expect(pickReason(baseEvent, breakdown)).toBe("porque te gusta cenas con gente nueva");
+  });
+
+  it("names novelty when a brand-new member sees a type they've never gone to", () => {
+    const brandNewMember: MemberSignals = { ...neutralMember, pastGoingTypes: new Set() };
+    const { breakdown } = scoreEvent(baseEvent, brandNewMember, TZ);
+    expect(pickReason(baseEvent, breakdown)).toBe("todavía no fuiste a un plan así");
+  });
+});

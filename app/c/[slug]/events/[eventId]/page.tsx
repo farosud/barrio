@@ -4,12 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { FormNotice } from "@/components/ui/form-message";
+import { RsvpButtons } from "@/components/events/rsvp-buttons";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail } from "@/lib/events/service";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { reportEventAction } from "@/lib/events/reports";
 import { getApprovalStatus } from "@/lib/approvals/service";
+import { getMemberSignals } from "@/lib/feed/service";
+import { pickReason, scoreEvent } from "@/lib/feed/ranking";
+import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -56,6 +60,28 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   const isHost = event.hostId === ctx.userId;
   const approval = isHost && event.status !== "published" ? await getApprovalStatus(ctx.supabase, event.id) : null;
 
+  const [goingCount, myRsvp, memberSignals] = await Promise.all([
+    getGoingCount(ctx.supabase, event.id),
+    getMyRsvp(ctx.supabase, event.id, ctx.userId),
+    getMemberSignals(ctx.supabase, ctx.userId),
+  ]);
+
+  const feedShape = {
+    id: event.id,
+    type: event.type,
+    title: event.title,
+    startAt: event.startAt,
+    maxPeople: event.maxPeople,
+    locationType: event.locationType,
+    zone: event.zone,
+    hostId: event.hostId,
+    hostDisplayName: null,
+    goingCount,
+    tags: event.tags,
+  };
+  const { breakdown } = scoreEvent(feedShape, memberSignals, ctx.communityTimeZone);
+  const reason = pickReason(feedShape, breakdown);
+
   const startDate = new Date(event.startAt);
 
   return (
@@ -74,12 +100,27 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         <div className="flex flex-wrap gap-2">
           {event.locationType !== "in_person" ? <Chip selected>{LOCATION_TYPE_LABELS[event.locationType]}</Chip> : null}
           <Chip>
-            {event.maxPeople} cupos
+            {goingCount} de {event.maxPeople}
           </Chip>
           {event.status !== "published" ? <Chip>{STATUS_LABELS[event.status] ?? event.status}</Chip> : null}
         </div>
 
         {event.description ? <p className="text-text-primary">{event.description}</p> : null}
+
+        <Card className="space-y-2">
+          <p className="text-sm text-highlight">por qué te recomendamos este plan</p>
+          <p className="text-text-primary">{reason}</p>
+        </Card>
+
+        {event.status === "published" ? (
+          <RsvpButtons
+            eventId={event.id}
+            initialStatus={myRsvp}
+            maxPeople={event.maxPeople}
+            initialGoingCount={goingCount}
+            emailVerified={ctx.emailVerified}
+          />
+        ) : null}
 
         {isHost && approval && approval.status !== "not_required" ? (
           <Card className="space-y-1">

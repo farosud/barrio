@@ -97,8 +97,11 @@ export async function toggleScoutSuggestionsAction(formData: FormData): Promise<
   redirect("/profile");
 }
 
-export async function dismissSocialsNudgeAction(): Promise<void> {
+export async function dismissSocialsNudgeAction(formData: FormData): Promise<void> {
   const { supabase, userId } = await requireUserId();
   await profileService.dismissSocialsNudge(supabase, userId);
-  redirect("/");
+  const requested = String(formData.get("redirect_to") ?? "");
+  // Only ever a relative, same-origin path - never follow an absolute or protocol-relative URL from form input.
+  const redirectTo = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
+  redirect(redirectTo);
 }

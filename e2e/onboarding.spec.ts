@@ -1,25 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { fetchVerificationCode, uniqueEmail } from "./helpers";
-
-async function signUpAndVerify(page: import("@playwright/test").Page, label: string): Promise<string> {
-  const email = uniqueEmail(label);
-
-  await page.goto("/sign-up");
-  await page.getByLabel("email").fill(email);
-  await page.getByLabel("contraseña").fill("testpassword123");
-  await page.getByRole("checkbox", { name: "confirmo que tengo 18 años o más." }).check();
-  await page.getByRole("button", { name: "crear cuenta" }).click();
-
-  await page.waitForURL(/\/verify/);
-  const code = await fetchVerificationCode(email);
-  await page.getByLabel("código de 6 dígitos").fill(code);
-  await page.getByRole("button", { name: "confirmar" }).click();
-
-  return email;
-}
+import { joinFaroAndVerify } from "./helpers";
 
 test("completes onboarding end to end and a finished member skips straight past it", async ({ page }) => {
-  await signUpAndVerify(page, "onboarding-happy");
+  // Joins Faro via invite, not a bare sign-up - ticket 008 made landing
+  // anywhere meaningful after onboarding depend on community membership
+  // (the real app is now the member's community feed, /c/[slug]).
+  await joinFaroAndVerify(page, "onboarding-happy");
 
   await page.waitForURL(/\/onboarding\/interests/);
   await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
@@ -44,8 +30,9 @@ test("completes onboarding end to end and a finished member skips straight past 
   await page.waitForURL(/\/onboarding\/agent/);
   await page.getByRole("button", { name: "seguir sin pegar" }).click();
 
-  // Onboarding is done - lands in the app, not back in onboarding.
-  await page.waitForURL("/");
+  // Onboarding is done - lands in the app (ticket 008: the real app is the
+  // member's community feed, /c/[slug], not back in onboarding).
+  await page.waitForURL(/\/c\/faro$/);
   await expect(page.getByRole("link", { name: "tu perfil" })).toBeVisible();
 
   // The socials nudge still shows (only 2 of 3 handles saved).
@@ -62,11 +49,11 @@ test("completes onboarding end to end and a finished member skips straight past 
 
   // A finished member visiting /onboarding directly is sent back to the app, not the wizard.
   await page.goto("/onboarding");
-  await page.waitForURL("/");
+  await page.waitForURL(/\/c\/faro$/);
 });
 
 test("rejects a wrong-network social URL and resumes mid-onboarding after leaving", async ({ page }) => {
-  await signUpAndVerify(page, "onboarding-resume");
+  await joinFaroAndVerify(page, "onboarding-resume");
 
   await page.waitForURL(/\/onboarding\/interests/);
   await page.getByRole("button", { name: "seguir" }).click();

@@ -12,6 +12,7 @@ export type CommunityMemberContext = {
   communityId: string;
   communitySlug: string;
   communityName: string;
+  communityTimeZone: string;
   role: MemberRole;
 };
 
@@ -58,6 +59,7 @@ export async function requireCommunityMember(slug: string): Promise<CommunityMem
     communityId: community.id,
     communitySlug: community.slug,
     communityName: community.name,
+    communityTimeZone: community.timeZone,
     role: membershipRow.role as MemberRole,
   };
 }
