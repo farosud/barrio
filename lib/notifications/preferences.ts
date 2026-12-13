@@ -57,12 +57,13 @@ export async function setNotificationPreference(
 }
 
 /** One row of the settings screen: `email` is null for a type that has no email at all. */
-export type NotificationSetting = { inApp: boolean; email: boolean | null };
+export type NotificationSetting = { inApp: boolean; email: boolean | null; push: boolean };
 
 /**
- * Both switches per type for /profile/notifications (ticket 021): "en la
- * app" (in_app_enabled, every type) and "por email" (email_enabled, only
- * ticket 010's five). A missing row means both are on.
+ * The switches per type for /profile/notifications: "en la app"
+ * (in_app_enabled, every type, ticket 021), "por email" (email_enabled,
+ * only ticket 010's five) and "push" (push_enabled, every type, ticket
+ * 024). A missing row means all are on.
  */
 export async function getNotificationSettings(
   supabase: SupabaseServerClient,
@@ -70,12 +71,12 @@ export async function getNotificationSettings(
 ): Promise<Record<InAppPreferenceType, NotificationSetting>> {
   const { data, error } = await supabase
     .from("notification_preferences")
-    .select("type, email_enabled, in_app_enabled")
+    .select("type, email_enabled, in_app_enabled, push_enabled")
     .eq("user_id", userId);
   if (error) throw new Error(error.message);
 
   const result = Object.fromEntries(
-    IN_APP_PREFERENCE_TYPES.map((type) => [type, { inApp: true, email: isEmailPreferenceType(type) ? true : null }]),
+    IN_APP_PREFERENCE_TYPES.map((type) => [type, { inApp: true, email: isEmailPreferenceType(type) ? true : null, push: true }]),
   ) as Record<InAppPreferenceType, NotificationSetting>;
 
   for (const row of data ?? []) {
@@ -84,9 +85,31 @@ export async function getNotificationSettings(
     result[type] = {
       inApp: row.in_app_enabled as boolean,
       email: isEmailPreferenceType(type) ? (row.email_enabled as boolean) : null,
+      push: row.push_enabled !== false,
     };
   }
   return result;
+}
+
+/**
+ * The "push" switch (ticket 024). Only push_enabled is sent, so the row's
+ * other two switches keep their values (or get the column default, on).
+ * get_pending_push_deliveries() is what applies it - together with the
+ * in-app switch: a kind hidden from the inbox is never pushed.
+ */
+export async function setPushPreference(
+  supabase: SupabaseServerClient,
+  userId: string,
+  type: InAppPreferenceType,
+  pushEnabled: boolean,
+): Promise<void> {
+  const { error } = await supabase
+    .from("notification_preferences")
+    .upsert(
+      { user_id: userId, type, push_enabled: pushEnabled, updated_at: new Date().toISOString() },
+      { onConflict: "user_id,type" },
+    );
+  if (error) throw new Error(error.message);
 }
 
 /**

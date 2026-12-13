@@ -335,3 +335,30 @@ All times America/Mendoza.
   - Verified on a machine **without Docker**: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint` (the same one pre-existing, unrelated warning), `pnpm test` (49 files, 554 passed, 33 of them new), `pnpm build`. **Not run:** `pnpm db:reset`, `pnpm test:db`, `pnpm test:e2e` - the migration, the pgTAP file and the e2e spec have never executed; CI's db and e2e jobs are their first run.
   - **Merge note:** tickets 019 and 022 are being built in parallel. If either also replaces `notification_preferences_type_check`, the later migration wins and the lists need merging.
   - **Open decisions for Emi:** see the numbered list at the end of `docs/tickets/025-host-announcements.md`.
+
+- Ticket 024 — Web push notifications (P0b). Branch `ticket/024-web-push`, based on `main` a776447. Not merged. Full detail in `docs/tickets/024-web-push.md`.
+  - **What it is:** a third way to deliver a notice that already exists (010 writes notices, 021 shows them in `/avisos`). A member opts in per device in `/profile/notifications` ("avisos en este dispositivo" → "activá los avisos"); `pnpm job:push` then pushes each pending notice to that member's devices. Off by default: nothing registers and nothing is sent unless `WEB_PUSH_ENABLED=true` and locally generated VAPID keys are in `.env.local`.
+  - **Database** (new files only: `20261213190001_ticket024_push_subscriptions.sql`, `20261213190002_ticket024_push_deliveries.sql`): `push_subscriptions` (one row per device; a member reads, inserts and deletes only their own rows, no update policy, no policy for organizers or admins); `save_push_subscription()`; `notification_preferences.push_enabled` (default true; the type check constraint was not touched); the ledger `notification_push_deliveries`; and the service-role-only `get_pending_push_deliveries()`, `claim_push_delivery()`, `complete_push_delivery()`. No existing function was re-created.
+  - **At most once per notice** is guaranteed in the database: the job must claim a (notice, device) pair before sending, and the claim is an insert against the ledger's primary key, so a second or a concurrent run gets nothing. 404/410 deletes the subscription; 429/5xx is left for a later run (3 attempts, inside 24 hours); anything else is marked failed.
+  - **What is pushed:** unread notices from the last 24 hours whose kind is on both "en la app" and "push", for members with a subscription, following the inbox's own rules (a scout notice only while its invite is visible; an announcement only while the member can still read it).
+  - **Push text** is the inbox's own title for the notice (`lib/push/payload.ts` reuses `describeNotice()`), with the notice id as the tag and a link to the plan, or to `/avisos` when the member cannot read the plan. No notes, no announcement text, no private data, no keys.
+  - **Sender:** `lib/push/` with a `PushSender` interface. The real one (the `web-push` package) is only built when push is enabled and all VAPID values are set; otherwise the job logs `web push disabled` and touches neither the database nor the network. `pnpm job:reminders` runs the push step last.
+  - **PWA:** `app/manifest.ts` (name "Barrio", standalone, token colors, placeholder icons in `public/icons/`) and `public/sw.js` (push and notificationclick only, no caching).
+  - **How to try it locally:**
+    1. `pnpm db:start` and `pnpm db:reset`.
+    2. `pnpm vapid:generate` (writes the key pair into `.env.local` only, never prints the private key, refuses to overwrite without `--force`).
+    3. Add `WEB_PUSH_ENABLED=true` to `.env.local`.
+    4. `pnpm dev`, sign in, open `/profile/notifications`, press "activá los avisos" and allow notifications.
+    5. RSVP "voy" to a plan (or anything else that writes a notice).
+    6. `pnpm job:push`. The notification shows up. Run it again and nothing is sent.
+  - **Decisions** (the full numbered list, 14 items, is at the end of the ticket file). The main ones:
+    1. A ledger table instead of a `push_sent_at` column, because a member can have several devices.
+    2. At most once even if that means zero: a job that dies mid-send leaves that push unsent.
+    3. A shared browser moves to the last member who opted in on it. Signing out does not remove the subscription.
+    4. A kind switched off "en la app" is not pushed either.
+    5. Turning push on does not replay old notices (24 hour window, unread only).
+    6. The e2e run now starts a second dev server (port 3101, web push off, own build directory through `NEXT_DIST_DIR`) so the disabled state is tested for real.
+  - Tests: unit - 7 new files in `lib/push/` and `components/notifications/` (65 tests) plus 3 in `preferences.test.ts`; `vitest.setup.ts` replaces `web-push` with a stub that throws, so no unit test can send. pgTAP - `supabase/tests/push_notifications_test.sql` (66 assertions, slug `faro-test-024`). Integration - `lib/push/job.integration.test.ts` (5 cases, fake sender). e2e - `e2e/push.spec.ts` (4 cases, the browser's push APIs stubbed; the run uses a VAPID public key generated at runtime and no private key).
+  - Verified on a machine **without Docker**: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint` (the same one pre-existing, unrelated warning), `pnpm test` (58 files, 636 passed, 68 of them new), `pnpm build`. Not run here: `pnpm db:reset`, `pnpm test:db`, `pnpm test:e2e` - CI runs them. As a stand-in, all migrations were applied to an in-process Postgres with substitutes for Supabase's roles and pgTAP, and the new pgTAP file passed 66 of 66 there; that is not the real stack.
+  - **Merge note:** tickets 019 and 023 are being built in parallel. This ticket re-creates no shared function. Shared files with small edits: `scripts/job-reminders.ts`, `vitest.setup.ts`, `playwright.config.ts`, `scripts/test-e2e.mjs`, `next.config.ts`, `tsconfig.json`, `.gitignore`, `eslint.config.mjs`, `.env.example`.
+  - **Open decisions for Emi:** see the numbered list at the end of `docs/tickets/024-web-push.md`.
