@@ -12,6 +12,7 @@ import { dismissSocialsNudgeAction } from "@/lib/profile/actions";
 import { needsOnboarding } from "@/lib/onboarding/steps";
 import { missingSocialNetworks, shouldShowSocialsNudge } from "@/lib/onboarding/completion";
 import { SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/onboarding/social-handles";
+import { getMemberCommunities } from "@/lib/communities/service";
 
 // Reads the member's session and onboarding status per request - never prerendered.
 export const instant = false;
@@ -54,6 +55,9 @@ export default async function Home() {
   const missingLabels = missingSocialNetworks(handles).map(
     (network) => SOCIAL_NETWORKS.find((n) => n.id === network)?.label ?? network,
   );
+
+  const communities = verified ? await getMemberCommunities(supabase) : [];
+  const homeCommunitySlug = communities[0]?.slug;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -108,9 +112,13 @@ export default async function Home() {
           <p className="text-text-primary">va gente de tu barrio y ya confirmaron dos amigos.</p>
         </FrostedCard>
 
-        <Button variant="primary" className="w-full">
-          proponé un plan
-        </Button>
+        {homeCommunitySlug ? (
+          <Link href={`/c/${homeCommunitySlug}/propose`}>
+            <Button variant="primary" className="w-full">
+              proponé un plan
+            </Button>
+          </Link>
+        ) : null}
       </main>
 
       <BottomTabBar active="semana" />

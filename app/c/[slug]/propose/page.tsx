@@ -1,0 +1,42 @@
+import { AuthShell } from "@/components/auth/auth-shell";
+import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { ProposeForm } from "@/components/events/propose-form";
+import { getMemberCommunities } from "@/lib/communities/service";
+import { requireCommunityMember } from "@/lib/events/require-community-member";
+
+// Reads the member's session, community and role per request - never prerendered.
+export const instant = false;
+
+type ProposePageProps = {
+  params: Promise<{ slug: string }>;
+};
+
+/**
+ * Ticket 006: the propose screen. An unverified member (ticket 003) can
+ * still browse but cannot propose - canRsvp/getEffectiveEventPermission
+ * from lib/policy enforce this server-side for RSVP/propose writes, and
+ * this page shows the same reminder rather than the form.
+ */
+export default async function ProposePage({ params }: ProposePageProps) {
+  const { slug } = await params;
+  const ctx = await requireCommunityMember(slug);
+  const communities = await getMemberCommunities(ctx.supabase);
+
+  if (!ctx.emailVerified) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <CommunitySwitcher communities={communities} currentSlug={slug} />
+        <AuthShell title="confirmá tu email" subtitle={ctx.communityName}>
+          <p className="text-text-primary">para proponer un plan en {ctx.communityName} necesitás confirmar tu email primero.</p>
+        </AuthShell>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <CommunitySwitcher communities={communities} currentSlug={slug} />
+      <ProposeForm communitySlug={slug} communityName={ctx.communityName} role={ctx.role} />
+    </div>
+  );
+}

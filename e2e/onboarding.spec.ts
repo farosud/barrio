@@ -49,7 +49,10 @@ test("completes onboarding end to end and a finished member skips straight past 
   await expect(page.getByRole("link", { name: "tu perfil" })).toBeVisible();
 
   // The socials nudge still shows (only 2 of 3 handles saved).
-  await expect(page.getByText("sumá tus redes para que te conozcamos mejor")).toBeVisible();
+  // exact: true - the onboarding socials step's subtitle shares this same
+  // opening sentence, so a substring match is ambiguous on a page that
+  // still has that route cached nearby.
+  await expect(page.getByText("sumá tus redes para que te conozcamos mejor", { exact: true })).toBeVisible();
 
   // The saved handles prefilled the profile as chips.
   await page.getByRole("link", { name: "tu perfil" }).click();
