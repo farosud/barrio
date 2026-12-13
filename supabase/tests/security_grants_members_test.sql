@@ -18,6 +18,7 @@ select is(
      and has_function_privilege('authenticated', p.oid, 'execute')),
   array[
     'accept_conduct',
+    'add_event_cohost',
     'attach_invite_to_wave',
     'block_user',
     'can_read_event_announcement',
@@ -73,6 +74,7 @@ select is(
     'propose_event',
     'redeem_invite',
     'reinstate_member',
+    'remove_event_cohost',
     'remove_member',
     'request_to_join',
     'reschedule_wave',
@@ -80,6 +82,7 @@ select is(
     'rotate_invite_link',
     'run_trusted_host_promotion',
     'save_push_subscription',
+    'search_cohost_candidates',
     'set_join_question',
     'set_report_status',
     'set_rsvp',
