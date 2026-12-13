@@ -62,6 +62,8 @@ export type InboxNotificationType =
   | "plan_approved"
   | "plan_declined"
   | "plan_changes_requested"
+  | "join_request_approved"
+  | "join_request_declined"
   // Ticket 025: a host's announcement to the guests of a plan.
   | "announcement";
 

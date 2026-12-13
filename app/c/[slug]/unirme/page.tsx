@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { CommunityRules } from "@/components/communities/community-rules";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
+import { FormError, FormNotice } from "@/components/ui/form-message";
+import { getCommunityLanding } from "@/lib/communities/join";
+import { joinPublicAction, requestToJoinAction } from "@/lib/communities/join-actions";
+import { isRequestOutcome, JOIN_OUTCOME_MESSAGES, REQUEST_OUTCOME_MESSAGES } from "@/lib/communities/join-validation";
+import { createClient } from "@/lib/supabase/server";
+
+// Reads the member's session and the community's landing per request - never prerendered.
+export const instant = false;
+
+type JoinPageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ outcome?: string; joined?: string; error?: string }>;
+};
+
+/**
+ * Ticket 019's community landing for someone who isn't a member yet:
+ * a public community has a "sumarme" button (join_public_community, ticket
+ * 017), a request community has the short request form, and either shows the
+ * stored rules. An invite-only community is not found here, same as an
+ * unknown slug. A member is sent straight to the community.
+ */
+export default async function JoinCommunityPage({ params, searchParams }: JoinPageProps) {
+  const { slug } = await params;
+  const { outcome, joined, error } = await searchParams;
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/welcome");
+
+  const landing = await getCommunityLanding(supabase, slug);
+  if (!landing) {
+    // Nothing visible under this slug: same as before this page existed.
+    redirect("/onboarding");
+  }
+  if (landing.isMember) redirect(`/c/${slug}`);
+
+  const { data: userRow } = await supabase.from("users").select("email_verified_at").eq("id", data.user.id).single();
+  const verified = Boolean(userRow?.email_verified_at);
+
+  const outcomeMessage = outcome && isRequestOutcome(outcome) && outcome !== "requested" ? REQUEST_OUTCOME_MESSAGES[outcome] : null;
+  const joinedMessage =
+    joined === "request_required" || joined === "invite_only" || joined === "not_found" ? JOIN_OUTCOME_MESSAGES[joined] : null;
+  const errorMessage = error ? "no pudimos hacer eso. probá de nuevo." : null;
+  const justRequested = outcome === "requested";
+  const pending = landing.requestStatus === "pending" || justRequested;
+
+  return (
+    <AuthShell title={landing.name} subtitle={landing.accessMode === "public" ? "comunidad pública" : "entrás con solicitud"}>
+      <FormError message={outcomeMessage ?? joinedMessage ?? errorMessage} />
+      {justRequested ? <FormNotice message={REQUEST_OUTCOME_MESSAGES.requested} /> : null}
+
+      <CommunityRules rules={landing.rules} defaultOpen />
+
+      {!verified ? (
+        <p className="text-sm text-text-muted">confirmá tu email para sumarte o pedir entrar.</p>
+      ) : landing.accessMode === "public" ? (
+        <form action={joinPublicAction}>
+          <input type="hidden" name="slug" value={slug} />
+          <Button type="submit" variant="primary" className="w-full">
+            sumarme
+          </Button>
+        </form>
+      ) : pending ? (
+        <p role="status" className="text-sm text-text-primary">
+          tu solicitud está en revisión. te avisamos cuando respondan.
+        </p>
+      ) : (
+        <form action={requestToJoinAction} className="space-y-3">
+          <input type="hidden" name="slug" value={slug} />
+          {landing.requestStatus === "declined" ? (
+            <p className="text-sm text-text-muted">tu solicitud anterior no se aprobó. si pasó una semana, podés volver a intentar.</p>
+          ) : null}
+          {landing.joinQuestion ? (
+            <label className="block space-y-1.5">
+              <span className="text-sm text-text-primary">{landing.joinQuestion}</span>
+              <textarea
+                name="answer"
+                maxLength={500}
+                rows={3}
+                aria-label="tu respuesta"
+                className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
+              />
+            </label>
+          ) : null}
+          <label className="block space-y-1.5">
+            <span className="text-sm text-text-muted">algo para los organizadores (opcional)</span>
+            <textarea
+              name="note"
+              maxLength={500}
+              rows={2}
+              aria-label="nota para los organizadores"
+              className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
+            />
+          </label>
+          <Button type="submit" variant="primary" className="w-full">
+            pedir entrar
+          </Button>
+        </form>
+      )}
+
+      <Link href="/" className="block text-center text-sm text-text-muted underline">
+        volver
+      </Link>
+    </AuthShell>
+  );
+}
