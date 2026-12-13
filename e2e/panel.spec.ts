@@ -1,5 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { insertUserReport, joinFaroAndVerify, promoteToOrganizer, setDisplayName } from "./helpers";
+
+// The <details> keeps its open/closed state across the soft refresh a server action
+// causes, so open it only when it is closed instead of blindly clicking the summary.
+async function openManage(card: Locator): Promise<void> {
+  const details = card.locator("details");
+  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await card.getByText("gestionar").click();
+  }
+  await expect(details).toHaveJSProperty("open", true);
+}
 
 test("a plain member cannot open the panel", async ({ browser }) => {
   const context = await browser.newContext();
@@ -56,7 +66,7 @@ test("an organizer resolves a report with a note and changes a member's role", a
   await organizerPage.goto(`/c/faro/panel/miembros?q=${encodeURIComponent(targetName)}`);
   const memberCard = organizerPage.getByTestId("member-card").filter({ hasText: targetName });
   await expect(memberCard).toBeVisible();
-  await memberCard.getByText("gestionar").click();
+  await openManage(memberCard);
   await memberCard.getByLabel("nuevo rol").selectOption("trusted_host");
   await memberCard.getByLabel("motivo del cambio").fill("organiza buenos planes");
   await memberCard.getByRole("button", { name: "cambiar rol" }).click();
@@ -64,7 +74,7 @@ test("an organizer resolves a report with a note and changes a member's role", a
   await expect(organizerPage.getByTestId("member-card").filter({ hasText: targetName })).toContainText("host de confianza");
 
   // An organizer cannot grant admin or remove people: those options are not even offered.
-  await organizerPage.getByTestId("member-card").filter({ hasText: targetName }).getByText("gestionar").click();
+  await openManage(organizerPage.getByTestId("member-card").filter({ hasText: targetName }));
   await expect(organizerPage.getByRole("button", { name: "remover de la comunidad" })).toHaveCount(0);
   await expect(organizerPage.getByLabel("nuevo rol").locator("option", { hasText: "admin" })).toHaveCount(0);
 
@@ -81,7 +91,7 @@ test("an organizer resolves a report with a note and changes a member's role", a
   await targetPage.goto("/");
   await expect(targetPage.getByText("estás suspendido por un tiempo")).toBeVisible();
 
-  await organizerPage.getByTestId("member-card").filter({ hasText: targetName }).getByText("gestionar").click();
+  await openManage(organizerPage.getByTestId("member-card").filter({ hasText: targetName }));
   await organizerPage.getByTestId("member-card").filter({ hasText: targetName }).getByRole("button", { name: "levantar suspensión" }).click();
   await expect(organizerPage.getByText("listo, levantamos la suspensión.")).toBeVisible();
 
