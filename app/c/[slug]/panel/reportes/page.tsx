@@ -72,7 +72,7 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
             <input type="hidden" name="slug" value={slug} />
             <input type="hidden" name="report_id" value={report.reportId} />
             <input type="hidden" name="status" value="resuelto" />
-            <TextareaField label="nota de resolución" name="note" rows={2} required placeholder="qué hicimos" />
+            <TextareaField label="nota de resolución" name="note" id={`note-${report.reportId}`} rows={2} required placeholder="qué hicimos" />
             <Button type="submit" variant="primary">
               resolver
             </Button>

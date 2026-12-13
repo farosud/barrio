@@ -81,7 +81,7 @@ function MemberCard(props: {
                   ))}
                 </select>
               </label>
-              <TextField label="motivo del cambio" name="reason" required />
+              <TextField label="motivo del cambio" name="reason" id={`role-reason-${member.userId}`} required />
               <Button type="submit" variant="secondary">
                 cambiar rol
               </Button>
@@ -103,7 +103,7 @@ function MemberCard(props: {
                   ))}
                 </select>
               </label>
-              <TextField label="motivo de la suspensión" name="reason" required />
+              <TextField label="motivo de la suspensión" name="reason" id={`suspend-reason-${member.userId}`} required />
               <Button type="submit" variant="secondary">
                 suspender
               </Button>
@@ -127,7 +127,7 @@ function MemberCard(props: {
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
-              <TextField label="motivo de la remoción" name="reason" required />
+              <TextField label="motivo de la remoción" name="reason" id={`remove-reason-${member.userId}`} required />
               <Button type="submit" variant="secondary">
                 remover de la comunidad
               </Button>
