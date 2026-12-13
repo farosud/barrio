@@ -45,6 +45,9 @@ export default async function InvitePage({ params }: InvitePageProps) {
           otras opciones
         </Button>
       </Link>
+      <Link href="/conducta" target="_blank" className="block text-center text-sm text-text-muted underline">
+        código de conducta
+      </Link>
     </AuthShell>
   );
 }

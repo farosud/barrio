@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isGoogleOAuthEnabled } from "@/lib/supabase/env";
-import { isValidPassword, meetsAgeRequirement } from "@/lib/policy";
+import { CONDUCT_VERSION, isValidPassword, meetsAgeRequirement, meetsConductRequirement } from "@/lib/policy";
 import { completeEmailVerification } from "./service";
 
 async function origin(): Promise<string> {
@@ -26,10 +26,14 @@ export async function signUpAction(formData: FormData): Promise<void> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const ageConfirmed = formData.get("age_confirmed") === "on";
+  const conductAccepted = formData.get("conduct_accepted") === "on";
   const inviteCode = (formData.get("invite") as string | null) || null;
 
   if (!meetsAgeRequirement(ageConfirmed)) {
     redirect(`/sign-up?error=age_not_confirmed${inviteQuery(inviteCode)}`);
+  }
+  if (!meetsConductRequirement(conductAccepted)) {
+    redirect(`/sign-up?error=conduct_not_accepted${inviteQuery(inviteCode)}`);
   }
   if (!isValidPassword(password)) {
     redirect(`/sign-up?error=weak_password${inviteQuery(inviteCode)}`);
@@ -39,7 +43,7 @@ export async function signUpAction(formData: FormData): Promise<void> {
   const { error: signUpError } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { is_adult_confirmed: true } },
+    options: { data: { is_adult_confirmed: true, conduct_accepted: true, conduct_version: CONDUCT_VERSION } },
   });
 
   if (signUpError) {

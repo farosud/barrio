@@ -100,6 +100,7 @@ export async function joinFaroAndVerify(page: Page, label: string): Promise<stri
   await page.getByLabel("email").fill(email);
   await page.getByLabel("contraseña").fill("testpassword123");
   await page.getByRole("checkbox", { name: "confirmo que tengo 18 años o más." }).check();
+  await page.getByLabel(/leí y acepto el código de conducta/).check();
   await page.getByRole("button", { name: "crear cuenta" }).click();
 
   await page.waitForURL(/\/verify/);
@@ -109,6 +110,39 @@ export async function joinFaroAndVerify(page: Page, label: string): Promise<stri
 
   await page.waitForURL(/\/onboarding/);
   return email;
+}
+
+/**
+ * Ticket 016: simulates a member who joined before the sign-up conduct
+ * checkbox existed (every seeded dummy account, really) - there is no way
+ * to reach that state through the browser once the checkbox is required,
+ * so this clears a just-signed-up member's own acceptance directly, same
+ * direct-Postgres approach as promoteToOrganizer/backdateEvent.
+ */
+export async function clearConductAcceptance(email: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.users set conduct_accepted_at = null, conduct_version = null
+         from auth.users au
+        where public.users.id = au.id and au.email = $1`,
+      [email],
+    );
+    await client.query(
+      `update public.memberships m
+          set conduct_accepted_at = null
+         from auth.users au
+        where m.user_id = au.id and au.email = $1`,
+      [email],
+    );
+  } finally {
+    await client.end();
+  }
 }
 
 /** Ticket 010: the unsubscribe-link e2e spec needs the signed-up member's own id to build a token for them - same direct-Postgres approach as promoteToOrganizer. */

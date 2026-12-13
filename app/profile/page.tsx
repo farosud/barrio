@@ -305,6 +305,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <Link href="/profile/blocks" className="block text-highlight underline">
             personas bloqueadas →
           </Link>
+          <Link href="/profile/reports" className="block text-highlight underline">
+            mis reportes →
+          </Link>
+          <Link href="/conducta" className="block text-highlight underline">
+            código de conducta →
+          </Link>
         </Card>
       </main>
 
