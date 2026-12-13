@@ -70,6 +70,8 @@ test("an organizer resolves a report with a note and changes a member's role", a
   const suspendCard = organizerPage.getByTestId("member-card").filter({ hasText: targetName });
   await suspendCard.getByLabel("motivo de la suspensión").fill("probando la suspensión");
   await suspendCard.getByRole("button", { name: "suspender" }).click();
+  await organizerPage.waitForURL(/[?&](ok|error)=/);
+  expect(organizerPage.url()).toContain("ok=suspended");
   await expect(organizerPage.getByText("listo, suspendimos a esa persona.")).toBeVisible();
   await expect(organizerPage.getByTestId("member-card").filter({ hasText: targetName })).toContainText("suspendido hasta");
 
