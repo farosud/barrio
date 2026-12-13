@@ -32,6 +32,8 @@ import { formatNoticeAge } from "@/lib/notifications/inbox";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { isUuid } from "@/lib/events/ids";
+import { CohostsSection } from "@/components/events/cohosts-section";
+import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -44,6 +46,8 @@ type EventDetailPageProps = {
     blocked?: string;
     cancelled?: string;
     error?: string;
+    cohost?: string;
+    cohost_q?: string;
   }>;
 };
 
@@ -79,7 +83,7 @@ const APPROVAL_NOTE_LABELS: Record<string, string> = {
 export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
   const { slug, eventId } = await params;
   if (!isUuid(eventId)) notFound();
-  const { reported, reported_user: reportedUser, blocked, cancelled, error } = await searchParams;
+  const { reported, reported_user: reportedUser, blocked, cancelled, error, cohost: cohostOutcome, cohost_q: cohostQ } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),
@@ -139,6 +143,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     canAnnounce({ role: ctx.role, isHost, isCohost }) &&
     announcementClosedReason({ status: event.status, startAt: event.startAt, endAt: event.endAt }) === null;
   const announcementsRemaining = canSendAnnouncement ? await getAnnouncementsRemaining(ctx.supabase, event.id) : 0;
+  const cohostQuery = (cohostQ ?? "").slice(0, 60);
+  const [cohosts, cohostCandidates] = await Promise.all([
+    listCohosts(ctx.supabase, event.id),
+    canEditOrCancel && cohostQuery.trim().length >= 2 ? searchCohostCandidates(ctx.supabase, event.id, cohostQuery) : Promise.resolve([]),
+  ]);
   const renderedAt = new Date();
 
   const feedShape = {
@@ -374,6 +383,17 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {cancelled ? <FormNotice message="cancelaste el plan." /> : null}
         {error === "cancel_denied" ? <FormError message="no podés cancelar este plan." /> : null}
         {error === "cancel_failed" ? <FormError message="no pudimos cancelar el plan. probá de nuevo." /> : null}
+
+        <CohostsSection
+          slug={slug}
+          eventId={event.id}
+          viewerId={ctx.userId}
+          canManage={canEditOrCancel}
+          cohosts={cohosts}
+          query={cohostQuery}
+          candidates={cohostCandidates}
+          outcome={cohostOutcome}
+        />
 
         {canEditOrCancel ? (
           <div className="space-y-3">
