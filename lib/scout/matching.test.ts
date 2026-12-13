@@ -12,6 +12,7 @@ function signal(overrides: Partial<ScoutSignalRow> = {}): ScoutSignalRow {
     availabilityFit: false,
     recentInviteCount: 0,
     scoutEnabled: true,
+    recentNoShows: 0,
     ...overrides,
   };
 }
@@ -48,6 +49,43 @@ describe("buildScoutReason", () => {
   it("never mentions a zone, availability detail, agent summary or handle - those fields don't exist on the input", () => {
     const reason = buildScoutReason({ interests: ["libros"], attendedTypeCount: 1, availabilityFit: true }, "podcast_live");
     expect(reason).not.toMatch(/zona|barrio|handle|@|agente|disponibilidad de|godoy|mendoza/i);
+  });
+});
+
+describe("rankScoutSignals with the no-show signal (ticket 022)", () => {
+  it("ranks a member with a recent no-show below an otherwise identical member without one", () => {
+    const signals = [
+      signal({ userId: "flaky", interests: ["cenas con gente nueva"], attendedTypeCount: 1, recentNoShows: 1 }),
+      signal({ userId: "reliable", interests: ["cenas con gente nueva"], attendedTypeCount: 1, recentNoShows: 0 }),
+    ];
+    expect(rankScoutSignals(signals, "dinner").map((c) => c.userId)).toEqual(["reliable", "flaky"]);
+  });
+
+  it("deprioritizes more for two or more no-shows than for one", () => {
+    const base = { interests: ["cenas con gente nueva"], attendedTypeCount: 2, availabilityFit: true };
+    const signals = [
+      signal({ userId: "two", ...base, recentNoShows: 2 }),
+      signal({ userId: "one", ...base, recentNoShows: 1 }),
+      signal({ userId: "none", ...base, recentNoShows: 0 }),
+    ];
+    expect(rankScoutSignals(signals, "dinner").map((c) => c.userId)).toEqual(["none", "one", "two"]);
+  });
+
+  it("only deprioritizes: a member with a no-show still appears, and their reason line never mentions it", () => {
+    const candidates = rankScoutSignals([signal({ userId: "flaky", interests: ["emprender"], recentNoShows: 2 })], "group_call");
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0].reason).toBe("le gusta emprender");
+  });
+
+  it("clamps a tier outside 0..2 instead of trusting it", () => {
+    const signals = [
+      signal({ userId: "huge", interests: ["emprender"], recentNoShows: 99 }),
+      signal({ userId: "two", interests: ["emprender"], recentNoShows: 2 }),
+      signal({ userId: "negative", interests: ["emprender"], recentNoShows: -5 }),
+    ];
+    const order = rankScoutSignals(signals, "group_call").map((c) => c.userId);
+    expect(order[0]).toBe("negative");
+    expect(order.slice(1).sort()).toEqual(["huge", "two"]);
   });
 });
 

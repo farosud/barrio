@@ -77,6 +77,9 @@ export type GuestListRow = {
   displayName: string;
   checkedInAt: string | null;
   checkInMethod: "qr" | "manual" | null;
+  /** Ticket 022: an active no-show mark on this RSVP (the host's own marks and the job's). */
+  noShow: boolean;
+  noShowSource: "auto" | "host" | null;
 };
 
 /** The host's manual check-in list - every going RSVP for the event, block-filtered (get_checkin_guest_list()). */
@@ -89,11 +92,15 @@ export async function getCheckinGuestList(supabase: SupabaseServerClient, eventI
     display_name: string;
     checked_in_at: string | null;
     check_in_method: "qr" | "manual" | null;
+    no_show: boolean;
+    no_show_source: "auto" | "host" | null;
   }[]).map((row) => ({
     rsvpId: row.rsvp_id,
     userId: row.user_id,
     displayName: row.display_name,
     checkedInAt: row.checked_in_at,
     checkInMethod: row.check_in_method,
+    noShow: row.no_show,
+    noShowSource: row.no_show_source,
   }));
 }

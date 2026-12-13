@@ -15,15 +15,14 @@
 import { EVENT_TYPE_RELATED_INTERESTS } from "@/lib/feed/ranking";
 import { EVENT_TYPE_LABELS } from "@/lib/events/labels";
 import type { EventType } from "@/lib/policy";
-import { SCOUT_PREVIEW_SIZE, SCOUT_WEEKLY_INVITE_CAP } from "./constants";
+import { SCOUT_NO_SHOW_PENALTY_PER_TIER, SCOUT_PREVIEW_SIZE, SCOUT_WEEKLY_INVITE_CAP } from "./constants";
 import type { ScoutCandidate, ScoutSignalRow } from "./types";
 
 /**
- * No-show tracking doesn't exist yet (ticket 012 lists it as a v0 signal,
- * but there is no check-in/attendance-confirmation table to read from
- * until later) - it never appears in a reason line and never filters a
- * candidate out until that data exists. Documented here rather than
- * silently ignored.
+ * No-shows (ticket 022) never appear in a reason line: a reason is
+ * something good and true to tell the invitee ("le gusta ..."), and a
+ * member's reliability is private. They only lower a candidate's rank, in
+ * rankScoutSignals() below.
  */
 export function buildScoutReason(
   signal: Pick<ScoutSignalRow, "interests" | "attendedTypeCount" | "availabilityFit">,
@@ -74,7 +73,12 @@ export function rankScoutSignals(
     .filter((candidate): candidate is { signal: ScoutSignalRow; reason: string } => candidate.reason !== null)
     .map((candidate) => {
       const matched = candidate.signal.interests.some((interest) => related.includes(interest));
-      const score = (matched ? 2 : 0) + Math.min(candidate.signal.attendedTypeCount, 3) + (candidate.signal.availabilityFit ? 1 : 0);
+      const noShowTier = Math.min(Math.max(candidate.signal.recentNoShows, 0), 2);
+      const score =
+        (matched ? 2 : 0) +
+        Math.min(candidate.signal.attendedTypeCount, 3) +
+        (candidate.signal.availabilityFit ? 1 : 0) -
+        noShowTier * SCOUT_NO_SHOW_PENALTY_PER_TIER;
       return { ...candidate, score };
     });
 
