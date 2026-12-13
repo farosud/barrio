@@ -31,6 +31,7 @@ import { announcementClosedReason } from "@/lib/announcements/validation";
 import { formatNoticeAge } from "@/lib/notifications/inbox";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { isUuid } from "@/lib/events/ids";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -77,6 +78,7 @@ const APPROVAL_NOTE_LABELS: Record<string, string> = {
  */
 export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
   const { slug, eventId } = await params;
+  if (!isUuid(eventId)) notFound();
   const { reported, reported_user: reportedUser, blocked, cancelled, error } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
