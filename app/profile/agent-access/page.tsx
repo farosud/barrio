@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CreateTokenForm } from "@/components/agent-tokens/create-token-form";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +8,7 @@ import { getMemberCommunities } from "@/lib/communities/service";
 import { isAgentTokenActive } from "@/lib/agent-tokens/token";
 import { listMyAgentTokens } from "@/lib/agent-tokens/service";
 import { revokeAgentTokenAction } from "@/lib/agent-tokens/actions";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and their own tokens per request - never prerendered.
 export const instant = false;
@@ -85,9 +85,9 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
                 {status === "activo" ? (
                   <form action={revokeAgentTokenAction}>
                     <input type="hidden" name="token_id" value={token.id} />
-                    <Button type="submit" variant="secondary">
+                    <SubmitButton variant="secondary">
                       revocar
-                    </Button>
+                    </SubmitButton>
                   </form>
                 ) : null}
               </Card>

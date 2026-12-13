@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { PanelShell } from "@/components/panel/panel-shell";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/text-field";
 import { roleLabel } from "@/lib/communities/role-labels";
@@ -15,6 +14,7 @@ import {
 import { formatPanelDate } from "@/lib/panel/format";
 import { getPanelMembers, getRemovedMembers, type PanelMember } from "@/lib/panel/service";
 import { assignableRoles, canLiftSuspension, canRemoveMember, suspensionOptions, type MemberRole } from "@/lib/policy";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and the member list per request - never prerendered.
 export const instant = false;
@@ -82,9 +82,9 @@ function MemberCard(props: {
                 </select>
               </label>
               <TextField label="motivo del cambio" name="reason" id={`role-reason-${member.userId}`} required />
-              <Button type="submit" variant="secondary">
+              <SubmitButton variant="secondary">
                 cambiar rol
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
 
@@ -104,9 +104,9 @@ function MemberCard(props: {
                 </select>
               </label>
               <TextField label="motivo de la suspensión" name="reason" id={`suspend-reason-${member.userId}`} required />
-              <Button type="submit" variant="secondary">
+              <SubmitButton variant="secondary">
                 suspender
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
 
@@ -116,9 +116,9 @@ function MemberCard(props: {
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
               <input type="hidden" name="reason" value="suspensión levantada" />
-              <Button type="submit" variant="secondary">
+              <SubmitButton variant="secondary">
                 levantar suspensión
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
 
@@ -128,9 +128,9 @@ function MemberCard(props: {
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
               <TextField label="motivo de la remoción" name="reason" id={`remove-reason-${member.userId}`} required />
-              <Button type="submit" variant="secondary">
+              <SubmitButton variant="secondary">
                 remover de la comunidad
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
         </details>
@@ -160,9 +160,9 @@ export default async function PanelMembersPage({ params, searchParams }: Members
     <PanelShell ctx={ctx} active="miembros" title="miembros" ok={ok} error={error}>
       <form method="get" className="space-y-2">
         <TextField label="buscar por nombre" name="q" defaultValue={q ?? ""} />
-        <Button type="submit" variant="secondary">
+        <SubmitButton variant="secondary">
           buscar
-        </Button>
+        </SubmitButton>
       </form>
       {members.length === 0 ? <p className="text-text-muted">no encontramos a nadie con ese nombre.</p> : null}
       <div className="space-y-3">
@@ -185,9 +185,9 @@ export default async function PanelMembersPage({ params, searchParams }: Members
                 <input type="hidden" name="q" value={q} />
                 <input type="hidden" name="user_id" value={person.userId} />
                 <input type="hidden" name="reason" value="vuelta habilitada" />
-                <Button type="submit" variant="secondary">
+                <SubmitButton variant="secondary">
                   habilitar de nuevo
-                </Button>
+                </SubmitButton>
               </form>
             </Card>
           ))}

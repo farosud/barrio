@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-message";
 import { createClient } from "@/lib/supabase/server";
 import { acceptConductAction } from "@/lib/safety/conduct-actions";
 import { CONDUCT_VERSION } from "@/lib/policy";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's own acceptance status per request (when signed in) - never prerendered.
 export const instant = false;
@@ -90,9 +90,9 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
               <span>leí y acepto el código de conducta.</span>
             </label>
             <input type="hidden" name="next" value={next ?? "/"} />
-            <Button type="submit" variant="primary" className="w-full">
+            <SubmitButton variant="primary" className="w-full">
               aceptar y continuar
-            </Button>
+            </SubmitButton>
           </form>
         ) : data.user ? (
           <p className="text-text-muted">ya lo aceptaste.</p>

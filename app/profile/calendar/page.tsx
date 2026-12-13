@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormNotice } from "@/components/ui/form-message";
 import { RotateFeedTokenButton } from "@/components/calendar/rotate-feed-token-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCalendarFeedStatus } from "@/lib/calendar/feed-service";
 import { revokeCalendarFeedTokenAction } from "@/lib/calendar/actions";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and token status per request - never prerendered.
 export const instant = false;
@@ -51,9 +51,9 @@ export default async function CalendarFeedPage({ searchParams }: CalendarPagePro
           <RotateFeedTokenButton hasExistingToken={active} />
           {active ? (
             <form action={revokeCalendarFeedTokenAction}>
-              <Button type="submit" variant="secondary" className="w-full">
+              <SubmitButton variant="secondary" className="w-full">
                 desactivar el link
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
         </Card>

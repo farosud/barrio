@@ -8,8 +8,8 @@
 // showing that person at all (RLS/filters), so there is never an
 // "already blocked, unblock here" state to render - /profile/blocks
 // stays the only place to undo it.
-import { Button } from "@/components/ui/button";
 import { blockUserAction } from "@/lib/safety/blocks";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 type BlockConfirmProps = {
   userId: string;
@@ -28,9 +28,9 @@ export function BlockConfirm({ userId, redirectTo, label = "a esta persona" }: B
         <form action={blockUserAction}>
           <input type="hidden" name="user_id" value={userId} />
           <input type="hidden" name="redirect_to" value={redirectTo} />
-          <Button type="submit" variant="secondary" className="w-full">
+          <SubmitButton variant="secondary" className="w-full">
             sí, bloquear
-          </Button>
+          </SubmitButton>
         </form>
       </div>
     </details>

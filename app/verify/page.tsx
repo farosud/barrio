@@ -1,8 +1,8 @@
 import { AuthError, AuthNotice, AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { resendCodeAction, verifyCodeAction } from "@/lib/auth/actions";
 import { authErrorMessage } from "@/lib/auth/messages";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads searchParams per request (the email/invite being verified) - never prerendered.
 export const instant = false;
@@ -36,17 +36,17 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
         />
         <p className="text-xs text-text-muted">vence en 15 minutos. también podés tocar el link del mail.</p>
 
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full">
           confirmar
-        </Button>
+        </SubmitButton>
       </form>
 
       <form action={resendCodeAction}>
         <input type="hidden" name="email" value={email} />
         {params.invite ? <input type="hidden" name="invite" value={params.invite} /> : null}
-        <Button type="submit" variant="secondary" className="w-full">
+        <SubmitButton variant="secondary" className="w-full">
           reenviar código
-        </Button>
+        </SubmitButton>
       </form>
     </AuthShell>
   );

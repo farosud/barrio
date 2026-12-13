@@ -3,9 +3,9 @@
 // form (lib/events/reports.ts's reportUserAction, ticket 010), this one is
 // for every other surface. Same unified categories either way
 // (lib/safety/report-reasons.ts).
-import { Button } from "@/components/ui/button";
 import { reportPersonAction } from "@/lib/safety/reports";
 import { REPORT_REASONS } from "@/lib/safety/report-reasons";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 type ReportPersonFormProps = {
   targetUserId: string;
@@ -41,9 +41,9 @@ export function ReportPersonForm({ targetUserId, communityId, redirectTo, allowA
             también bloquear a esta persona
           </label>
         ) : null}
-        <Button type="submit" variant="secondary" className="w-full">
+        <SubmitButton variant="secondary" className="w-full">
           enviar reporte
-        </Button>
+        </SubmitButton>
       </form>
     </details>
   );

@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormNotice } from "@/components/ui/form-message";
 import { createClient } from "@/lib/supabase/server";
 import { listMyBlocks, unblockUserAction } from "@/lib/safety/blocks";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and block list per request - never prerendered.
 export const instant = false;
@@ -49,9 +49,9 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
                 <p className="text-sm text-text-primary">{block.firstName || "sin nombre"}</p>
                 <form action={unblockUserAction}>
                   <input type="hidden" name="user_id" value={block.userId} />
-                  <Button type="submit" variant="secondary">
+                  <SubmitButton variant="secondary">
                     desbloquear
-                  </Button>
+                  </SubmitButton>
                 </form>
               </Card>
             ))}
