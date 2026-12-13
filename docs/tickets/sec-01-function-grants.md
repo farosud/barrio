@@ -159,8 +159,3 @@ When you add a new SECURITY DEFINER function: end its migration with `revoke exe
 ## Push deliveries table (sec-01c)
 
 `notification_push_deliveries` is service role only **on purpose**: only the push job (service role, which bypasses RLS) reads and writes it. RLS is on, anon and authenticated have no table privileges, and an explicit deny-all policy states the intent (and clears the advisor's "RLS enabled, no policy" finding). See the migration comment and `supabase/tests/push_deliveries_service_only_test.sql`.
-
-## Added after sec-01b
-
-- `add_event_cohost`, `remove_event_cohost`, `search_cohost_candidates` (P0G-01, #51): member-facing co-host RPCs. Each checks `auth.uid()` and `manages_event()` (or that the caller is the co-host stepping down). Revoked from PUBLIC and anon.
-
