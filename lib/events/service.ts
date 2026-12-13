@@ -105,11 +105,16 @@ export type EventDetail = {
   sourceUrl: string | null;
   /** Only present when the caller is allowed to read it (RLS: going/host/co-host/organizer-admin). */
   onlineUrl: string | null;
+  /** Public within the community (P0G-06). */
+  accessibilityNotes: string | null;
+  /** RSVP-gated like onlineUrl: only going members, the host, co-hosts, organizers and admins get a row back (P0G-06). */
+  whatsappUrl: string | null;
   /** Bumped by update_plan()/cancel_plan_cascade() (tickets 013 and 027) - carried into every ICS export so a calendar app applies an update instead of ignoring it. */
   icsSequence: number;
 };
 
 type EventDetailRow = {
+  accessibility_notes: string | null;
   id: string;
   community_id: string;
   host_id: string;
@@ -162,7 +167,7 @@ export async function getEventDetail(
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, community_id, host_id, type, title, description, cover_url, location_type, address, zone, start_at, end_at, max_people, audience, tags, status, repeat_weekly, repeat_group_id, source_url, ics_sequence",
+      "id, community_id, host_id, type, title, description, cover_url, location_type, address, zone, start_at, end_at, max_people, audience, tags, status, repeat_weekly, repeat_group_id, source_url, ics_sequence, accessibility_notes",
     )
     .eq("id", eventId)
     .maybeSingle();
@@ -171,8 +176,9 @@ export async function getEventDetail(
 
   const row = data as EventDetailRow;
 
-  const [{ data: linkRow }, resolvedUserId] = await Promise.all([
+  const [{ data: linkRow }, { data: whatsappRow }, resolvedUserId] = await Promise.all([
     supabase.from("event_online_links").select("online_url").eq("event_id", eventId).maybeSingle(),
+    supabase.from("event_whatsapp_links").select("whatsapp_url").eq("event_id", eventId).maybeSingle(),
     callerUserId ? Promise.resolve(callerUserId) : supabase.auth.getUser().then(({ data }) => data.user?.id),
   ]);
 
@@ -213,6 +219,8 @@ export async function getEventDetail(
     repeatGroupId: row.repeat_group_id,
     sourceUrl: row.source_url,
     onlineUrl: (linkRow as { online_url: string } | null)?.online_url ?? null,
+    accessibilityNotes: row.accessibility_notes,
+    whatsappUrl: (whatsappRow as { whatsapp_url: string } | null)?.whatsapp_url ?? null,
     icsSequence: row.ics_sequence,
   };
 }

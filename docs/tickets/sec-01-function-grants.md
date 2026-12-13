@@ -114,6 +114,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `search_cohost_candidates` | events/cohosts | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_join_question` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_report_status` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `set_event_extras` | events/extras | checks `auth.uid()` and `manages_event()` inside |
 | `set_rsvp` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_trusted_host_promotion` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `submit_feedback` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |

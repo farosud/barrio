@@ -69,6 +69,8 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [accessibilityNotes, setAccessibilityNotes] = useState("");
+  const [whatsappUrl, setWhatsappUrl] = useState("");
   const firstAllowedType = EVENT_TYPES.find((t) => canProposeEventType(role, t)) ?? null;
   const [type, setType] = useState<EventType | null>(firstAllowedType);
   const [locationType, setLocationType] = useState<LocationType>("in_person");
@@ -236,6 +238,8 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       ...formInput,
       communitySlug,
       description,
+      accessibilityNotes,
+      whatsappUrl,
       sourceSite,
       sourceUrl,
       sourceRaw,
@@ -367,6 +371,23 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       </div>
 
       <TextareaField label="descripción (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+
+      <TextareaField
+        label="accesibilidad (opcional)"
+        value={accessibilityNotes}
+        onChange={(e) => setAccessibilityNotes(e.target.value)}
+        placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
+      />
+      <FormError message={errors.accessibilityNotes ?? null} />
+
+      <TextField
+        label="grupo de WhatsApp (opcional)"
+        value={whatsappUrl}
+        onChange={(e) => setWhatsappUrl(e.target.value)}
+        placeholder="https://chat.whatsapp.com/..."
+      />
+      <p className="text-xs text-text-muted">solo lo ven quienes confirman que van.</p>
+      <FormError message={errors.whatsappUrl ?? null} />
 
       <TextField
         label="día y hora"

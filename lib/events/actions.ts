@@ -29,6 +29,7 @@ import {
   type ProposeEventFormInput,
 } from "./validation";
 import { getGoingCount } from "@/lib/rsvp/service";
+import { setEventExtras } from "./extras";
 import { parseZonedLocal } from "@/lib/time/zone";
 
 export type ProposeEventActionInput = ProposeEventFormInput & {
@@ -89,6 +90,16 @@ export async function proposeEventAction(input: ProposeEventActionInput): Promis
     sourceUrl: input.sourceUrl ?? null,
     sourceRaw: input.sourceRaw ?? null,
   });
+
+  if (input.accessibilityNotes?.trim() || input.whatsappUrl?.trim()) {
+    for (const created of events) {
+      try {
+        await setEventExtras(ctx.supabase, created.id, { accessibilityNotes: input.accessibilityNotes, whatsappUrl: input.whatsappUrl });
+      } catch {
+        // The plan exists already; the host can add these from "editar plan".
+      }
+    }
+  }
 
   // Scout invites are only ever stored for the first occurrence - ticket
   // 012 and ticket 006's "repeat weekly" were never specified together,
@@ -206,6 +217,7 @@ export async function updatePlanAction(input: UpdatePlanActionInput): Promise<Up
       onlineUrl: input.locationType === "in_person" ? null : input.onlineUrl.trim() || null,
       maxPeople: Number(input.maxPeople),
     });
+    await setEventExtras(ctx.supabase, input.eventId, { accessibilityNotes: input.accessibilityNotes, whatsappUrl: input.whatsappUrl });
   } catch (error) {
     return { ok: false, errors: {}, message: error instanceof Error ? error.message : "no pudimos guardar los cambios." };
   }

@@ -10,6 +10,7 @@ import {
   type MemberRole,
 } from "@/lib/policy";
 import { DEFAULT_TIME_ZONE, parseZonedLocal } from "@/lib/time/zone";
+import { validateEventExtras } from "./extras";
 
 export type EditEventFormInput = {
   title: string;
@@ -20,6 +21,9 @@ export type EditEventFormInput = {
   startAt: string; // datetime-local value
   endAt: string; // datetime-local value, "" for none
   maxPeople: string;
+  /** Optional (P0G-06). */
+  accessibilityNotes?: string;
+  whatsappUrl?: string;
 };
 
 export type EditEventFormErrors = Partial<Record<keyof EditEventFormInput, string>>;
@@ -77,6 +81,8 @@ export function validateEditEventForm(
   } else if (maxPeopleNumber < options.goingCount) {
     errors.maxPeople = `ya van ${options.goingCount} personas - no podés bajar el cupo por debajo de eso`;
   }
+
+  Object.assign(errors, validateEventExtras(input));
 
   if (requiresOnlineUrl(input.locationType) && !isValidEventLocation({ locationType: input.locationType, onlineUrl: input.onlineUrl || null })) {
     errors.onlineUrl = "pegá un link válido (http o https) para la llamada o transmisión";
