@@ -5,6 +5,7 @@ import { getProfilePrivate } from "@/lib/profile/service";
 import { needsOnboarding } from "@/lib/onboarding/steps";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { getMySuspensions } from "@/lib/panel/service";
+import { DEFAULT_TIME_ZONE, formatDay } from "@/lib/time/zone";
 
 // Reads the member's session and onboarding status per request - never prerendered.
 export const instant = false;
@@ -47,7 +48,7 @@ export default async function Home() {
   const suspensions = await getMySuspensions(supabase);
   const firstSuspension = suspensions[0];
   if (firstSuspension) {
-    const until = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long" }).format(new Date(firstSuspension.suspendedUntil));
+    const until = formatDay(firstSuspension.suspendedUntil, DEFAULT_TIME_ZONE, { day: "numeric", month: "long" });
     return (
       <AuthShell title="estás suspendido por un tiempo" subtitle={data.user.email ?? undefined}>
         <p className="text-text-primary">

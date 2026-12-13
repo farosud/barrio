@@ -99,3 +99,20 @@ describe("validateProposeEventForm", () => {
     expect(validateProposeEventForm(trip, "admin").checklistCheckedIds).toBeUndefined();
   });
 });
+
+describe("validateProposeEventForm time zone", () => {
+  // 21:00 Mendoza is 00:00 UTC the next day. Entered "now + 1h" in Mendoza wall-clock time
+  // must count as the future even when the server (UTC) clock reads three hours ahead.
+  const mendozaNow = (offsetHours: number) => {
+    const d = new Date(Date.now() + offsetHours * 60 * 60 * 1000 - 3 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 16);
+  };
+
+  it("reads startAt as wall-clock time in the community zone", () => {
+    const soon = validateProposeEventForm({ ...baseInput, startAt: mendozaNow(1) }, "member", "America/Argentina/Mendoza");
+    expect(soon.startAt).toBeUndefined();
+    const past = validateProposeEventForm({ ...baseInput, startAt: mendozaNow(-1) }, "member", "America/Argentina/Mendoza");
+    expect(past.startAt).toBe("elegí una fecha futura");
+  });
+});
+

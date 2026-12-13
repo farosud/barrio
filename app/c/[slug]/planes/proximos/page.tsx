@@ -7,6 +7,7 @@ import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listUpcomingRsvps } from "@/lib/rsvp/service";
 import type { RsvpStatus } from "@/lib/policy";
+import { formatDay, formatClock } from "@/lib/time/zone";
 
 // Reads the member's own upcoming RSVPs per request - never prerendered.
 export const instant = false;
@@ -59,13 +60,13 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
                   <Card className="space-y-2">
                     <p className="text-lg font-medium">{rsvp.event.title}</p>
                     <p className="text-sm text-text-muted">
-                      {new Date(rsvp.event.startAt).toLocaleDateString("es-AR", {
+                      {formatDay(rsvp.event.startAt, ctx.communityTimeZone, {
                         weekday: "short",
                         day: "numeric",
                         month: "short",
                       })}{" "}
                       ·{" "}
-                      {new Date(rsvp.event.startAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+                      {formatClock(rsvp.event.startAt, ctx.communityTimeZone)}
                     </p>
                     <p className="text-sm text-highlight">
                       {STATUS_LABELS[rsvp.status]}

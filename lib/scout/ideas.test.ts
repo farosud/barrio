@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_IDEA_CARDS, nextOccurrence, rankIdeas } from "./ideas";
+import { MAX_IDEA_CARDS, nextOccurrenceLocal, rankIdeas } from "./ideas";
 import { IDEA_TEMPLATES } from "./idea-templates";
 
 describe("rankIdeas", () => {
@@ -50,19 +50,21 @@ describe("rankIdeas", () => {
   });
 });
 
-describe("nextOccurrence", () => {
+describe("nextOccurrenceLocal", () => {
+  const MENDOZA = "America/Argentina/Mendoza";
+
   it("picks the next matching weekday at the given time when it hasn't happened yet this week", () => {
-    const from = new Date("2026-12-14T09:00:00"); // Monday
-    const result = nextOccurrence(3, "21:00", from); // Wednesday 21:00
-    expect(result.getDay()).toBe(3);
-    expect(result.getHours()).toBe(21);
-    expect(result.getTime()).toBeGreaterThan(from.getTime());
+    const from = new Date("2026-12-14T12:00:00Z"); // Monday 09:00 in Mendoza
+    expect(nextOccurrenceLocal(3, "21:00", MENDOZA, from)).toBe("2026-12-16T21:00"); // Wednesday
   });
 
   it("rolls over to next week when today is already that weekday but the time already passed", () => {
-    const from = new Date("2026-12-16T22:00:00"); // Wednesday 22:00
-    const result = nextOccurrence(3, "21:00", from);
-    expect(result.getDay()).toBe(3);
-    expect(result.getDate()).toBe(23);
+    const from = new Date("2026-12-17T01:00:00Z"); // Wednesday 22:00 in Mendoza
+    expect(nextOccurrenceLocal(3, "21:00", MENDOZA, from)).toBe("2026-12-23T21:00");
+  });
+
+  it("uses the community's calendar day, not the server's: Tuesday 23:00 UTC is already Wednesday evening-minus in Mendoza", () => {
+    const from = new Date("2026-12-16T01:30:00Z"); // Tuesday 22:30 in Mendoza, Wednesday in UTC
+    expect(nextOccurrenceLocal(2, "23:00", MENDOZA, from)).toBe("2026-12-15T23:00");
   });
 });

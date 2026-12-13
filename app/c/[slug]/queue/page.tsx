@@ -12,6 +12,7 @@ import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { approveProposalAction, declineProposalAction, requestChangesAction } from "@/lib/approvals/actions";
 import { listApprovalQueue } from "@/lib/approvals/service";
 import { canApprove, type EventType } from "@/lib/policy";
+import { formatDay, formatClock } from "@/lib/time/zone";
 
 // Reads the member's session, community and queue per request - never prerendered.
 export const instant = false;
@@ -95,8 +96,8 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                   <div>
                     <p className="text-lg font-medium">{item.title}</p>
                     <p className="text-sm text-text-muted">
-                      {startDate.toLocaleDateString("es-AR", { day: "numeric", month: "long" })} ·{" "}
-                      {startDate.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })} ·{" "}
+                      {formatDay(startDate, ctx.communityTimeZone, { day: "numeric", month: "long" })} ·{" "}
+                      {formatClock(startDate, ctx.communityTimeZone)} ·{" "}
                       {LOCATION_TYPE_LABELS[item.locationType]} · {item.maxPeople} cupos
                     </p>
                   </div>

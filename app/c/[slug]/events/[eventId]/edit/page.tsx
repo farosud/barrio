@@ -45,7 +45,7 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
   return (
     <div className="flex flex-1 flex-col">
       <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <EditEventForm communitySlug={slug} eventId={eventId} event={event} hostRole={hostRole} goingCount={goingCount} />
+      <EditEventForm communitySlug={slug} eventId={eventId} event={event} hostRole={hostRole} goingCount={goingCount} timeZone={ctx.communityTimeZone} />
     </div>
   );
 }

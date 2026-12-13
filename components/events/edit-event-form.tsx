@@ -25,6 +25,7 @@ import {
 } from "@/lib/events/edit-validation";
 import { MAX_PEOPLE_QUICK_PICKS } from "@/lib/events/validation";
 import type { EventDetail } from "@/lib/events/service";
+import { toZonedLocal } from "@/lib/time/zone";
 
 type EditEventFormProps = {
   communitySlug: string;
@@ -32,22 +33,22 @@ type EditEventFormProps = {
   event: EventDetail;
   hostRole: MemberRole;
   goingCount: number;
+  timeZone: string;
 };
 
-function toDateTimeLocal(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toISOString().slice(0, 16);
+function toDateTimeLocal(iso: string | null, timeZone: string): string {
+  return iso ? toZonedLocal(iso, timeZone) : "";
 }
 
-export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCount }: EditEventFormProps) {
+export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCount, timeZone }: EditEventFormProps) {
   const [title, setTitle] = useState(event.title);
   const [description, setDescription] = useState(event.description ?? "");
   const [type, setType] = useState<EventType>(event.type);
   const [locationType, setLocationType] = useState<LocationType>(event.locationType);
   const [address, setAddress] = useState(event.address ?? "");
   const [onlineUrl, setOnlineUrl] = useState(event.onlineUrl ?? "");
-  const [startAt, setStartAt] = useState(toDateTimeLocal(event.startAt));
-  const [endAt, setEndAt] = useState(toDateTimeLocal(event.endAt));
+  const [startAt, setStartAt] = useState(toDateTimeLocal(event.startAt, timeZone));
+  const [endAt, setEndAt] = useState(toDateTimeLocal(event.endAt, timeZone));
   const [maxPeople, setMaxPeople] = useState(String(event.maxPeople));
 
   const [errors, setErrors] = useState<EditEventFormErrors>({});
@@ -57,7 +58,7 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
 
   async function handleSubmit() {
     const formInput: EditEventFormInput = { title, type, locationType, address, onlineUrl, startAt, endAt, maxPeople };
-    const clientErrors = validateEditEventForm(formInput, { currentType: event.type, hostRole, goingCount });
+    const clientErrors = validateEditEventForm(formInput, { currentType: event.type, hostRole, goingCount, timeZone });
     setErrors(clientErrors);
     if (hasEditEventFormErrors(clientErrors)) return;
 
