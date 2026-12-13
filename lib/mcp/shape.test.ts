@@ -97,6 +97,8 @@ function fakeEventDetail(overrides: Partial<EventDetail> = {}): EventDetail {
     repeatGroupId: null,
     sourceUrl: "https://lu.ma/example",
     onlineUrl: null,
+    accessibilityNotes: null,
+    whatsappUrl: null,
     icsSequence: 0,
     ...overrides,
   };

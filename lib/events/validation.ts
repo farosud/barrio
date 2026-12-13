@@ -12,6 +12,7 @@ import {
 } from "@/lib/policy";
 import { DEFAULT_TIME_ZONE, parseZonedLocal } from "@/lib/time/zone";
 import { isSafetyChecklistComplete } from "./safety-checklist";
+import { validateEventExtras } from "./extras";
 
 export type ProposeEventFormInput = {
   title: string;
@@ -22,6 +23,9 @@ export type ProposeEventFormInput = {
   startAt: string; // datetime-local value
   /** Optional end, datetime-local value; "" or missing for none (spec 3.6: start and end). */
   endAt?: string;
+  /** Optional (P0G-06). */
+  accessibilityNotes?: string;
+  whatsappUrl?: string;
   maxPeople: string;
   audience: EventAudience;
   repeatWeekly: boolean;
@@ -70,6 +74,8 @@ export function validateProposeEventForm(
       errors.endAt = "el fin tiene que ser después del inicio";
     }
   }
+
+  Object.assign(errors, validateEventExtras(input));
 
   const maxPeopleNumber = Number(input.maxPeople);
   if (!input.maxPeople || !isValidMaxPeople(maxPeopleNumber)) {

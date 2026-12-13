@@ -343,6 +343,22 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Card>
         ) : null}
 
+        {event.accessibilityNotes ? (
+          <Card className="space-y-2">
+            <p className="text-sm font-semibold">accesibilidad</p>
+            <p className="whitespace-pre-line text-text-primary">{event.accessibilityNotes}</p>
+          </Card>
+        ) : null}
+
+        {event.whatsappUrl ? (
+          <Card className="space-y-2">
+            <p className="text-sm font-semibold">grupo de WhatsApp</p>
+            <a href={event.whatsappUrl} rel="noopener noreferrer" className="break-all text-highlight underline">
+              {event.whatsappUrl}
+            </a>
+          </Card>
+        ) : null}
+
         {event.status === "published" ? (
           <Card className="space-y-2">
             <p className="text-sm font-semibold">sumalo a tu calendario</p>

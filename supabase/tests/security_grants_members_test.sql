@@ -84,6 +84,7 @@ select is(
     'save_push_subscription',
     'search_cohost_candidates',
     'set_join_question',
+    'set_event_extras',
     'set_report_status',
     'set_rsvp',
     'set_trusted_host_promotion',

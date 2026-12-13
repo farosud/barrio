@@ -43,6 +43,8 @@ function toDateTimeLocal(iso: string | null, timeZone: string): string {
 export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCount, timeZone }: EditEventFormProps) {
   const [title, setTitle] = useState(event.title);
   const [description, setDescription] = useState(event.description ?? "");
+  const [accessibilityNotes, setAccessibilityNotes] = useState(event.accessibilityNotes ?? "");
+  const [whatsappUrl, setWhatsappUrl] = useState(event.whatsappUrl ?? "");
   const [type, setType] = useState<EventType>(event.type);
   const [locationType, setLocationType] = useState<LocationType>(event.locationType);
   const [address, setAddress] = useState(event.address ?? "");
@@ -57,7 +59,7 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
   const [done, setDone] = useState(false);
 
   async function handleSubmit() {
-    const formInput: EditEventFormInput = { title, type, locationType, address, onlineUrl, startAt, endAt, maxPeople };
+    const formInput: EditEventFormInput = { title, type, locationType, address, onlineUrl, startAt, endAt, maxPeople, accessibilityNotes, whatsappUrl };
     const clientErrors = validateEditEventForm(formInput, { currentType: event.type, hostRole, goingCount, timeZone });
     setErrors(clientErrors);
     if (hasEditEventFormErrors(clientErrors)) return;
@@ -99,6 +101,22 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
       <FormError message={errors.title ?? null} />
 
       <TextareaField label="descripción (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+
+      <TextareaField
+        label="accesibilidad (opcional)"
+        value={accessibilityNotes}
+        onChange={(e) => setAccessibilityNotes(e.target.value)}
+        placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
+      />
+      <FormError message={errors.accessibilityNotes ?? null} />
+
+      <TextField
+        label="grupo de WhatsApp (opcional)"
+        value={whatsappUrl}
+        onChange={(e) => setWhatsappUrl(e.target.value)}
+        placeholder="https://chat.whatsapp.com/..."
+      />
+      <FormError message={errors.whatsappUrl ?? null} />
 
       <div className="space-y-2">
         <p className="text-sm text-text-muted">tipo de plan</p>
