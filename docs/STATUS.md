@@ -200,12 +200,12 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 
 | Area (spec) | State | Note |
 |---|---|---|
-| Co-hosts (3.6, action matrix) | missing | Table, RLS and the "co-hosts manage the event" checks exist, but nobody can add or remove a co-host. |
-| Feed controls: no me interesa, ocultar host (3.7) | missing | No way to hide a plan or a host, and nothing to undo in the profile. |
+| Co-hosts (3.6, action matrix) | built (#51) | Table, RLS and the "co-hosts manage the event" checks exist, but nobody can add or remove a co-host. |
+| Feed controls: no me interesa, ocultar host (3.7) | built (#54); "menos de esto" still missing | No way to hide a plan or a host, and nothing to undo in the profile. |
 | Invite limits per month (3.5) | missing | Any member can create unlimited invite links. The spec allows 5 per month for members and 20 for trusted hosts. |
-| Event fields (3.6) | partial | No end time in the propose/edit form (the service accepts it). No accessibility notes, WhatsApp group link, age minimum or cover upload. |
-| Quiet hours 23:00-08:00 (3.10) | missing | Push sends at any hour. |
-| Data export (3.5) | missing | No "download my data" for members and no community export for admins. |
+| Event fields (3.6) | partial | End time on the propose form built (#55). No accessibility notes, WhatsApp group link, age minimum or cover upload. |
+| Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
+| Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |
 | Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
 | Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
 | Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
