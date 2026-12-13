@@ -269,12 +269,6 @@ export async function insertNotice(email: string, type: string, payload: Record<
   }
 }
 
-/**
- * Ticket 023: files a report about a person straight in Postgres (the UI
- * path is covered by safety.spec.ts) so the panel spec can start from a
- * known open report. Test setup only; the reports trigger fills community_id.
- */
-export async function insertUserReport(reporterEmail: string, targetEmail: string, communitySlug: string): Promise<void> {
 
 /**
  * Ticket 019: the join-request e2e spec needs communities in each access
@@ -297,12 +291,6 @@ export async function createCommunityDirect(
   const client = new PgClient({ connectionString });
   await client.connect();
   try {
-    await client.query(
-      `insert into public.reports (reporter_id, target_type, target_id, community_id, reason, details)
-       select r.id, 'user', t.id, c.id, 'harassment', 'reporte e2e del panel'
-         from auth.users r, auth.users t, public.communities c
-        where r.email = $1 and t.email = $2 and c.slug = $3`,
-      [reporterEmail, targetEmail, communitySlug],
     const { rows } = await client.query(
       `insert into public.communities (slug, name, access_mode, rules, created_by)
        select $1, $2, $3::public.community_access_mode, $4, u.id from auth.users u where u.email = $5
@@ -313,6 +301,31 @@ export async function createCommunityDirect(
       `insert into public.memberships (community_id, user_id, role, conduct_accepted_at)
        values ($1, $2, 'admin', (select conduct_accepted_at from public.users where id = $2))`,
       [rows[0].id, rows[0].created_by],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Ticket 023: files a report about a person straight in Postgres (the UI
+ * path is covered by safety.spec.ts) so the panel spec can start from a
+ * known open report. Test setup only; the reports trigger fills community_id.
+ */
+export async function insertUserReport(reporterEmail: string, targetEmail: string, communitySlug: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.reports (reporter_id, target_type, target_id, community_id, reason, details)
+       select r.id, 'user', t.id, c.id, 'harassment', 'reporte e2e del panel'
+         from auth.users r, auth.users t, public.communities c
+        where r.email = $1 and t.email = $2 and c.slug = $3`,
+      [reporterEmail, targetEmail, communitySlug],
     );
   } finally {
     await client.end();
