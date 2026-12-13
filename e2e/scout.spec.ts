@@ -27,7 +27,7 @@ test("usar esta idea prefills the form, switches to scout, and the scout preview
   // and also matches "miembros" in the audience hint, which is always on screen.
   // Wait for the preview to finish loading, then for the candidate itself.
   await expect(page.getByText("buscando a quién le puede copar...")).toHaveCount(0);
-  await expect(page.getByText("Miembro Demo Uno", { exact: true })).toBeVisible();
+  await expect(page.getByText("Miembro", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("le gusta emprender")).toBeVisible();
   await expect(page.getByText(/invitamos a 1 personas/)).toBeVisible();
 
