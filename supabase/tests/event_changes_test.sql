@@ -1,10 +1,11 @@
--- Ticket 010: cancel_event()/reschedule_event() (manages_event()-gated,
--- notify going RSVPs only, bump ics_sequence, no duplicate notice on a
--- no-op resubmit), set_rsvp()'s new rsvp_confirmation notification, and
--- get_event_attendees()'s block filter. Unique fixture slug
+-- Ticket 010 (as reshaped by ticket 027): cancel_event() is now a redirect to
+-- cancel_plan_cascade() (manages_event()-gated, bumps ics_sequence, notifies
+-- going/maybe/waitlist RSVPs), set_rsvp()'s new rsvp_confirmation
+-- notification, and get_event_attendees()'s block filter. reschedule_event()
+-- no longer exists (update_plan() replaced it; see unify_cancel_test.sql). Unique fixture slug
 -- ('faro-test-010b'), never 'faro' or 'faro-test'.
 begin;
-select plan(19);
+select plan(12);
 
 select test_helpers.create_community('faro-test-010b') as faro_id \gset
 
@@ -41,7 +42,7 @@ insert into public.rsvps (event_id, user_id, status) values
 call test_helpers.authenticate_as(:'outsider_id'::uuid);
 select throws_ok(
   format($sql$select public.cancel_event(%L)$sql$, :'cancel_event_id'::uuid),
-  'only the host or organizers can cancel this plan',
+  'only the host, a co-host, or an organizer/admin can cancel this event',
   'a non-managing member cannot cancel the plan'
 );
 call test_helpers.clear_authentication();
@@ -63,69 +64,23 @@ select is(
   'going2 gets an event_cancelled notification'
 );
 select is(
-  (select count(*)::int from public.notifications where user_id = :'waitlist_id'::uuid),
-  0,
-  'the waitlisted RSVP gets no cancellation notice'
+  (select count(*)::int from public.notifications where user_id = :'waitlist_id'::uuid and type = 'event_cancelled'),
+  1,
+  'the waitlisted RSVP gets a cancellation notice (ticket 013 widened the audience)'
 );
 select is(
-  (select count(*)::int from public.notifications where user_id = :'maybe_id'::uuid),
-  0,
-  '"maybe" gets no cancellation notice either - only going RSVPs'
+  (select count(*)::int from public.notifications where user_id = :'maybe_id'::uuid and type = 'event_cancelled'),
+  1,
+  '"maybe" gets a cancellation notice too'
 );
 
 call test_helpers.authenticate_as(:'host_id'::uuid);
 select throws_ok(
   format($sql$select public.cancel_event(%L)$sql$, :'cancel_event_id'::uuid),
-  'this plan is already cancelled, or does not exist',
+  'this event is already cancelled',
   'cancelling an already-cancelled plan is rejected, not double-notified'
 );
 call test_helpers.clear_authentication();
-
--- reschedule_event(): a second, separate event.
-insert into public.events (community_id, host_id, type, title, start_at, address, max_people, status)
-values (:'faro_id'::uuid, :'host_id'::uuid, 'casual_meetup', 'plan a reprogramar', now() + interval '2 days', 'direccion vieja', 10, 'published')
-returning id as resched_event_id \gset
-
-insert into public.rsvps (event_id, user_id, status) values
-  (:'resched_event_id'::uuid, :'going1_id'::uuid, 'going'),
-  (:'resched_event_id'::uuid, :'maybe_id'::uuid, 'maybe');
-
-call test_helpers.authenticate_as(:'outsider_id'::uuid);
-select throws_ok(
-  format($sql$select public.reschedule_event(%L, now() + interval '3 days')$sql$, :'resched_event_id'::uuid),
-  'only the host or organizers can reschedule this plan',
-  'a non-managing member cannot reschedule the plan'
-);
-call test_helpers.clear_authentication();
-
-call test_helpers.authenticate_as(:'host_id'::uuid);
-select public.reschedule_event(:'resched_event_id'::uuid, now() + interval '3 days', null, 'direccion nueva');
-call test_helpers.clear_authentication();
-
-select is((select address from public.events where id = :'resched_event_id'::uuid), 'direccion nueva', 'reschedule_event updates the address');
-select is((select ics_sequence from public.events where id = :'resched_event_id'::uuid), 1, 'an actual change bumps ics_sequence once');
-select is(
-  (select count(*)::int from public.notifications where user_id = :'going1_id'::uuid and type = 'event_changed'),
-  1,
-  'the going RSVP gets exactly one event_changed notification'
-);
-select is(
-  (select count(*)::int from public.notifications where user_id = :'maybe_id'::uuid and type = 'event_changed'),
-  0,
-  '"maybe" gets no change notice - only going RSVPs'
-);
-
--- Resubmitting the exact same address is a no-op: no new sequence bump, no second notification.
-call test_helpers.authenticate_as(:'host_id'::uuid);
-select public.reschedule_event(:'resched_event_id'::uuid, null, null, 'direccion nueva');
-call test_helpers.clear_authentication();
-
-select is((select ics_sequence from public.events where id = :'resched_event_id'::uuid), 1, 'resubmitting the same address does not bump the sequence again');
-select is(
-  (select count(*)::int from public.notifications where user_id = :'going1_id'::uuid and type = 'event_changed'),
-  1,
-  'resubmitting the same address does not send a second event_changed notification'
-);
 
 -- set_rsvp()'s new rsvp_confirmation notification.
 insert into public.events (community_id, host_id, type, title, start_at, max_people, status)
