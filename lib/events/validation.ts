@@ -20,6 +20,8 @@ export type ProposeEventFormInput = {
   address: string;
   onlineUrl: string;
   startAt: string; // datetime-local value
+  /** Optional end, datetime-local value; "" or missing for none (spec 3.6: start and end). */
+  endAt?: string;
   maxPeople: string;
   audience: EventAudience;
   repeatWeekly: boolean;
@@ -58,6 +60,15 @@ export function validateProposeEventForm(
     errors.startAt = "elegí un día y una hora";
   } else if (startAt.getTime() < Date.now()) {
     errors.startAt = "elegí una fecha futura";
+  }
+
+  if (input.endAt) {
+    const endAt = parseZonedLocal(input.endAt, timeZone);
+    if (Number.isNaN(endAt.getTime())) {
+      errors.endAt = "esa hora de fin no es válida";
+    } else if (!Number.isNaN(startAt.getTime()) && endAt.getTime() <= startAt.getTime()) {
+      errors.endAt = "el fin tiene que ser después del inicio";
+    }
   }
 
   const maxPeopleNumber = Number(input.maxPeople);

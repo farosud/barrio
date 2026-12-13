@@ -9,6 +9,7 @@
 // run finds nothing to claim.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildPushPayload } from "./payload";
+import { shouldHoldForQuietHours } from "./quiet-hours";
 import { createPushSenderFromEnv } from "./sender";
 import { createSupabasePushStore } from "./store";
 import type { PushSender, PushStore } from "./types";
@@ -26,25 +27,34 @@ export type PushJobResult = {
   failed: number;
   /** Pending rows another run had already claimed. */
   skipped: number;
+  /** Left pending because it is quiet hours (23:00-08:00) and the notice isn't urgent. */
+  heldForQuietHours: number;
 };
 
-const EMPTY_RESULT = { sent: 0, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0 };
+const EMPTY_RESULT = { sent: 0, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0, heldForQuietHours: 0 };
 
 export type RunPushJobOptions = {
   store: PushStore;
   sender: PushSender;
   now?: Date;
   limit?: number;
+  /** Hold non-urgent notices during quiet hours. On for the scheduled job (sendPendingPushes); tests of the core loop leave it off. */
+  quietHours?: boolean;
 };
 
 /** One pass: read what is pending, claim each pair, send the claimed ones, record what happened. */
-export async function runPushJob({ store, sender, now = new Date(), limit = PUSH_BATCH_LIMIT }: RunPushJobOptions): Promise<PushJobResult> {
+export async function runPushJob({ store, sender, now = new Date(), limit = PUSH_BATCH_LIMIT, quietHours = false }: RunPushJobOptions): Promise<PushJobResult> {
   const result: PushJobResult = { enabled: true, ...EMPTY_RESULT };
   // A device the push service just reported gone: skip its other notices in this pass.
   const goneSubscriptions = new Set<string>();
 
   for (const pending of await store.listPending(limit, now)) {
     if (goneSubscriptions.has(pending.subscriptionId)) continue;
+    // Quiet hours (spec 3.10): leave it unclaimed so a run after 08:00 sends it.
+    if (quietHours && shouldHoldForQuietHours(pending.type, now)) {
+      result.heldForQuietHours += 1;
+      continue;
+    }
 
     if (!(await store.claim(pending.notificationId, pending.subscriptionId))) {
       result.skipped += 1;
@@ -81,6 +91,8 @@ export type SendPendingPushesOptions = {
   /** Tests pass a fake. When omitted, the real sender is built from env - or not at all. */
   sender?: PushSender | null;
   log?: (message: string) => void;
+  /** Defaults to true: 23:00-08:00 Mendoza, non-urgent notices wait. */
+  quietHours?: boolean;
 };
 
 /**
@@ -104,6 +116,7 @@ export async function sendPendingPushes(supabase: SupabaseClient, options: SendP
     sender,
     now: options.now,
     limit: options.limit,
+    quietHours: options.quietHours ?? true,
   });
   log(
     `sent ${result.sent} push(es), removed ${result.removedSubscriptions} expired subscription(s), ` +

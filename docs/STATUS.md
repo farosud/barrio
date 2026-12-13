@@ -194,6 +194,31 @@ All times America/Mendoza.
   - **Decisions**: (1) the cohort lives in a table of its own, `wave_members`, not columns on `memberships` (spec section 4 says `memberships.wave_id`), because memberships rows are readable by co-members and the cohort is for organizers, admins and the person themself; the tag is copied at join time. (2) Admins only manage waves (organizers can read them). (3) Opening is manual (one button); `opens_at` is the planned date shown to the admin, and nothing opens by itself yet (no scheduler in the repo). (4) The date input is read as Argentina time (UTC-3). (5) The waitlist is "people who followed a wave link and asked to wait", since an invite-only community cannot be found otherwise; bulk CSV or WhatsApp import stays out of scope. (6) Closing sends no notice. (7) A closed wave cannot reopen.
   - Migrations: `20261213200001` to `200004` (`ticket018_*`). Tests: `lib/waves/validation.test.ts` and extra cases in `lib/notifications/*.test.ts` (unit); pgTAP `supabase/tests/waves_test.sql` (fixtures `faro-test-018`, `faro-test-018-other`); e2e `e2e/waves.spec.ts`.
 
+## P0 gaps (13 Dec)
+
+Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `main` at 92bffc3 (after #48), the tickets and the mockups. Built and shipped areas aren't repeated here. Email channels are built but don't send on the preview, because Resend isn't wired.
+
+| Area (spec) | State | Note |
+|---|---|---|
+| Co-hosts (3.6, action matrix) | missing | Table, RLS and the "co-hosts manage the event" checks exist, but nobody can add or remove a co-host. |
+| Feed controls: no me interesa, ocultar host (3.7) | missing | No way to hide a plan or a host, and nothing to undo in the profile. |
+| Invite limits per month (3.5) | missing | Any member can create unlimited invite links. The spec allows 5 per month for members and 20 for trusted hosts. |
+| Event fields (3.6) | partial | No end time in the propose/edit form (the service accepts it). No accessibility notes, WhatsApp group link, age minimum or cover upload. |
+| Quiet hours 23:00-08:00 (3.10) | missing | Push sends at any hour. |
+| Data export (3.5) | missing | No "download my data" for members and no community export for admins. |
+| Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
+| Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
+| Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
+| Waitlist and confirmations (3.6, 3.9) | partial | The waitlist auto-promotes right away. No 6-hour claim window, no 24-hour "¿seguís yendo?" ask, no reserved seats for new members, no overbooking. |
+| Local time when different (3.21) | missing | Times show in the community zone only (fixed in QA-01); there's no second "tu hora" line for members abroad. |
+| Link import re-sync every 6 hours (3.6) | missing | Import runs once, when the plan is proposed. |
+| Account security (3.1) | missing | No device and session list, no TOTP 2FA, no 5-failure cooldown, no breached-password check. Reset links last 15 minutes instead of 30 (Supabase shares one OTP expiry; open since ticket 003). |
+| Platform admin basics (2, 3.22) | missing | No staff role, health overview or moderation console. |
+| Roles and permissions screen (2, mockup 11) | differs from spec | Permissions are fixed by decision (brief). Roles change from panel > miembros. |
+| Community admin (2) | partial | Ajustes has the description and rules. No cover or accent colour, no integrations, no data export. |
+| Safety: emergency info, "necesito ayuda" (2, 3.16) | missing | No emergency info screen and no help button on the event. |
+| Google sign-in (3.1) | partial | Built but off until Emi provides OAuth keys. |
+
 ## Open
 
 - P0a tickets 004 to 011 (see `docs/tickets/`). Ticket 004 can start once tickets 002 and 003 are merged.
