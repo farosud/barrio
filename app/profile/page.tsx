@@ -8,7 +8,6 @@ import { ChipInput } from "@/components/ui/chip-checkbox";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
 import {
