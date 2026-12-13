@@ -8,4 +8,5 @@ export * from "./role-change";
 export * from "./feedback";
 export * from "./event-management";
 export * from "./check-in";
+export * from "./panel";
 export * from "./announcements";

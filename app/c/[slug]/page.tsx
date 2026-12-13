@@ -14,6 +14,7 @@ import { canApprove } from "@/lib/policy";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listWeeklyFeed, localDateKey, type FormatFilter } from "@/lib/feed/service";
+import { canOpenPanel } from "@/lib/policy";
 import { getUnreadCount } from "@/lib/notifications/inbox-service";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { dismissSocialsNudgeAction } from "@/lib/profile/actions";
@@ -125,6 +126,11 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
             <Link href={`/c/${slug}/invites`} className="text-highlight underline">
               invitar gente
             </Link>
+            {canOpenPanel(ctx.role) ? (
+              <Link href={`/c/${slug}/panel`} className="text-highlight underline">
+                panel
+              </Link>
+            ) : null}
             <Link href={`/c/${slug}/planes/pasados`} className="text-highlight underline">
               mis planes · pasados
             </Link>

@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { PanelShell } from "@/components/panel/panel-shell";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { TextareaField } from "@/components/ui/textarea";
+import { requirePanelAccess } from "@/lib/panel/access";
+import { formatPanelDateTime } from "@/lib/panel/format";
+import { setReportStatusAction } from "@/lib/panel/actions";
+import { getReportQueue, type PanelReport } from "@/lib/panel/service";
+import { REPORT_REASONS } from "@/lib/safety/report-reasons";
+import { reportStatusLabel } from "@/lib/safety/report-status";
+
+// Reads the member's session and the report queue per request - never prerendered.
+export const instant = false;
+
+type ReportsPageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ estado?: string; ok?: string; error?: string }>;
+};
+
+const FILTERS = [
+  { value: "abiertos", label: "abiertos" },
+  { value: "resuelto", label: "resueltos" },
+  { value: "todos", label: "todos" },
+] as const;
+
+function reasonLabel(value: string): string {
+  return REPORT_REASONS.find((reason) => reason.value === value)?.label ?? value;
+}
+
+function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: string; timeZone: string }) {
+  const targetHref =
+    report.targetType === "event" ? `/c/${slug}/events/${report.targetId}` : `/c/${slug}/members/${report.targetId}`;
+  return (
+    <Card className="space-y-2" data-testid="report-card">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold">
+            {report.targetType === "event" ? "plan" : "persona"}:{" "}
+            <Link href={targetHref} className="text-highlight underline">
+              {report.targetLabel ?? "sin nombre"}
+            </Link>
+          </p>
+          <p className="text-xs text-text-muted">
+            {reasonLabel(report.reason)} · de {report.reporterName ?? "sin nombre"} ·{" "}
+            {formatPanelDateTime(report.createdAt, timeZone)}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1 text-xs">
+          <span className="rounded-full bg-bg-sheet px-2 py-0.5">{reportStatusLabel(report.status)}</span>
+          {report.adminOnly ? <span className="text-warning">solo admins</span> : null}
+        </div>
+      </div>
+      {report.details ? <p className="text-sm text-text-primary">{report.details}</p> : null}
+
+      {report.status === "resuelto" ? (
+        <p className="text-sm text-text-muted">nota: {report.resolutionNote}</p>
+      ) : (
+        <div className="space-y-2">
+          {report.status === "recibido" ? (
+            <form action={setReportStatusAction}>
+              <input type="hidden" name="slug" value={slug} />
+              <input type="hidden" name="report_id" value={report.reportId} />
+              <input type="hidden" name="status" value="en_revision" />
+              <Button type="submit" variant="secondary">
+                marcar en revisión
+              </Button>
+            </form>
+          ) : null}
+          <form action={setReportStatusAction} className="space-y-2">
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="report_id" value={report.reportId} />
+            <input type="hidden" name="status" value="resuelto" />
+            <TextareaField label="nota de resolución" name="note" id={`note-${report.reportId}`} rows={2} required placeholder="qué hicimos" />
+            <Button type="submit" variant="primary">
+              resolver
+            </Button>
+          </form>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Ticket 023: reports queue (spec 3.16, mockup 09). get_report_queue()
+ * already leaves out what the caller must not see - reports about an
+ * organizer or admin for organizers, and any report about the caller - so
+ * this page just renders what it gets. Status changes go through
+ * set_report_status(), which logs who and when.
+ */
+export default async function PanelReportsPage({ params, searchParams }: ReportsPageProps) {
+  const { slug } = await params;
+  const { estado, ok, error } = await searchParams;
+  const ctx = await requirePanelAccess(slug);
+  const filter = FILTERS.find((f) => f.value === estado)?.value ?? "abiertos";
+  const all = await getReportQueue(ctx.supabase, ctx.communityId);
+  const reports =
+    filter === "abiertos" ? all.filter((r) => r.status !== "resuelto") : filter === "resuelto" ? all.filter((r) => r.status === "resuelto") : all;
+
+  return (
+    <PanelShell ctx={ctx} active="reportes" title="reportes" ok={ok} error={error}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="filtrar reportes">
+        {FILTERS.map((f) => (
+          <Link key={f.value} href={`/c/${slug}/panel/reportes?estado=${f.value}`}>
+            <Chip selected={f.value === filter} tabIndex={-1}>
+              {f.label}
+            </Chip>
+          </Link>
+        ))}
+      </div>
+      {reports.length === 0 ? <p className="text-text-muted">no hay reportes acá.</p> : null}
+      <div className="space-y-3">
+        {reports.map((report) => (
+          <ReportCard key={report.reportId} report={report} slug={slug} timeZone={ctx.communityTimeZone} />
+        ))}
+      </div>
+    </PanelShell>
+  );
+}

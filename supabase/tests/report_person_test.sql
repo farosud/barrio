@@ -88,7 +88,7 @@ call test_helpers.clear_authentication();
 call test_helpers.authenticate_as(:'reporter_id'::uuid);
 select throws_ok(
   format($sql$select public.set_report_status(%L::uuid, 'en_revision')$sql$, :'report_id'::uuid),
-  'only an organizer or admin of that community can update this report',
+  'no podés gestionar este reporte',
   'the reporter themself cannot change the status'
 );
 call test_helpers.clear_authentication();
@@ -96,7 +96,7 @@ call test_helpers.clear_authentication();
 call test_helpers.authenticate_as(:'target_id'::uuid);
 select throws_ok(
   format($sql$select public.set_report_status(%L::uuid, 'en_revision')$sql$, :'report_id'::uuid),
-  'only an organizer or admin of that community can update this report',
+  'no podés gestionar este reporte',
   'the reported person cannot change the status either'
 );
 call test_helpers.clear_authentication();
@@ -117,7 +117,7 @@ select is(
 call test_helpers.authenticate_as(:'organizer_id'::uuid);
 select throws_ok(
   format($sql$select public.set_report_status(%L::uuid, 'archivado')$sql$, :'report_id'::uuid),
-  'invalid report status',
+  'estado de reporte inválido',
   'an unknown status value is rejected'
 );
 call test_helpers.clear_authentication();
@@ -130,7 +130,7 @@ select test_helpers.add_membership(:'other_faro_id'::uuid, :'other_organizer_id'
 call test_helpers.authenticate_as(:'other_organizer_id'::uuid);
 select throws_ok(
   format($sql$select public.set_report_status(%L::uuid, 'resuelto')$sql$, :'report_id'::uuid),
-  'only an organizer or admin of that community can update this report',
+  'no podés gestionar este reporte',
   'an organizer of a different community cannot update this report'
 );
 call test_helpers.clear_authentication();

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { needsOnboarding } from "@/lib/onboarding/steps";
 import { getMemberCommunities } from "@/lib/communities/service";
+import { getMySuspensions } from "@/lib/panel/service";
 
 // Reads the member's session and onboarding status per request - never prerendered.
 export const instant = false;
@@ -36,6 +37,21 @@ export default async function Home() {
         <p className="text-text-primary">
           todavía no confirmaste tu email - podés seguir mirando, pero vas a necesitar confirmarlo para anotarte a planes o
           proponer uno.
+        </p>
+      </AuthShell>
+    );
+  }
+
+  // Ticket 023: a suspended member is outside every community until the
+  // suspension ends (RLS), so say why instead of the "no community" screen.
+  const suspensions = await getMySuspensions(supabase);
+  const firstSuspension = suspensions[0];
+  if (firstSuspension) {
+    const until = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long" }).format(new Date(firstSuspension.suspendedUntil));
+    return (
+      <AuthShell title="estás suspendido por un tiempo" subtitle={data.user.email ?? undefined}>
+        <p className="text-text-primary">
+          tu acceso a {firstSuspension.communityName} está pausado hasta el {until}. si pensás que es un error, hablá con quien organiza la comunidad.
         </p>
       </AuthShell>
     );

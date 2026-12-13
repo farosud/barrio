@@ -1,6 +1,6 @@
 # Ticket 023 — Organizer and admin panels: members and reports queue (P0b)
 
-**Status:** open, P0b  
+**Status:** in review, P0b  
 **Branch:** `ticket/023-organizer-panels`  
 **Depends on:** tickets 005, 010, 016  
 **Rule:** Open a PR from the ticket branch. Do not merge. Do not push to `main`. Emi approves every merge. Local only: no deploys, no hosted services, no secrets in the repo.
