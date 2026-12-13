@@ -81,3 +81,25 @@ test("rejects a wrong-network social URL and resumes mid-onboarding after leavin
   await page.goto("/onboarding");
   await page.waitForURL(/\/onboarding\/agent/);
 });
+
+test("repeated taps on seguir while the first save is in flight still advance once", async ({ page }) => {
+  await joinFaroAndVerify(page, "onboarding-double-tap");
+  await page.waitForURL(/\/onboarding\/interests/);
+
+  // Count server-action POSTs: extra taps must not queue extra submissions.
+  let actionPosts = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.headers()["next-action"]) actionPosts += 1;
+  });
+
+  await page.getByText("correr", { exact: true }).click();
+  const seguir = page.getByRole("button", { name: /seguir|guardando/ });
+  await seguir.click();
+  // The button disables itself while the action runs, so these taps are no-ops.
+  await seguir.click({ force: true, timeout: 2000 }).catch(() => {});
+  await seguir.click({ force: true, timeout: 2000 }).catch(() => {});
+
+  await page.waitForURL(/\/onboarding\/city/);
+  await expect(page.getByRole("heading", { name: "¿dónde andás?" })).toBeVisible();
+  expect(actionPosts).toBe(1);
+});

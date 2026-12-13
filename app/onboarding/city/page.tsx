@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { ChipInput } from "@/components/ui/chip-checkbox";
 import { TextField } from "@/components/ui/text-field";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
@@ -40,9 +40,9 @@ export default async function CityStepPage() {
           placeholder="ej. quinta sección"
           defaultValue={profilePrivate?.zones?.[0] ?? ""}
         />
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
           seguir
-        </Button>
+        </SubmitButton>
       </form>
     </OnboardingShell>
   );
