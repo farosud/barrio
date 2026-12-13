@@ -7,3 +7,4 @@ export * from "./verification";
 export * from "./role-change";
 export * from "./feedback";
 export * from "./event-management";
+export * from "./check-in";
