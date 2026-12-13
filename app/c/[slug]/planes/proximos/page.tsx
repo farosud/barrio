@@ -54,24 +54,31 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
         ) : (
           <div className="space-y-3">
             {upcoming.map((rsvp) => (
-              <Link key={rsvp.eventId} href={`/c/${slug}/events/${rsvp.eventId}`}>
-                <Card className="space-y-2">
-                  <p className="text-lg font-medium">{rsvp.event.title}</p>
-                  <p className="text-sm text-text-muted">
-                    {new Date(rsvp.event.startAt).toLocaleDateString("es-AR", {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                    })}{" "}
-                    ·{" "}
-                    {new Date(rsvp.event.startAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
-                  </p>
-                  <p className="text-sm text-highlight">
-                    {STATUS_LABELS[rsvp.status]}
-                    {rsvp.status === "waitlist" && rsvp.waitlistPosition ? ` · posición ${rsvp.waitlistPosition}` : ""}
-                  </p>
-                </Card>
-              </Link>
+              <div key={rsvp.eventId} className="space-y-1">
+                <Link href={`/c/${slug}/events/${rsvp.eventId}`}>
+                  <Card className="space-y-2">
+                    <p className="text-lg font-medium">{rsvp.event.title}</p>
+                    <p className="text-sm text-text-muted">
+                      {new Date(rsvp.event.startAt).toLocaleDateString("es-AR", {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                      })}{" "}
+                      ·{" "}
+                      {new Date(rsvp.event.startAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                    <p className="text-sm text-highlight">
+                      {STATUS_LABELS[rsvp.status]}
+                      {rsvp.status === "waitlist" && rsvp.waitlistPosition ? ` · posición ${rsvp.waitlistPosition}` : ""}
+                    </p>
+                  </Card>
+                </Link>
+                {rsvp.status === "going" ? (
+                  <Link href={`/c/${slug}/events/${rsvp.eventId}/ticket`} className="block px-1 text-right text-xs text-highlight underline">
+                    mi entrada →
+                  </Link>
+                ) : null}
+              </div>
             ))}
           </div>
         )}
