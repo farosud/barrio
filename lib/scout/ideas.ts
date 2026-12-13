@@ -1,6 +1,7 @@
 // Ticket 012: ranks the curated idea templates for a member and picks the
 // next calendar occurrence an idea's weekday/time prefill into. Pure
 // functions, unit tested without Docker.
+import { toZonedLocal } from "@/lib/time/zone";
 import { IDEA_TEMPLATES, type IdeaTemplate } from "./idea-templates";
 
 export type IdeaSignals = {
@@ -48,21 +49,16 @@ export function rankIdeas(signals: IdeaSignals, templates: readonly IdeaTemplate
 }
 
 /**
- * The next date (today or later) matching `weekday`/`time`, used to
- * prefill "usar esta idea" - the member can edit the day and time before
- * sending (ticket 012 scope), this is only a starting point.
+ * The next time an idea's weekday + "HH:mm" comes up, as a datetime-local
+ * value in the community's zone (the propose form's own format). Uses the
+ * zone's calendar, not the browser's or the server's.
  */
-export function nextOccurrence(weekday: number, time: string, from: Date = new Date()): Date {
-  const [hours, minutes] = time.split(":").map(Number);
-  const result = new Date(from);
-  result.setHours(hours, minutes, 0, 0);
-
-  const dayDiff = (weekday - result.getDay() + 7) % 7;
-  result.setDate(result.getDate() + dayDiff);
-
-  if (result.getTime() <= from.getTime()) {
-    result.setDate(result.getDate() + 7);
-  }
-
-  return result;
+export function nextOccurrenceLocal(weekday: number, time: string, timeZone: string, from: Date = new Date()): string {
+  const [datePart, clock] = toZonedLocal(from, timeZone).split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+  const today = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  let dayDiff = (weekday - today + 7) % 7;
+  if (dayDiff === 0 && time <= clock) dayDiff = 7;
+  const target = new Date(Date.UTC(year, month - 1, day + dayDiff));
+  return target.toISOString().slice(0, 10) + "T" + time;
 }

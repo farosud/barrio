@@ -29,6 +29,7 @@ import { BlockConfirm } from "@/components/safety/block-confirm";
 import { getAnnouncementsRemaining, listEventAnnouncements } from "@/lib/announcements/service";
 import { announcementClosedReason } from "@/lib/announcements/validation";
 import { formatNoticeAge } from "@/lib/notifications/inbox";
+import { formatDay, formatClock } from "@/lib/time/zone";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -163,8 +164,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           <p className="font-mono text-xs tracking-widest text-text-muted uppercase">{EVENT_TYPE_LABELS[event.type]}</p>
           <h1 className="text-2xl font-semibold tracking-tight lowercase">{event.title}</h1>
           <p className="text-text-muted">
-            {startDate.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })} ·{" "}
-            {startDate.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}
+            {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
+            {formatClock(startDate, ctx.communityTimeZone)}
           </p>
         </header>
 

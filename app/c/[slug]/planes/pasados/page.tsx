@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listPastGoingEvents } from "@/lib/feedback/service";
+import { formatDay } from "@/lib/time/zone";
 
 // Reads the member's own RSVP/feedback history per request - never prerendered.
 export const instant = false;
@@ -42,7 +43,7 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
               <Card key={event.id} className="space-y-2">
                 <p className="text-lg font-medium">{event.title}</p>
                 <p className="text-sm text-text-muted">
-                  {new Date(event.startAt).toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" })}
+                  {formatDay(event.startAt, ctx.communityTimeZone, { weekday: "short", day: "numeric", month: "short" })}
                 </p>
                 {event.feedbackSubmitted ? (
                   <p className="text-sm text-text-muted">ya dejaste tu feedback →</p>

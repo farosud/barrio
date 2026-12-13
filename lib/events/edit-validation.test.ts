@@ -97,3 +97,17 @@ describe("validateEditEventForm", () => {
     expect(errors.type).toBeUndefined();
   });
 });
+
+describe("validateEditEventForm time zone", () => {
+  it("reads startAt and endAt in the community zone", () => {
+    const mendozaWall = (offsetHours: number) =>
+      new Date(Date.now() + offsetHours * 60 * 60 * 1000 - 3 * 60 * 60 * 1000).toISOString().slice(0, 16);
+    const options = { ...baseOptions, timeZone: "America/Argentina/Mendoza" };
+    expect(validateEditEventForm({ ...baseInput, startAt: mendozaWall(1) }, options).startAt).toBeUndefined();
+    expect(validateEditEventForm({ ...baseInput, startAt: mendozaWall(-1) }, options).startAt).toBe("elegí una fecha futura");
+    expect(
+      validateEditEventForm({ ...baseInput, startAt: mendozaWall(2), endAt: mendozaWall(1) }, options).endAt,
+    ).toBe("el fin tiene que ser después del inicio");
+  });
+});
+
