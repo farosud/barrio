@@ -128,6 +128,10 @@ export function describeNotice(
   event: NoticeEvent | null,
   extras: NoticeExtras = {},
 ): NoticeView {
+  if (notice.type === "join_request_approved" || notice.type === "join_request_declined") {
+    return describeJoinRequestNotice(notice.type, notice.payload);
+  }
+
   const name = event?.title.trim() || textField(notice.payload, "title");
   const plan = name ? `"${name}"` : "un plan";
   const copy = copyFor(notice.type, plan, notice.payload, extras);
@@ -148,6 +152,33 @@ export function describeNotice(
     return { title: copy.title, detail: details.join(" ") || null, href: `${eventHref}/feedback`, linkLabel: "dejar feedback" };
   }
   return { title: copy.title, detail: details.join(" ") || null, href: eventHref, linkLabel: "ver el plan" };
+}
+
+// Ticket 019: the join-request notices are about a community, not a plan. The
+// payload (written by decide_join_request()) carries community_id,
+// community_slug and community_name and nothing else - never who decided.
+const COMMUNITY_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+function describeJoinRequestNotice(type: string, payload: Record<string, unknown>): NoticeView {
+  const name = textField(payload, "community_name");
+  const community = name ? `"${name}"` : "la comunidad";
+  const rawSlug = payload.community_slug;
+  const slug = typeof rawSlug === "string" && COMMUNITY_SLUG_PATTERN.test(rawSlug) ? rawSlug : null;
+
+  if (type === "join_request_approved") {
+    return {
+      title: `te aprobaron en ${community}`,
+      detail: "ya sos parte de la comunidad.",
+      href: slug ? `/c/${slug}` : null,
+      linkLabel: "ir a la comunidad",
+    };
+  }
+  return {
+    title: `no aprobaron tu solicitud en ${community}`,
+    detail: "podés volver a intentar en unos días.",
+    href: slug ? `/c/${slug}/unirme` : null,
+    linkLabel: "ver la comunidad",
+  };
 }
 
 /** The badge text: null for nothing unread, the number up to 9, then "9+". */
