@@ -1,5 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { preferenceTypeFor } from "./types";
+import {
+  IN_APP_PREFERENCE_LABELS,
+  IN_APP_PREFERENCE_TYPES,
+  NOTIFICATION_PREFERENCE_TYPES,
+  inAppPreferenceTypeFor,
+  isEmailPreferenceType,
+  isInAppPreferenceType,
+  preferenceTypeFor,
+} from "./types";
+
+describe("in-app preference types (ticket 021)", () => {
+  it("keeps ticket 010's five email types unchanged", () => {
+    expect(NOTIFICATION_PREFERENCE_TYPES).toEqual([
+      "reminder",
+      "rsvp_confirmation",
+      "event_changed",
+      "event_cancelled",
+      "feedback_request",
+    ]);
+  });
+
+  it("adds scout_invite and plan_decision as in-app-only types, each with a label", () => {
+    expect(IN_APP_PREFERENCE_TYPES).toEqual([...NOTIFICATION_PREFERENCE_TYPES, "scout_invite", "plan_decision"]);
+    for (const type of IN_APP_PREFERENCE_TYPES) {
+      expect(IN_APP_PREFERENCE_LABELS[type]).toBeTruthy();
+    }
+    expect(isEmailPreferenceType("scout_invite")).toBe(false);
+    expect(isEmailPreferenceType("plan_decision")).toBe(false);
+    expect(isEmailPreferenceType("reminder")).toBe(true);
+    expect(isInAppPreferenceType("plan_decision")).toBe(true);
+    expect(isInAppPreferenceType("made_up")).toBe(false);
+  });
+
+  it("maps every notice kind to the switch that hides it", () => {
+    expect(inAppPreferenceTypeFor("reminder_24h")).toBe("reminder");
+    expect(inAppPreferenceTypeFor("reminder_2h")).toBe("reminder");
+    expect(inAppPreferenceTypeFor("plan_approved")).toBe("plan_decision");
+    expect(inAppPreferenceTypeFor("plan_declined")).toBe("plan_decision");
+    expect(inAppPreferenceTypeFor("plan_changes_requested")).toBe("plan_decision");
+    expect(inAppPreferenceTypeFor("scout_invite")).toBe("scout_invite");
+    expect(inAppPreferenceTypeFor("event_cancelled")).toBe("event_cancelled");
+  });
+
+  it("has no switch for a kind it doesn't know (always shown)", () => {
+    expect(inAppPreferenceTypeFor("something_from_a_later_ticket")).toBeNull();
+  });
+});
 
 describe("preferenceTypeFor", () => {
   it("maps both reminder kinds to the single 'reminder' preference", () => {

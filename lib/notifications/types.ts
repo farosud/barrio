@@ -47,3 +47,57 @@ export function preferenceTypeFor(type: NotificationType): NotificationPreferenc
   if (type === "reminder_24h" || type === "reminder_2h") return "reminder";
   return type;
 }
+
+// --- Ticket 021: the in-app inbox (/avisos) ---------------------------------
+//
+// NotificationType / NotificationPreferenceType above stay exactly ticket
+// 010's EMAIL set on purpose: lib/notifications/job.ts and templates.ts are
+// keyed by them, and no email exists for the kinds below. The inbox knows
+// more kinds than the mailer does.
+
+/** Every kind the inbox has copy for. notifications.type is plain text, so an unknown kind can still show up - lib/notifications/inbox.ts falls back to generic copy for it. */
+export type InboxNotificationType =
+  | NotificationType
+  | "scout_invite"
+  | "plan_approved"
+  | "plan_declined"
+  | "plan_changes_requested"
+  | "join_request_approved"
+  | "join_request_declined";
+
+/**
+ * notification_preferences.type for the "en la app" switch: ticket 010's
+ * five plus two in-app-only ones. "plan_decision" covers plan_approved,
+ * plan_declined and plan_changes_requested, the same way "reminder" covers
+ * both reminder kinds. Mirrors public.notification_preference_type() (SQL),
+ * which is what actually filters the inbox.
+ */
+export type InAppPreferenceType = NotificationPreferenceType | "scout_invite" | "plan_decision";
+
+export const IN_APP_PREFERENCE_TYPES: InAppPreferenceType[] = [
+  ...NOTIFICATION_PREFERENCE_TYPES,
+  "scout_invite",
+  "plan_decision",
+];
+
+export const IN_APP_PREFERENCE_LABELS: Record<InAppPreferenceType, string> = {
+  ...NOTIFICATION_PREFERENCE_LABELS,
+  scout_invite: "invitaciones a planes pensados para gente como vos",
+  plan_decision: "respuesta a un plan que propusiste (aprobado, rechazado o con cambios)",
+};
+
+/** True for the five types that also have an email (ticket 010). */
+export function isEmailPreferenceType(type: string): type is NotificationPreferenceType {
+  return (NOTIFICATION_PREFERENCE_TYPES as string[]).includes(type);
+}
+
+export function isInAppPreferenceType(type: string): type is InAppPreferenceType {
+  return (IN_APP_PREFERENCE_TYPES as string[]).includes(type);
+}
+
+/** Which "en la app" switch hides a given notice kind - null for a kind with no switch (always shown). */
+export function inAppPreferenceTypeFor(type: string): InAppPreferenceType | null {
+  if (type === "reminder_24h" || type === "reminder_2h") return "reminder";
+  if (type === "plan_approved" || type === "plan_declined" || type === "plan_changes_requested") return "plan_decision";
+  return isInAppPreferenceType(type) ? type : null;
+}

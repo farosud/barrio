@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
-import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
@@ -49,7 +49,7 @@ export default async function FeedbackPage({ params }: FeedbackPageProps) {
         <AuthShell title={event.title} subtitle={ctx.communityName}>
           <p className="text-text-primary">{message}</p>
         </AuthShell>
-        <BottomTabBar communitySlug={slug} />
+        <MemberTabBar communitySlug={slug} />
       </div>
     );
   }
@@ -67,7 +67,7 @@ export default async function FeedbackPage({ params }: FeedbackPageProps) {
         eventEndAt={event.endAt}
         attendees={attendees}
       />
-      <BottomTabBar communitySlug={slug} />
+      <MemberTabBar communitySlug={slug} />
     </div>
   );
 }

@@ -63,6 +63,11 @@ test("a person requests to join, the admin approves, and the person lands in the
   await expect(personPage.getByRole("heading", { name: `esta semana en ${name.toLowerCase()}` })).toBeVisible();
   await expect(personPage.getByText("reglas de la comunidad")).toBeVisible();
 
+  // The approval shows up in the person's inbox (ticket 021) with a link to the community.
+  await personPage.goto("/avisos");
+  await expect(personPage.getByText(`te aprobaron en "${name}"`)).toBeVisible();
+  await expect(personPage.locator(`a[href="/c/${slug}"]:visible`).first()).toBeVisible();
+
   await adminContext.close();
   await personContext.close();
 });

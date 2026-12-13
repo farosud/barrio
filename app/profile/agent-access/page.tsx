@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CreateTokenForm } from "@/components/agent-tokens/create-token-form";
@@ -96,7 +96,7 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
         </div>
       </main>
 
-      <BottomTabBar active="perfil" communitySlug={communitySlug} />
+      <MemberTabBar active="perfil" communitySlug={communitySlug} />
     </div>
   );
 }
