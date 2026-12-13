@@ -28,6 +28,9 @@ test("the private calendar feed works, then 404s immediately after rotation", as
   await page.goto("/profile/calendar");
   await page.getByRole("button", { name: "generar mi link" }).click();
 
+  await expect(page.getByText(/tenés un link activo/)).toBeVisible();
+  await expect(page.getByText("todavía no generaste un link")).toHaveCount(0);
+
   const feedUrlText = await page.getByText(/\/calendar\/.+\.ics$/).textContent();
   const feedUrl = feedUrlText!.trim();
   expect(feedUrl).toMatch(/\/calendar\/[0-9a-f]{64}\.ics$/);

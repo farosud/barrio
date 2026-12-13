@@ -1,5 +1,4 @@
 import { PanelShell } from "@/components/panel/panel-shell";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/text-field";
 import { TextareaField } from "@/components/ui/textarea";
@@ -9,6 +8,7 @@ import { runTrustedHostPromotionAction, setTrustedHostPromotionAction, updateSet
 import { getCommunitySettings, type AccessMode } from "@/lib/panel/service";
 import { canEditSettings } from "@/lib/policy";
 import { TRUSTED_HOST_RULES } from "@/lib/promotion/rules";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and the community's settings per request - never prerendered.
 export const instant = false;
@@ -77,9 +77,9 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
 
           <TextareaField label="reglas de la comunidad" name="rules" rows={6} defaultValue={settings.rules ?? ""} maxLength={2000} />
 
-          <Button type="submit" variant="primary" className="w-full">
+          <SubmitButton variant="primary" className="w-full">
             guardar ajustes
-          </Button>
+          </SubmitButton>
         </form>
       )}
 
@@ -101,16 +101,16 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
               <input type="radio" name="mode" value="manual" defaultChecked={settings.trustedHostPromotion === "manual"} />
               manual
             </label>
-            <Button type="submit" variant="secondary">
+            <SubmitButton variant="secondary">
               guardar
-            </Button>
+            </SubmitButton>
           </form>
           {settings.trustedHostPromotion === "auto" ? (
             <form action={runTrustedHostPromotionAction}>
               <input type="hidden" name="slug" value={slug} />
-              <Button type="submit" variant="secondary">
+              <SubmitButton variant="secondary">
                 revisar ahora
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
         </section>

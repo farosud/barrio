@@ -1,7 +1,7 @@
 import { AuthNotice, AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { requestPasswordResetAction } from "@/lib/auth/actions";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads searchParams per request (the "sent" confirmation) - never prerendered.
 export const instant = false;
@@ -21,9 +21,9 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
 
       <form action={requestPasswordResetAction} className="space-y-4">
         <TextField label="email" name="email" type="email" autoComplete="email" required />
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full">
           mandar link
-        </Button>
+        </SubmitButton>
       </form>
     </AuthShell>
   );

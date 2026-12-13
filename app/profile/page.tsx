@@ -29,6 +29,8 @@ import { AVAILABILITY_SLOTS, CITIES, INTERESTS } from "@/lib/onboarding/taxonomy
 import { computeProfileCompletion } from "@/lib/onboarding/completion";
 import { getMyReliability } from "@/lib/reliability/service";
 import { RELIABILITY_COPY, reliabilityDetail, reliabilityHeadline } from "@/lib/reliability/copy";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { PendingSubmit } from "@/components/ui/pending-submit";
 
 // Reads the member's session and saved profile per request - never prerendered.
 export const instant = false;
@@ -131,9 +133,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             <TextField label="nombre" name="display_name" defaultValue={profile?.display_name ?? ""} />
             <TextField label="bio" name="bio" defaultValue={profile?.bio ?? ""} />
             <TextField label="qué buscás en barrio" name="goals" defaultValue={profile?.goals ?? ""} />
-            <Button type="submit" variant="secondary" className="w-full">
+            <SubmitButton variant="secondary" className="w-full">
               guardar
-            </Button>
+            </SubmitButton>
           </form>
         </Card>
 
@@ -158,12 +160,11 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                   <form action={toggleHandleVisibilityAction}>
                     <input type="hidden" name="network" value={network.id} />
                     <input type="hidden" name="visible" value={visible ? "1" : "0"} />
-                    <button
-                      type="submit"
+                    <PendingSubmit
                       className={`rounded-full px-2 py-0.5 text-xs font-medium ${visible ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"}`}
                     >
                       {visible ? "visible" : "privado"}
-                    </button>
+                    </PendingSubmit>
                   </form>
                 </div>
               );
@@ -181,9 +182,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                 </div>
               );
             })}
-            <Button type="submit" variant="secondary" className="w-full">
+            <SubmitButton variant="secondary" className="w-full">
               guardar redes
-            </Button>
+            </SubmitButton>
           </form>
         </Card>
 
@@ -201,9 +202,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           </div>
           <form action={toggleScoutSuggestionsAction}>
             <input type="hidden" name="enabled" value={profilePrivate?.scout_suggestions_enabled ? "1" : "0"} />
-            <Button type="submit" variant="secondary">
+            <SubmitButton variant="secondary">
               {profilePrivate?.scout_suggestions_enabled ? "desactivar" : "activar"}
-            </Button>
+            </SubmitButton>
           </form>
         </Card>
 
@@ -247,9 +248,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                 />
               ))}
             </div>
-            <Button type="submit" variant="secondary" className="w-full">
+            <SubmitButton variant="secondary" className="w-full">
               guardar
-            </Button>
+            </SubmitButton>
           </form>
         </Card>
 
@@ -269,9 +270,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
               ))}
             </div>
             <TextField label="barrio (opcional)" name="barrio" defaultValue={profilePrivate?.zones?.[0] ?? ""} />
-            <Button type="submit" variant="secondary" className="w-full">
+            <SubmitButton variant="secondary" className="w-full">
               guardar
-            </Button>
+            </SubmitButton>
           </form>
         </Card>
 
@@ -303,9 +304,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                 />
               ))}
             </div>
-            <Button type="submit" variant="secondary" className="w-full">
+            <SubmitButton variant="secondary" className="w-full">
               guardar
-            </Button>
+            </SubmitButton>
           </form>
         </Card>
 

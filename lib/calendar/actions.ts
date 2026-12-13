@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { calendarFeedUrl } from "./tokens";
@@ -22,6 +23,8 @@ async function requireUserId(): Promise<{ supabase: Awaited<ReturnType<typeof cr
 export async function rotateCalendarFeedTokenAction(origin: string): Promise<{ feedUrl: string }> {
   const { supabase, userId } = await requireUserId();
   const token = await rotateCalendarFeedToken(supabase, userId);
+  // The status line is server-rendered; refresh it so it stops saying "todavía no generaste un link" beside the new one.
+  revalidatePath("/profile/calendar");
   return { feedUrl: calendarFeedUrl(origin, token) };
 }
 

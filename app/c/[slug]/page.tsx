@@ -21,6 +21,7 @@ import { dismissSocialsNudgeAction } from "@/lib/profile/actions";
 import { missingSocialNetworks, shouldShowSocialsNudge } from "@/lib/onboarding/completion";
 import { SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/onboarding/social-handles";
 import { formatDay, formatClock } from "@/lib/time/zone";
+import { PendingSubmit } from "@/components/ui/pending-submit";
 
 // Reads the member's session, community and the week's events per request - never prerendered.
 export const instant = false;
@@ -162,9 +163,9 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
               </Link>
               <form action={dismissSocialsNudgeAction}>
                 <input type="hidden" name="redirect_to" value={`/c/${slug}`} />
-                <button type="submit" className="text-xs text-text-muted underline">
+                <PendingSubmit className="text-xs text-text-muted underline">
                   cerrar
-                </button>
+                </PendingSubmit>
               </form>
             </div>
           </FrostedCard>

@@ -1,9 +1,9 @@
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { resetPasswordAction } from "@/lib/auth/actions";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { MIN_PASSWORD_LENGTH } from "@/lib/policy";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads searchParams per request (error messages) - never prerendered.
 export const instant = false;
@@ -30,9 +30,9 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
         />
         <p className="text-xs text-text-muted">mínimo {MIN_PASSWORD_LENGTH} caracteres.</p>
 
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full">
           guardar contraseña
-        </Button>
+        </SubmitButton>
       </form>
     </AuthShell>
   );

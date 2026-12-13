@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { signInWithGoogleAction } from "@/lib/auth/actions";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { isGoogleOAuthEnabled } from "@/lib/supabase/env";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads searchParams per request (auth error messages, invite carry-through) - never prerendered.
 export const instant = false;
@@ -22,9 +23,9 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
 
       {isGoogleOAuthEnabled() ? (
         <form action={signInWithGoogleAction}>
-          <Button type="submit" variant="secondary" className="w-full">
+          <SubmitButton variant="secondary" className="w-full">
             seguir con Google
-          </Button>
+          </SubmitButton>
         </form>
       ) : null}
 

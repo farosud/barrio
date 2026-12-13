@@ -3,7 +3,6 @@ import Link from "next/link";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CopyButton } from "@/components/invites/copy-button";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { roleLabel } from "@/lib/communities/role-labels";
@@ -20,6 +19,7 @@ import {
 } from "@/lib/waves/actions";
 import { listWaves } from "@/lib/waves/service";
 import { knownWaveMessage, WAVE_SIZE_MAX, WAVE_STATUS_LABELS } from "@/lib/waves/validation";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session, role, waves and invites per request - never prerendered.
 export const instant = false;
@@ -122,9 +122,9 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
               <span className="text-sm text-text-muted">fecha de apertura (opcional, hora de Argentina)</span>
               <input name="opens_at" type="datetime-local" className={inputClass} />
             </label>
-            <Button type="submit" variant="primary" className="w-full">
+            <SubmitButton variant="primary" className="w-full">
               crear tanda
-            </Button>
+            </SubmitButton>
           </form>
         </Card>
 
@@ -155,9 +155,9 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                 <form action={createWaveInviteAction}>
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="wave_id" value={wave.id} />
-                  <Button type="submit" variant="secondary" className="w-full">
+                  <SubmitButton variant="secondary" className="w-full">
                     generar link para esta tanda
-                  </Button>
+                  </SubmitButton>
                 </form>
               ) : null}
 
@@ -172,9 +172,9 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                       </option>
                     ))}
                   </select>
-                  <Button type="submit" variant="secondary">
+                  <SubmitButton variant="secondary">
                     sumar
-                  </Button>
+                  </SubmitButton>
                 </form>
               ) : null}
 
@@ -183,9 +183,9 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="wave_id" value={wave.id} />
                   <input name="opens_at" type="datetime-local" aria-label={`nueva fecha de ${wave.name}`} className={inputClass} />
-                  <Button type="submit" variant="secondary">
+                  <SubmitButton variant="secondary">
                     cambiar fecha
-                  </Button>
+                  </SubmitButton>
                 </form>
               ) : null}
 
@@ -194,18 +194,18 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                   <form action={openWaveAction} className="flex-1">
                     <input type="hidden" name="slug" value={slug} />
                     <input type="hidden" name="wave_id" value={wave.id} />
-                    <Button type="submit" variant="primary" className="w-full">
+                    <SubmitButton variant="primary" className="w-full">
                       abrir ahora
-                    </Button>
+                    </SubmitButton>
                   </form>
                 ) : null}
                 {wave.status !== "closed" ? (
                   <form action={closeWaveAction} className="flex-1">
                     <input type="hidden" name="slug" value={slug} />
                     <input type="hidden" name="wave_id" value={wave.id} />
-                    <Button type="submit" variant="secondary" className="w-full">
+                    <SubmitButton variant="secondary" className="w-full">
                       cerrar tanda
-                    </Button>
+                    </SubmitButton>
                   </form>
                 ) : null}
               </div>

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isValidExpiryDays, type TokenExpiryDays } from "./token";
@@ -40,6 +41,8 @@ export async function createAgentTokenAction(
 
   try {
     const token = await createAgentToken(supabase, data.user.id, name, expiresInDays as TokenExpiryDays);
+    // The page lists tokens server-side; without this it keeps saying "todavía no creaste ningún token" next to the new one.
+    revalidatePath("/profile/agent-access");
     return { status: "created", token };
   } catch {
     return { status: "error", message: "no pudimos crear el token. probá de nuevo." };

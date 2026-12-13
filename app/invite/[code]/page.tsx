@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { INVITE_INVALID_MESSAGE } from "@/lib/auth/messages";
 import { joinWithInviteAction, waitForWaveAction } from "@/lib/waves/actions";
 import { isWaitOutcome, isWaveLinkReason, WAIT_OUTCOME_MESSAGES, WAVE_LINK_MESSAGES } from "@/lib/waves/validation";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Looks up the invite code live on every request - never prerendered.
 export const instant = false;
@@ -48,9 +49,9 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
           {waiting && signedIn && wait !== "waiting" ? (
             <form action={waitForWaveAction}>
               <input type="hidden" name="code" value={code} />
-              <Button type="submit" variant="primary" className="w-full">
+              <SubmitButton variant="primary" className="w-full">
                 avisarme cuando abra
-              </Button>
+              </SubmitButton>
             </form>
           ) : null}
           {waiting && !signedIn ? (
@@ -109,9 +110,9 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
         {error === "join_failed" ? <AuthError message="no pudimos sumarte. probá de nuevo." /> : null}
         <form action={joinWithInviteAction}>
           <input type="hidden" name="code" value={code} />
-          <Button type="submit" variant="primary" className="w-full">
+          <SubmitButton variant="primary" className="w-full">
             sumarme
-          </Button>
+          </SubmitButton>
         </form>
         <Link href="/conducta" target="_blank" className="block text-center text-sm text-text-muted underline">
           código de conducta
