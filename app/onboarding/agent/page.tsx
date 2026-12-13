@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Chip } from "@/components/ui/chip";
 import { CopyButton } from "@/components/ui/copy-button";
 import { TextareaField } from "@/components/ui/textarea";
@@ -57,9 +57,9 @@ export default async function AgentStepPage({ searchParams }: AgentStepPageProps
           <p className="text-sm text-text-muted">{profilePrivate.agent_summary}</p>
         ) : null}
         <form action={finishOnboardingAction}>
-          <Button type="submit" variant="primary" className="w-full">
+          <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
             listo, seguir
-          </Button>
+          </SubmitButton>
         </form>
         <Link href="/onboarding/agent" className="block text-center text-sm text-text-muted">
           volver a pegar
@@ -91,14 +91,14 @@ export default async function AgentStepPage({ searchParams }: AgentStepPageProps
           maxLength={MAX_AGENT_PASTE_LENGTH}
           placeholder="pegá acá la respuesta de tu agente"
         />
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
           ver qué entendimos
-        </Button>
+        </SubmitButton>
       </form>
       <form action={skipAgentPasteAction}>
-        <Button type="submit" variant="secondary" className="w-full">
+        <SubmitButton variant="secondary" className="w-full" pendingLabel="guardando...">
           seguir sin pegar
-        </Button>
+        </SubmitButton>
       </form>
     </OnboardingShell>
   );

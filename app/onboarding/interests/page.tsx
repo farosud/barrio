@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { ChipInput } from "@/components/ui/chip-checkbox";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveInterestsAction } from "@/lib/onboarding/actions";
@@ -34,9 +34,9 @@ export default async function InterestsStepPage() {
             />
           ))}
         </div>
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
           seguir
-        </Button>
+        </SubmitButton>
       </form>
     </OnboardingShell>
   );

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { FormError } from "@/components/ui/form-message";
 import { TextField } from "@/components/ui/text-field";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
@@ -46,14 +46,14 @@ export default async function SocialsStepPage({ searchParams }: SocialsStepPageP
         <p className="text-xs text-text-muted">
           no las publicamos ni leemos tus cuentas sin tu OK. podés cambiarlas después desde tu perfil.
         </p>
-        <Button type="submit" variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
           seguir
-        </Button>
+        </SubmitButton>
       </form>
       <form action={skipSocialsAction}>
-        <Button type="submit" variant="secondary" className="w-full">
+        <SubmitButton variant="secondary" className="w-full" pendingLabel="guardando...">
           saltar por ahora
-        </Button>
+        </SubmitButton>
       </form>
     </OnboardingShell>
   );
