@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { canReadOnlineUrl, type EventAudience, type EventType, type LocationType, type RsvpStatus } from "@/lib/policy";
+import { canReadOnlineUrl, type EventAudience, type EventType, type LocationType, type MemberRole, type RsvpStatus } from "@/lib/policy";
 import type { SourceSite } from "./link-import";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -215,4 +215,86 @@ export async function getEventDetail(
     onlineUrl: (linkRow as { online_url: string } | null)?.online_url ?? null,
     icsSequence: row.ics_sequence,
   };
+}
+
+/** True when `userId` is a co-host of `eventId` (ticket 013: co-hosts may edit/cancel like the host). */
+export async function isEventCohost(supabase: SupabaseServerClient, eventId: string, userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("event_cohosts")
+    .select("user_id")
+    .eq("event_id", eventId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return Boolean(data);
+}
+
+/**
+ * The event's own host's role in the community - lib/policy's permission
+ * matrix is keyed by the proposer's role, not necessarily whoever is
+ * editing (ticket 013: an organizer editing a member's event must still
+ * respect what that member's role allows when changing the type).
+ */
+export async function getHostRole(supabase: SupabaseServerClient, communityId: string, hostId: string): Promise<MemberRole> {
+  const { data, error } = await supabase
+    .from("memberships")
+    .select("role")
+    .eq("community_id", communityId)
+    .eq("user_id", hostId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return ((data as { role: MemberRole } | null)?.role ?? "member") as MemberRole;
+}
+
+export type UpdatePlanInput = {
+  title: string;
+  description: string | null;
+  type: EventType;
+  startAt: string;
+  endAt?: string | null;
+  locationType: LocationType;
+  address?: string | null;
+  onlineUrl?: string | null;
+  maxPeople: number;
+};
+
+/**
+ * Calls supabase/migrations/20261213080001_ticket013_update_plan.sql's
+ * update_plan() (named to avoid colliding with ticket 010's own
+ * cancel_event()/set_rsvp() on a parallel branch - see that migration's
+ * comment), which re-checks manages_event(), the going count against the
+ * new max_people, the online_url rules and - when the type changed -
+ * re-evaluates the permission outcome for the event's host (see that
+ * migration's comment for why a type change can send a published event
+ * back to pending_approval). Editing one occurrence of a weekly repeat
+ * only ever touches that occurrence's own row.
+ */
+export async function updatePlan(supabase: SupabaseServerClient, eventId: string, input: UpdatePlanInput): Promise<void> {
+  const { error } = await supabase.rpc("update_plan", {
+    p_event_id: eventId,
+    p_title: input.title,
+    p_description: input.description,
+    p_type: input.type,
+    p_start_at: input.startAt,
+    p_end_at: input.endAt ?? null,
+    p_location_type: input.locationType,
+    p_max_people: input.maxPeople,
+    p_address: input.address ?? null,
+    p_online_url: input.onlineUrl ?? null,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Calls supabase/migrations/20261213080002_ticket013_cancel_plan_cascade.sql's
+ * cancel_plan_cascade() (named to avoid colliding with ticket 010's own
+ * cancel_event() on a parallel branch - see that migration's comment):
+ * marks the event cancelled, cancels every going/maybe/waitlist RSVP (no
+ * waitlist promotion), revokes any pending/visible scout invite, and
+ * writes an in-app notification for everyone who was going, maybe,
+ * waitlisted, or had a visible scout invite.
+ */
+export async function cancelPlanCascade(supabase: SupabaseServerClient, eventId: string, note: string | null): Promise<void> {
+  const { error } = await supabase.rpc("cancel_plan_cascade", { p_event_id: eventId, p_note: note });
+  if (error) throw new Error(error.message);
 }

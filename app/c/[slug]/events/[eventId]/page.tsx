@@ -5,14 +5,14 @@ import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-import { FormNotice } from "@/components/ui/form-message";
+import { FormError, FormNotice } from "@/components/ui/form-message";
 import { RsvpButtons } from "@/components/events/rsvp-buttons";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail } from "@/lib/events/service";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
+import { cancelPlanFormAction } from "@/lib/events/actions";
 import { reportEventAction, reportUserAction } from "@/lib/events/reports";
-import { cancelEventAction, rescheduleEventAction } from "@/lib/events/manage-actions";
 import { getApprovalStatus } from "@/lib/approvals/service";
 import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
@@ -36,10 +36,12 @@ type EventDetailPageProps = {
     reported_user?: string;
     blocked?: string;
     cancelled?: string;
-    rescheduled?: string;
     error?: string;
   }>;
 };
+
+/** A plan that's already rejected or cancelled can no longer be edited or cancelled (ticket 013). */
+const EDITABLE_STATUSES = new Set(["pending_approval", "published"]);
 
 const STATUS_LABELS: Record<string, string> = {
   pending_approval: "pendiente de aprobación",
@@ -64,7 +66,7 @@ const APPROVAL_NOTE_LABELS: Record<string, string> = {
  */
 export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
   const { slug, eventId } = await params;
-  const { reported, reported_user: reportedUser, blocked, cancelled, rescheduled, error } = await searchParams;
+  const { reported, reported_user: reportedUser, blocked, cancelled, error } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),
@@ -97,6 +99,12 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   const feedbackAggregate = canViewFeedbackAggregate({ managesEvent: Boolean(managesEventResult.data) })
     ? await getFeedbackAggregate(ctx.supabase, event.id)
     : null;
+
+  // "editar plan" / "cancelar plan" (ticket 013): host, co-hosts,
+  // organizers and admins - manages_event() (already called above for the
+  // feedback-aggregate gate) is the exact same set lib/policy's
+  // canManageEvent() mirrors, so there's no need to re-derive it here.
+  const canEditOrCancel = Boolean(managesEventResult.data) && EDITABLE_STATUSES.has(event.status);
 
   const feedShape = {
     id: event.id,
@@ -265,48 +273,6 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Card>
         ) : null}
 
-        {cancelled ? <FormNotice message="listo, cancelamos el plan y avisamos a quienes iban." /> : null}
-        {rescheduled ? <FormNotice message="listo, avisamos a quienes van del cambio." /> : null}
-
-        {Boolean(managesEventResult.data) && event.status === "published" ? (
-          <details className="rounded-2xl border border-white/10 p-4">
-            <summary className="cursor-pointer text-sm text-text-muted">editar horario o lugar / cancelar</summary>
-            <form action={rescheduleEventAction} className="mt-3 space-y-3">
-              <input type="hidden" name="event_id" value={event.id} />
-              <input type="hidden" name="slug" value={slug} />
-              <label className="block space-y-1.5 text-sm text-text-muted">
-                nuevo horario
-                <input
-                  type="datetime-local"
-                  name="start_at"
-                  className="h-12 w-full rounded-xl border border-white/10 bg-bg-sheet px-4 text-text-primary"
-                />
-              </label>
-              {event.locationType !== "online" ? (
-                <label className="block space-y-1.5 text-sm text-text-muted">
-                  nueva dirección
-                  <input
-                    type="text"
-                    name="address"
-                    defaultValue={event.address ?? ""}
-                    className="h-12 w-full rounded-xl border border-white/10 bg-bg-sheet px-4 text-text-primary"
-                  />
-                </label>
-              ) : null}
-              <Button type="submit" variant="secondary" className="w-full">
-                guardar y avisar a quienes van
-              </Button>
-            </form>
-            <form action={cancelEventAction} className="mt-3">
-              <input type="hidden" name="event_id" value={event.id} />
-              <input type="hidden" name="slug" value={slug} />
-              <Button type="submit" variant="secondary" className="w-full">
-                cancelar este plan
-              </Button>
-            </form>
-          </details>
-        ) : null}
-
         {event.sourceUrl ? (
           <p className="text-xs text-text-muted">
             importado de{" "}
@@ -319,7 +285,43 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {reported ? <FormNotice message="gracias, lo revisamos." /> : null}
         {reportedUser ? <FormNotice message="gracias, lo revisamos." /> : null}
         {blocked ? <FormNotice message="listo, bloqueada. no va a ver tus planes ni rsvps, y vos no vas a ver los suyos." /> : null}
-        {error ? <FormNotice message="no pudimos completar esa acción. probá de nuevo." /> : null}
+        {error && error !== "cancel_denied" && error !== "cancel_failed" ? (
+          <FormNotice message="no pudimos completar esa acción. probá de nuevo." />
+        ) : null}
+
+        {cancelled ? <FormNotice message="cancelaste el plan." /> : null}
+        {error === "cancel_denied" ? <FormError message="no podés cancelar este plan." /> : null}
+        {error === "cancel_failed" ? <FormError message="no pudimos cancelar el plan. probá de nuevo." /> : null}
+
+        {canEditOrCancel ? (
+          <div className="space-y-3">
+            <Link href={`/c/${slug}/events/${event.id}/edit`}>
+              <Button variant="secondary" className="w-full">
+                editar plan
+              </Button>
+            </Link>
+
+            <details className="rounded-2xl border border-white/10 p-4">
+              <summary className="cursor-pointer text-sm text-warning">cancelar plan</summary>
+              <form action={cancelPlanFormAction} className="mt-3 space-y-3">
+                <input type="hidden" name="event_id" value={event.id} />
+                <input type="hidden" name="slug" value={slug} />
+                <p className="text-sm text-text-muted">
+                  esto cancela el plan para todos.{" "}
+                  {goingCount > 0 ? `ya hay ${goingCount} ${goingCount === 1 ? "persona anotada" : "personas anotadas"} - les avisamos.` : ""}
+                </p>
+                <textarea
+                  name="note"
+                  placeholder="nota para quienes se anotaron (opcional)"
+                  className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
+                />
+                <Button type="submit" variant="secondary" className="w-full">
+                  sí, cancelar plan
+                </Button>
+              </form>
+            </details>
+          </div>
+        ) : null}
 
         <details className="rounded-2xl border border-white/10 p-4">
           <summary className="cursor-pointer text-sm text-text-muted">reportar este plan</summary>
