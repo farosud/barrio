@@ -39,6 +39,11 @@ test("the private calendar feed works, then 404s immediately after rotation", as
   await page.goto("/profile/calendar");
   await page.getByRole("button", { name: "rotar link (invalida el anterior)" }).click();
 
+  // Wait for the rotation to actually finish (the screen shows the new URL) before probing the old one.
+  const newUrlLocator = page.getByText(/\/calendar\/.+\.ics$/);
+  await expect(newUrlLocator).toBeVisible({ timeout: 15_000 });
+  expect((await newUrlLocator.textContent())!.trim()).not.toBe(feedUrl);
+
   const rotatedResponse = await page.context().request.get(feedUrl);
   expect(rotatedResponse.status()).toBe(404);
 });
