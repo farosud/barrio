@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { CreateCommunityWizard } from "@/components/communities/create-community-wizard";
+import { CreateCommunityWizardLoader } from "@/components/communities/create-community-wizard-loader";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads the member's session and verification status per request - never prerendered.
@@ -34,5 +34,5 @@ export default async function CreateCommunityPage() {
     );
   }
 
-  return <CreateCommunityWizard />;
+  return <CreateCommunityWizardLoader />;
 }

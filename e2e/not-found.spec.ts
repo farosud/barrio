@@ -6,6 +6,6 @@ test("a malformed event id in the URL is a 404 on every event screen, not a serv
 
   for (const path of ["", "/edit", "/check-in", "/feedback", "/ticket"]) {
     await page.goto("/c/faro/events/not-a-uuid" + path);
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByText("no encontramos esa página")).toBeVisible();
   }
 });

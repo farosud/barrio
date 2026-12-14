@@ -9,7 +9,7 @@
 // (eslint-plugin-react-hooks' set-state-in-effect rule is on for this
 // toolchain, see propose-form.tsx's own refreshScoutPreview for the
 // precedent).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,6 +32,7 @@ import {
 import { PALETTE, PALETTE_KEYS, paletteGradientStyle, type PaletteKey } from "@/lib/communities/palette";
 import { DEFAULT_COMMUNITY_RULES, MAX_RULES_LENGTH } from "@/lib/communities/rules-template";
 import { slugify } from "@/lib/communities/slug";
+import { parseWizardDraft, WIZARD_DRAFT_KEY, type WizardDraft } from "@/lib/communities/wizard-draft";
 
 const TOTAL_STEPS = 5;
 
@@ -57,39 +58,88 @@ type DoneState = {
   organizerInviteCodes: string[];
 };
 
+const EMPTY_DRAFT: WizardDraft = {
+  step: 1,
+  name: "",
+  slug: "",
+  slugTouched: false,
+  accentKey: PALETTE_KEYS[0],
+  accessMode: "invite_only",
+  organizerInvites: 0,
+  rules: DEFAULT_COMMUNITY_RULES,
+};
+
+/** The draft left by a reload in this tab, if any. The wizard only renders in the browser (see the loader), so storage is readable here. */
+function readDraft(): WizardDraft {
+  try {
+    return parseWizardDraft(window.sessionStorage.getItem(WIZARD_DRAFT_KEY), EMPTY_DRAFT) ?? EMPTY_DRAFT;
+  } catch {
+    return EMPTY_DRAFT;
+  }
+}
+
+/** The host this page is served from (the real app URL, not a placeholder domain). */
+function appHost(): string {
+  return window.location.host;
+}
+
 export function CreateCommunityWizard() {
-  const [step, setStep] = useState(1);
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [slugTouched, setSlugTouched] = useState(false);
+  const [initial] = useState(readDraft);
+  const [step, setStep] = useState(initial.step);
+  const [name, setName] = useState(initial.name);
+  const [slug, setSlug] = useState(initial.slug);
+  const [slugTouched, setSlugTouched] = useState(initial.slugTouched);
   const [slugCheck, setSlugCheck] = useState<SlugCheckState>({ status: "idle", message: null });
-  const [accentKey, setAccentKey] = useState<PaletteKey>(PALETTE_KEYS[0]);
-  const [accessMode, setAccessMode] = useState<CommunityAccessMode>("invite_only");
-  const [organizerInvites, setOrganizerInvites] = useState(0);
-  const [rules, setRules] = useState(DEFAULT_COMMUNITY_RULES);
+  const [accentKey, setAccentKey] = useState<PaletteKey>(initial.accentKey);
+  const [accessMode, setAccessMode] = useState<CommunityAccessMode>(initial.accessMode);
+  const [organizerInvites, setOrganizerInvites] = useState(initial.organizerInvites);
+  const [rules, setRules] = useState(initial.rules);
 
   const [stepError, setStepError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [done, setDone] = useState<DoneState | null>(null);
 
-  const slugRef = useRef("");
+  const slugRef = useRef(initial.slug);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function runSlugCheck(value: string) {
+  // Keep the answers in this tab's sessionStorage (an external system, so an effect is the right place) until the community is created.
+  useEffect(() => {
+    try {
+      if (done) {
+        window.sessionStorage.removeItem(WIZARD_DRAFT_KEY);
+        return;
+      }
+      const draft: WizardDraft = { step, name, slug, slugTouched, accentKey, accessMode, organizerInvites, rules };
+      window.sessionStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // storage can be unavailable (private mode); the wizard still works, it just forgets on reload
+    }
+  }, [done, step, name, slug, slugTouched, accentKey, accessMode, organizerInvites, rules]);
+
+  // A restored slug has not been checked in this page load yet.
+  useEffect(() => {
+    if (initial.slug) void runSlugCheck(initial.slug);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the restored draft only
+  }, []);
+
+  /** Checks the slug and returns the outcome, so "seguir" can wait for it instead of asking the person to retry. */
+  async function runSlugCheck(value: string): Promise<SlugCheckState["status"] | "stale"> {
     const formatError = validateSlugStep(value);
     if (formatError) {
-      if (slugRef.current === value) setSlugCheck({ status: "invalid", message: formatError });
-      return;
+      if (slugRef.current !== value) return "stale";
+      setSlugCheck({ status: "invalid", message: formatError });
+      return "invalid";
     }
     setSlugCheck({ status: "checking", message: null });
     const result = await checkSlugAvailabilityAction(value);
-    if (slugRef.current !== value) return; // the slug changed again while this request was in flight
+    if (slugRef.current !== value) return "stale"; // the slug changed again while this request was in flight
     setSlugCheck(
       result.available
         ? { status: "available", message: null }
         : { status: "taken", message: "ese link ya está en uso, probá otro." },
     );
+    return result.available ? "available" : "taken";
   }
 
   function scheduleSlugCheck(value: string) {
@@ -104,6 +154,7 @@ export function CreateCommunityWizard() {
 
   function handleNameChange(value: string) {
     setName(value);
+    setStepError(null);
     if (!slugTouched) {
       const suggested = slugify(value);
       setSlug(suggested);
@@ -113,6 +164,7 @@ export function CreateCommunityWizard() {
 
   function handleSlugChange(value: string) {
     const normalized = value.toLowerCase();
+    setStepError(null);
     setSlugTouched(true);
     setSlug(normalized);
     scheduleSlugCheck(normalized);
@@ -123,7 +175,7 @@ export function CreateCommunityWizard() {
     setStep((s) => Math.max(1, s - 1));
   }
 
-  function handleStep1Continue() {
+  async function handleStep1Continue() {
     const nameError = validateNameStep(name);
     if (nameError) {
       setStepError(nameError);
@@ -139,8 +191,14 @@ export function CreateCommunityWizard() {
       return;
     }
     if (slugCheck.status !== "available") {
-      setStepError("esperá a que confirmemos que el link está disponible.");
-      return;
+      // The live check has not answered yet (or was never started): run it now and go on if the link is free.
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      const outcome = await runSlugCheck(slug);
+      if (outcome === "taken") {
+        setStepError("ese link ya está en uso, probá otro.");
+        return;
+      }
+      if (outcome !== "available") return;
     }
     setStepError(null);
     setStep(2);
@@ -210,6 +268,9 @@ export function CreateCommunityWizard() {
 
           <Card className="space-y-2">
             <p className="text-sm font-semibold">invitación para miembros</p>
+            <p className="font-mono text-xs break-all text-text-primary" data-testid="member-invite-url">
+              {origin}/invite/{done.memberInviteCode}
+            </p>
             <CopyButton value={`${origin}/invite/${done.memberInviteCode}`} />
           </Card>
 
@@ -219,8 +280,11 @@ export function CreateCommunityWizard() {
               <p className="text-xs text-text-muted">cada link es de un solo uso y vence en 14 días. nadie fue contactado todavía - compartilos vos.</p>
               <div className="space-y-2">
                 {done.organizerInviteCodes.map((code, i) => (
-                  <div key={code} className="flex items-center justify-between gap-2">
+                  <div key={code} className="space-y-1" data-testid="organizer-invite">
                     <span className="text-xs text-text-muted">organizador {i + 1}</span>
+                    <p className="font-mono text-xs break-all text-text-primary">
+                      {origin}/invite/{code}
+                    </p>
                     <CopyButton value={`${origin}/invite/${code}`} />
                   </div>
                 ))}
@@ -249,14 +313,14 @@ export function CreateCommunityWizard() {
             onChange={(e) => handleSlugChange(e.target.value)}
             aria-label="link de tu comunidad"
           />
-          <p className="mt-1 text-xs text-text-muted">barrio.app/c/{slug || "..."}</p>
+          <p className="mt-1 text-xs break-all text-text-muted">{appHost()}/c/{slug || "..."}</p>
           {slugCheck.status === "checking" ? <p className="mt-1 text-xs text-text-muted">buscando...</p> : null}
           {slugCheck.status === "available" ? <p className="mt-1 text-xs text-success">disponible</p> : null}
           {slugCheck.status === "taken" ? <FormError message={slugCheck.message} /> : null}
           {slugCheck.status === "invalid" ? <FormError message={slugCheck.message} /> : null}
         </div>
         <FormError message={stepError} />
-        <Button type="button" variant="primary" className="w-full" onClick={handleStep1Continue}>
+        <Button type="button" variant="primary" className="w-full" onClick={() => void handleStep1Continue()}>
           seguir
         </Button>
       </CreateCommunityShell>
@@ -266,7 +330,7 @@ export function CreateCommunityWizard() {
   if (step === 2) {
     return (
       <CreateCommunityShell step={2} totalSteps={TOTAL_STEPS} title="portada y color" subtitle="elegí un estilo para tu comunidad." onBack={goBack}>
-        <CommunityPreviewCard name={name} slug={slug} accentKey={accentKey} />
+        <CommunityPreviewCard name={name} slug={slug} accentKey={accentKey} host={appHost()} />
         <div className="grid grid-cols-4 gap-2">
           {PALETTE_KEYS.map((key) => (
             <button
@@ -291,7 +355,7 @@ export function CreateCommunityWizard() {
   if (step === 3) {
     return (
       <CreateCommunityShell step={3} totalSteps={TOTAL_STEPS} title="¿quién puede entrar?" subtitle="lo podés cambiar después." onBack={goBack}>
-        <CommunityPreviewCard name={name} slug={slug} accentKey={accentKey} />
+        <CommunityPreviewCard name={name} slug={slug} accentKey={accentKey} host={appHost()} />
         <div className="flex flex-col gap-2">
           {ACCESS_MODE_OPTIONS.map((option) => (
             <Card
