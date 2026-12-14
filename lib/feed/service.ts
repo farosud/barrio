@@ -1,22 +1,17 @@
 import type { createClient } from "@/lib/supabase/server";
 import type { EventType, LocationType } from "@/lib/policy";
-import { applyTypeDiversity } from "./diversity";
 import { pickReason, scoreEvent } from "./ranking";
 import { getGoingCounts } from "@/lib/rsvp/service";
 import type { FeedEvent, MemberSignals, ScoredFeedEvent } from "./types";
 import { getFeedHides, isHidden } from "./hides";
 import { getLessTypes } from "./less";
+import { applyTypeDiversity } from "./diversity";
+import { matchesFormatFilter, type FormatFilter } from "./filters";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
-export type FormatFilter = "todos" | "presencial" | "online";
 
-/** "Online" shows online and hybrid; "presencial" shows in-person and hybrid; "todos" shows everything (ticket 008). */
-function matchesFormatFilter(locationType: LocationType, filter: FormatFilter): boolean {
-  if (filter === "todos") return true;
-  if (filter === "online") return locationType === "online" || locationType === "hybrid";
-  return locationType === "in_person" || locationType === "hybrid";
-}
+export type { FormatFilter };
 
 /** YYYY-MM-DD for `date` in `timeZone` - used both for the day-strip filter and to build its 7 day keys. */
 export function localDateKey(date: Date, timeZone: string): string {
@@ -64,6 +59,22 @@ export async function getMemberSignals(supabase: SupabaseServerClient, userId: s
  * popularity").
  */
 export async function listWeeklyFeed(
+  supabase: SupabaseServerClient,
+  communityId: string,
+  userId: string,
+  timeZone: string,
+  options: { format?: FormatFilter; dayKey?: string } = {},
+): Promise<ScoredFeedEvent[]> {
+  return applyTypeDiversity(await listWeeklyFeedRanked(supabase, communityId, userId, timeZone, options));
+}
+
+/**
+ * Same as listWeeklyFeed, but in plain ranked order, before the type-diversity
+ * reorder. The feed page loads the whole week this way and lets the browser
+ * apply the format and day filters (lib/feed/filters.ts selectFormat), so
+ * switching chips needs no server round trip and keeps the same order.
+ */
+export async function listWeeklyFeedRanked(
   supabase: SupabaseServerClient,
   communityId: string,
   userId: string,
@@ -128,5 +139,5 @@ export async function listWeeklyFeed(
 
   scored.sort((a, b) => b.score - a.score || new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 
-  return applyTypeDiversity(scored);
+  return scored;
 }
