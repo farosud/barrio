@@ -1,15 +1,14 @@
 import { notFound, redirect } from "next/navigation";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CoverSection } from "@/components/events/cover-section";
 import { EditEventForm } from "@/components/events/edit-event-form";
 import { isCoverPath } from "@/lib/events/cover";
 import { getCoverSignedUrl } from "@/lib/events/cover-url";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail, getHostRole, isEventCohost } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getGoingCount } from "@/lib/rsvp/service";
 import { canManageEvent } from "@/lib/policy";
 import { isUuid } from "@/lib/events/ids";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -27,8 +26,7 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
   const { slug, eventId } = await params;
   if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
-  const [communities, event] = await Promise.all([
-    getMemberCommunities(ctx.supabase),
+  const [event] = await Promise.all([
     getEventDetail(ctx.supabase, eventId, ctx.userId),
   ]);
 
@@ -51,7 +49,7 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
+      <BackBar href={`/c/${slug}/events/${eventId}`} />
       <EditEventForm communitySlug={slug} eventId={eventId} event={event} hostRole={hostRole} goingCount={goingCount} timeZone={ctx.communityTimeZone} />
       <CoverSection
         slug={slug}

@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { BottomTabBar } from "./bottom-tab-bar";
 
 describe("BottomTabBar", () => {
-  it("links semana, mis planes and proponer into the given community, and vos to /profile", () => {
+  it("links semana, planes and proponer into the given community, and vos to /profile", () => {
     render(<BottomTabBar communitySlug="faro-test-015" />);
     expect(screen.getByRole("link", { name: "semana" })).toHaveAttribute("href", "/c/faro-test-015");
-    expect(screen.getByRole("link", { name: "mis planes" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "planes" })).toHaveAttribute(
       "href",
       "/c/faro-test-015/planes/proximos",
     );
@@ -17,7 +17,7 @@ describe("BottomTabBar", () => {
   it("falls back every community link to / when there is no community", () => {
     render(<BottomTabBar communitySlug={null} />);
     expect(screen.getByRole("link", { name: "semana" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "mis planes" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "planes" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "proponer" })).toHaveAttribute("href", "/");
   });
 
@@ -30,7 +30,7 @@ describe("BottomTabBar", () => {
 
   it("marks no tab as current when the page isn't one of the four", () => {
     render(<BottomTabBar communitySlug="faro-test-015" />);
-    for (const name of ["semana", "mis planes", "proponer", "vos"]) {
+    for (const name of ["semana", "planes", "proponer", "vos"]) {
       expect(screen.getByRole("link", { name })).not.toHaveAttribute("aria-current");
     }
   });
@@ -67,11 +67,21 @@ describe("BottomTabBar", () => {
     expect(screen.getByRole("link", { name: "semana" })).not.toHaveAttribute("aria-label");
   });
 
-  it("shows explorar disabled with a pronto label instead of a link", () => {
+  it("has exactly four tabs and no explorar until search ships (P1)", () => {
     render(<BottomTabBar communitySlug="faro-test-015" />);
-    expect(screen.getByText("explorar")).toBeInTheDocument();
-    expect(screen.getByText("pronto")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /explorar/ })).not.toBeInTheDocument();
-    expect(screen.getByText("explorar").closest("[aria-disabled]")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.queryByText("explorar")).not.toBeInTheDocument();
+  });
+
+  it("is fixed to the bottom of the screen so it never scrolls away", () => {
+    render(<BottomTabBar communitySlug="faro-test-015" />);
+    expect(screen.getByRole("navigation", { name: "navegación principal" })).toHaveClass("fixed");
+  });
+
+  it("shows a dot and spells out pending approvals on vos when nothing is unread", () => {
+    render(<BottomTabBar communitySlug="faro-test-015" pendingApprovals={2} />);
+    expect(screen.getByRole("link", { name: "vos, 2 para aprobar" })).toBeInTheDocument();
+    expect(screen.getByTestId("approvals-dot")).toBeInTheDocument();
+    expect(screen.queryByTestId("unread-badge")).not.toBeInTheDocument();
   });
 });

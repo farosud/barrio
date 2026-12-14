@@ -79,9 +79,9 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
 
   if (done) {
     return (
-      <main className="flex-1 space-y-4 px-5 pt-6 pb-10">
+      <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <div className="text-3xl text-success">✓</div>
-        <h1 className="text-3xl font-semibold tracking-tight lowercase">guardamos los cambios</h1>
+        <h1 className="text-title-1 lowercase">guardamos los cambios</h1>
         <Link href={`/c/${communitySlug}/events/${eventId}`}>
           <Button variant="primary" className="w-full">
             volver al plan
@@ -92,9 +92,9 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
   }
 
   return (
-    <main className="flex-1 space-y-5 px-5 pt-6 pb-10">
+    <main className="flex-1 space-y-5 px-[22px] pt-6 pb-10">
       <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight lowercase">editar plan</h1>
+        <h1 className="text-title-1 lowercase">editar plan</h1>
       </header>
 
       <TextField label="nombre del plan" value={title} onChange={(e) => setTitle(e.target.value)} />

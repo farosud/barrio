@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Card } from "@/components/ui/card";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { buildCheckinPayload } from "@/lib/checkin/qr";
@@ -12,6 +10,7 @@ import { getMyCheckinStatus, getOrCreateMyCheckinToken } from "@/lib/checkin/ser
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { isUuid } from "@/lib/events/ids";
 import { LocalTimeHint } from "@/components/ui/local-time-hint";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, event and own rsvp/token per request - never prerendered.
 export const instant = false;
@@ -30,8 +29,7 @@ export default async function TicketPage({ params }: TicketPageProps) {
   const { slug, eventId } = await params;
   if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
-  const [communities, event] = await Promise.all([
-    getMemberCommunities(ctx.supabase),
+  const [event] = await Promise.all([
     getEventDetail(ctx.supabase, eventId, ctx.userId),
   ]);
 
@@ -46,11 +44,10 @@ export default async function TicketPage({ params }: TicketPageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-6 pb-10">
+      <BackBar href={`/c/${slug}/events/${eventId}`} />
+      <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">mi entrada</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">{event.title}</h1>
+          <h1 className="text-title-2 lowercase">{event.title}</h1>
           <p className="text-text-muted">
             {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
             {formatClock(startDate, ctx.communityTimeZone)}
