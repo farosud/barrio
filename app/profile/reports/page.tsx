@@ -7,6 +7,8 @@ import { listMyReports } from "@/lib/safety/reports";
 import { REPORT_REASONS } from "@/lib/safety/report-reasons";
 import { reportStatusLabel } from "@/lib/safety/report-status";
 import { BackBar } from "@/components/ui/page-header";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
+import { getMemberCommunities } from "@/lib/communities/service";
 
 // Reads the member's session and their own reports per request - never prerendered.
 export const instant = false;
@@ -24,6 +26,7 @@ export default async function MyReportsPage() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
+  const communities = await getMemberCommunities(supabase, data.user.id);
 
   const reports = await listMyReports(supabase, data.user.id);
 
@@ -62,6 +65,7 @@ export default async function MyReportsPage() {
           volver a tu perfil
         </Link>
       </main>
+      <MemberTabBar active="perfil" communitySlug={communities[0]?.slug ?? null} />
     </div>
   );
 }

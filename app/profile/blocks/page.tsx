@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyBlocks, unblockUserAction } from "@/lib/safety/blocks";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { BackBar } from "@/components/ui/page-header";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
+import { getMemberCommunities } from "@/lib/communities/service";
 
 // Reads the member's session and block list per request - never prerendered.
 export const instant = false;
@@ -27,6 +29,7 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
+  const communities = await getMemberCommunities(supabase, data.user.id);
 
   const blocks = await listMyBlocks(supabase);
 
@@ -64,6 +67,7 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
           volver a tu perfil
         </Link>
       </main>
+      <MemberTabBar active="perfil" communitySlug={communities[0]?.slug ?? null} />
     </div>
   );
 }
