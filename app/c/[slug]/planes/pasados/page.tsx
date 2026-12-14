@@ -3,6 +3,8 @@ import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
+import { HostedPlanList } from "@/components/planes/hosted-plan-list";
+import { listHostedPlans } from "@/lib/events/hosted";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listPastGoingEvents } from "@/lib/feedback/service";
@@ -19,10 +21,13 @@ type PastPlansPageProps = {
 export default async function PastPlansPage({ params }: PastPlansPageProps) {
   const { slug } = await params;
   const ctx = await requireCommunityMember(slug);
-  const [communities, events] = await Promise.all([
+  const [communities, events, hosted] = await Promise.all([
     getMemberCommunities(ctx.supabase),
     listPastGoingEvents(ctx.supabase, ctx.communityId, ctx.userId),
+    listHostedPlans(ctx.supabase, ctx.userId, ctx.communityId),
   ]);
+  const hostedPastIds = new Set(hosted.past.map((event) => event.id));
+  const attended = events.filter((event) => !hostedPastIds.has(event.id));
 
   return (
     <div className="flex flex-1 flex-col">
@@ -35,11 +40,22 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
 
         <PlanesSubtabs communitySlug={slug} active="pasados" />
 
-        {events.length === 0 ? (
-          <p className="text-text-muted">todavía no fuiste a ningún plan en {ctx.communityName}.</p>
+        {hosted.past.length > 0 ? (
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold lowercase">los que organizaste</h2>
+            <HostedPlanList communitySlug={slug} timeZone={ctx.communityTimeZone} events={hosted.past} />
+          </section>
+        ) : null}
+
+        {hosted.past.length > 0 && attended.length > 0 ? <h2 className="text-lg font-semibold lowercase">a los que fuiste</h2> : null}
+
+        {attended.length === 0 ? (
+          hosted.past.length > 0 ? null : (
+            <p className="text-text-muted">todavía no fuiste a ningún plan en {ctx.communityName}.</p>
+          )
         ) : (
           <div className="space-y-3">
-            {events.map((event) => (
+            {attended.map((event) => (
               <Card key={event.id} className="space-y-2">
                 <p className="text-lg font-medium">{event.title}</p>
                 <p className="text-sm text-text-muted">

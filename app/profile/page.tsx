@@ -5,11 +5,14 @@ import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { HostedPlanList } from "@/components/planes/hosted-plan-list";
+import { listHostedPlans } from "@/lib/events/hosted";
 import { ChipInput } from "@/components/ui/chip-checkbox";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_TIME_ZONE } from "@/lib/time/zone";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { unreadLabel } from "@/lib/notifications/inbox";
 import { getUnreadCount } from "@/lib/notifications/inbox-service";
@@ -76,6 +79,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   const communities = await getMemberCommunities(supabase);
   const communitySlug = communities[0]?.slug ?? null;
   const reliability = await getMyReliability(supabase);
+  const hostedCommunity = communities[0] ?? null;
+  const hostedPlans = hostedCommunity ? await listHostedPlans(supabase, data.user.id, hostedCommunity.id) : null;
+  const hostedShown = hostedPlans ? [...hostedPlans.pending, ...hostedPlans.upcoming].slice(0, 5) : [];
   // Same cached read the tab bar below uses (ticket 021) - one query per request.
   const unreadCount = await getUnreadCount();
 
@@ -125,6 +131,16 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           </div>
           <ProgressBar value={completion.done} max={completion.total} />
         </Card>
+
+        {hostedCommunity && hostedShown.length > 0 ? (
+          <Card className="space-y-3">
+            <p className="text-sm font-semibold">planes que organizás</p>
+            <HostedPlanList communitySlug={hostedCommunity.slug} timeZone={DEFAULT_TIME_ZONE} events={hostedShown} />
+            <Link href={`/c/${hostedCommunity.slug}/planes/proximos`} className="block text-highlight underline">
+              ver todos mis planes →
+            </Link>
+          </Card>
+        ) : null}
 
         {/* Display name, bio and goals (spec section 3.3). */}
         <Card className="space-y-4">
