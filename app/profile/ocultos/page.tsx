@@ -10,6 +10,8 @@ import { getLessTypes } from "@/lib/feed/less";
 import { restoreTypeAction } from "@/lib/feed/less-actions";
 import { EVENT_TYPE_LABELS } from "@/lib/events/labels";
 import { BackBar } from "@/components/ui/page-header";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
+import { getMemberCommunities } from "@/lib/communities/service";
 
 // Reads the member's own hides per request - never prerendered.
 export const instant = false;
@@ -22,10 +24,11 @@ export default async function HiddenPage({ searchParams }: HiddenPageProps) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
+  const communities = await getMemberCommunities(supabase, data.user.id);
   const [items, lessTypes] = await Promise.all([listHiddenItems(supabase, data.user.id), getLessTypes(supabase, data.user.id)]);
 
   return (
-    <>
+    <div className="flex flex-1 flex-col">
     <BackBar href={"/profile"} />
     <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
       <header className="space-y-1">
@@ -55,6 +58,7 @@ export default async function HiddenPage({ searchParams }: HiddenPageProps) {
         </Card>
       ))}
     </main>
-    </>
+    <MemberTabBar active="perfil" communitySlug={communities[0]?.slug ?? null} />
+    </div>
   );
 }

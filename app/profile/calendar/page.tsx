@@ -8,6 +8,8 @@ import { getCalendarFeedStatus } from "@/lib/calendar/feed-service";
 import { revokeCalendarFeedTokenAction } from "@/lib/calendar/actions";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { BackBar } from "@/components/ui/page-header";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
+import { getMemberCommunities } from "@/lib/communities/service";
 
 // Reads the member's session and token status per request - never prerendered.
 export const instant = false;
@@ -26,6 +28,7 @@ export default async function CalendarFeedPage({ searchParams }: CalendarPagePro
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
+  const communities = await getMemberCommunities(supabase, data.user.id);
 
   const status = await getCalendarFeedStatus(supabase, data.user.id);
   const active = status.hasToken && !status.revokedAt;
@@ -63,6 +66,7 @@ export default async function CalendarFeedPage({ searchParams }: CalendarPagePro
           volver a tu perfil
         </Link>
       </main>
+      <MemberTabBar active="perfil" communitySlug={communities[0]?.slug ?? null} />
     </div>
   );
 }
