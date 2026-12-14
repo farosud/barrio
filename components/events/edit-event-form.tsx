@@ -5,12 +5,17 @@
 // needs client state). No link import, no repeat weekly toggle and no
 // scout preview here - those only ever apply when first proposing a plan,
 // not when editing one occurrence of it afterward.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { canProposeEventType, type EventType, type LocationType, type MemberRole } from "@/lib/policy";
+import { canProposeEventType, getEventPermission, type EventType, type LocationType, type MemberRole } from "@/lib/policy";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { FormError } from "@/components/ui/form-message";
+import { FormSection } from "@/components/ui/form-section";
+import { RadioCardGroup, type RadioCardOption } from "@/components/ui/radio-card-group";
+import { SegmentedChoice } from "@/components/ui/segmented-choice";
+import { StickyCta } from "@/components/ui/sticky-cta";
+import { WhenFields } from "@/components/events/when-fields";
 import { TextareaField } from "@/components/ui/textarea";
 import { TextField } from "@/components/ui/text-field";
 import { updatePlanAction, type UpdatePlanActionResult } from "@/lib/events/actions";
@@ -34,13 +39,15 @@ type EditEventFormProps = {
   hostRole: MemberRole;
   goingCount: number;
   timeZone: string;
+  /** The cover picker, rendered inside "detalles" so it sits above the save button. */
+  coverSlot?: ReactNode;
 };
 
 function toDateTimeLocal(iso: string | null, timeZone: string): string {
   return iso ? toZonedLocal(iso, timeZone) : "";
 }
 
-export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCount, timeZone }: EditEventFormProps) {
+export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCount, timeZone, coverSlot }: EditEventFormProps) {
   const [title, setTitle] = useState(event.title);
   const [description, setDescription] = useState(event.description ?? "");
   const [accessibilityNotes, setAccessibilityNotes] = useState(event.accessibilityNotes ?? "");
@@ -91,131 +98,131 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
     );
   }
 
+  const typeOptions: RadioCardOption<EventType>[] = EVENT_TYPES.map((t) => {
+    const allowed = t === event.type || canProposeEventType(hostRole, t);
+    return {
+      value: t,
+      label: EVENT_TYPE_LABELS[t],
+      locked: !allowed,
+      hint: !allowed ? "no disponible para este plan" : t === event.type ? "el tipo actual" : getEventPermission(hostRole, t) === "publish" ? "se publica al toque" : "lo revisa un organizador",
+    };
+  });
+
   return (
-    <main className="flex-1 space-y-5 px-[22px] pt-6 pb-10">
-      <header className="space-y-1">
+    <main className="flex flex-1 flex-col px-[22px] pt-2">
+      <header className="space-y-1.5">
         <h1 className="text-title-1 lowercase">editar plan</h1>
       </header>
 
-      <TextField label="nombre del plan" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <FormError message={errors.title ?? null} />
+      <div className="mt-6 space-y-6 pb-8">
+        <FormSection title="qué">
+          <TextField label="nombre del plan" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <FormError message={errors.title ?? null} />
 
-      <TextareaField label="descripción (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <div className="space-y-2">
+            <p className="text-meta text-text-muted">tipo de plan</p>
+            <RadioCardGroup label="tipo de plan" options={typeOptions} value={type} onChange={setType} />
+            <FormError message={errors.type ?? null} />
+            {type !== event.type ? <p className="text-xs text-text-muted">cambiar el tipo puede volver a mandar el plan a revisión.</p> : null}
+          </div>
+        </FormSection>
 
-      <TextareaField
-        label="accesibilidad (opcional)"
-        value={accessibilityNotes}
-        onChange={(e) => setAccessibilityNotes(e.target.value)}
-        placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
-      />
-      <FormError message={errors.accessibilityNotes ?? null} />
-
-      <TextField
-        label="grupo de WhatsApp (opcional)"
-        value={whatsappUrl}
-        onChange={(e) => setWhatsappUrl(e.target.value)}
-        placeholder="https://chat.whatsapp.com/..."
-      />
-      <FormError message={errors.whatsappUrl ?? null} />
-
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">tipo de plan</p>
-        <div className="flex flex-wrap gap-2">
-          {EVENT_TYPES.map((t) => {
-            const allowed = t === event.type || canProposeEventType(hostRole, t);
-            return (
-              <Chip
-                key={t}
-                selected={type === t}
-                disabled={!allowed}
-                className={!allowed ? "cursor-not-allowed opacity-40" : undefined}
-                onClick={() => allowed && setType(t)}
-              >
-                {EVENT_TYPE_LABELS[t]}
-              </Chip>
-            );
-          })}
-        </div>
-        <FormError message={errors.type ?? null} />
-        {type !== event.type ? (
-          <p className="text-xs text-text-muted">cambiar el tipo puede volver a mandar el plan a revisión.</p>
-        ) : null}
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">formato</p>
-        <div className="flex flex-wrap gap-2">
-          {LOCATION_TYPES.map((lt: LocationType) => (
-            <Chip key={lt} selected={locationType === lt} onClick={() => setLocationType(lt)}>
-              {LOCATION_TYPE_LABELS[lt]}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <TextField label="día y hora" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
-      <FormError message={errors.startAt ?? null} />
-
-      <TextField label="hora de fin (opcional)" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
-      <FormError message={errors.endAt ?? null} />
-
-      <div className="space-y-2">
-        <TextField
-          label="cupo máximo"
-          inputMode="numeric"
-          aria-label="cupo máximo"
-          value={maxPeople}
-          onChange={(e) => setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {MAX_PEOPLE_QUICK_PICKS.map((n) => (
-            <Chip key={n} selected={maxPeople === String(n)} onClick={() => setMaxPeople(String(n))}>
-              {n}
-            </Chip>
-          ))}
-          <span className="text-xs text-text-muted">
-            personas{goingCount > 0 ? ` · ya van ${goingCount}, no podés bajar de eso` : ""} · entre {MIN_MAX_PEOPLE} y {MAX_MAX_PEOPLE}
-          </span>
-        </div>
-        <FormError message={errors.maxPeople ?? null} />
-      </div>
-
-      {locationType !== "online" ? (
-        <div>
-          <TextField
-            label={locationType === "hybrid" ? "lugar (presencial)" : "lugar"}
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
+        <FormSection title="cuándo">
+          <WhenFields
+            startAt={startAt}
+            endAt={endAt}
+            timeZone={timeZone}
+            onStartChange={setStartAt}
+            onEndChange={setEndAt}
+            startError={errors.startAt ?? null}
+            endError={errors.endAt ?? null}
           />
-          <FormError message={errors.address ?? null} />
-        </div>
-      ) : null}
+        </FormSection>
 
-      {locationType !== "in_person" ? (
-        <div>
-          <TextField
-            label="link de la llamada o transmisión"
-            aria-label="link online"
-            placeholder="Meet, Zoom, X Spaces, YouTube, Discord o cualquier URL"
-            value={onlineUrl}
-            onChange={(e) => setOnlineUrl(e.target.value)}
+        <FormSection title="dónde">
+          <div className="space-y-2">
+            <p className="text-meta text-text-muted">formato</p>
+            <SegmentedChoice
+              label="formato"
+              options={LOCATION_TYPES.map((lt: LocationType) => ({ value: lt, label: LOCATION_TYPE_LABELS[lt] }))}
+              value={locationType}
+              onChange={setLocationType}
+            />
+          </div>
+
+          {locationType !== "online" ? (
+            <div className="space-y-1.5">
+              <TextField label={locationType === "hybrid" ? "lugar (presencial)" : "lugar"} value={address} onChange={(e) => setAddress(e.target.value)} />
+              <FormError message={errors.address ?? null} />
+            </div>
+          ) : null}
+
+          {locationType !== "in_person" ? (
+            <div className="space-y-1.5">
+              <TextField
+                label="link de la llamada o transmisión"
+                aria-label="link online"
+                placeholder="Meet, Zoom, X Spaces, YouTube, Discord o cualquier URL"
+                value={onlineUrl}
+                onChange={(e) => setOnlineUrl(e.target.value)}
+                hint="solo lo ven quienes se anotan con &quot;voy&quot;."
+              />
+              <FormError message={errors.onlineUrl ?? null} />
+            </div>
+          ) : null}
+        </FormSection>
+
+        <FormSection title="quiénes">
+          <div className="space-y-2">
+            <TextField
+              label="cupo máximo"
+              inputMode="numeric"
+              aria-label="cupo máximo"
+              value={maxPeople}
+              onChange={(e) => setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+              hint={`personas${goingCount > 0 ? ` · ya van ${goingCount}, no podés bajar de eso` : ""} · entre ${MIN_MAX_PEOPLE} y ${MAX_MAX_PEOPLE}`}
+            />
+            <div className="flex flex-wrap gap-x-2">
+              {MAX_PEOPLE_QUICK_PICKS.map((n) => (
+                <Chip key={n} selected={maxPeople === String(n)} onClick={() => setMaxPeople(String(n))}>
+                  {n}
+                </Chip>
+              ))}
+            </div>
+            <FormError message={errors.maxPeople ?? null} />
+          </div>
+        </FormSection>
+
+        <FormSection title="detalles" hint="todo esto es opcional">
+          {coverSlot}
+
+          <TextareaField label="descripción (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+
+          <TextareaField
+            label="accesibilidad (opcional)"
+            value={accessibilityNotes}
+            onChange={(e) => setAccessibilityNotes(e.target.value)}
+            placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
           />
-          <p className="mt-1 text-xs text-text-muted">solo lo ven quienes se anotan con &quot;voy&quot;.</p>
-          <FormError message={errors.onlineUrl ?? null} />
-        </div>
-      ) : null}
+          <FormError message={errors.accessibilityNotes ?? null} />
 
-      {message ? <FormError message={message} /> : null}
+          <TextField
+            label="grupo de WhatsApp (opcional)"
+            value={whatsappUrl}
+            onChange={(e) => setWhatsappUrl(e.target.value)}
+            placeholder="https://chat.whatsapp.com/..."
+          />
+          <FormError message={errors.whatsappUrl ?? null} />
+        </FormSection>
 
-      <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
-        {submitting ? "guardando..." : "guardar cambios"}
-      </Button>
+        {message ? <FormError message={message} /> : null}
+      </div>
 
-      <Link href={`/c/${communitySlug}/events/${eventId}`}>
-        <Button type="button" variant="secondary" className="w-full">
-          volver sin guardar
+      <StickyCta>
+        <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
+          {submitting ? "guardando..." : "guardar cambios"}
         </Button>
-      </Link>
+      </StickyCta>
     </main>
   );
 }

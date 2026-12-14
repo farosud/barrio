@@ -50,13 +50,22 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
   return (
     <div className="flex flex-1 flex-col">
       <BackBar href={`/c/${slug}/events/${eventId}`} />
-      <EditEventForm communitySlug={slug} eventId={eventId} event={event} hostRole={hostRole} goingCount={goingCount} timeZone={ctx.communityTimeZone} />
-      <CoverSection
-        slug={slug}
-        communityId={ctx.communityId}
+      <EditEventForm
+        communitySlug={slug}
         eventId={eventId}
-        currentPath={isCoverPath(event.coverUrl) ? event.coverUrl : null}
-        currentUrl={coverUrl}
+        event={event}
+        hostRole={hostRole}
+        goingCount={goingCount}
+        timeZone={ctx.communityTimeZone}
+        coverSlot={
+          <CoverSection
+            slug={slug}
+            communityId={ctx.communityId}
+            eventId={eventId}
+            currentPath={isCoverPath(event.coverUrl) ? event.coverUrl : null}
+            currentUrl={coverUrl}
+          />
+        }
       />
     </div>
   );

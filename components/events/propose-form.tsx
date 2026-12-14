@@ -7,7 +7,7 @@
 // Action forms, this needs client state to drive, so it's a client
 // component that calls the Server Actions directly as functions instead
 // of binding one to a <form action>.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   canProposeEventType,
@@ -21,21 +21,28 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { CoverDropzone } from "@/components/ui/cover-dropzone";
+import { FormSection } from "@/components/ui/form-section";
+import { RadioCardGroup, type RadioCardOption } from "@/components/ui/radio-card-group";
+import { SegmentedChoice } from "@/components/ui/segmented-choice";
+import { StickyCta } from "@/components/ui/sticky-cta";
 import { SwitchCard } from "@/components/ui/switch-card";
-import { FormError, FormNotice } from "@/components/ui/form-message";
+import { ERROR_MESSAGE_CLASS, FormError, FormNotice } from "@/components/ui/form-message";
+import { WhenFields } from "@/components/events/when-fields";
 import { TextareaField } from "@/components/ui/textarea";
 import { TextField } from "@/components/ui/text-field";
 import { getScoutPreviewAction, importEventLinkAction, proposeEventAction, type ProposeEventActionResult } from "@/lib/events/actions";
 import { EVENT_TYPE_LABELS, EVENT_TYPES, LOCATION_TYPE_LABELS, LOCATION_TYPES } from "@/lib/events/labels";
 import { SAFETY_CHECKLIST_ITEMS } from "@/lib/events/safety-checklist";
-import type { SourceSite } from "@/lib/events/link-import";
+import { SOURCE_SITE_LABELS, type SourceSite } from "@/lib/events/link-import";
+import { formatLocalEs } from "@/lib/events/datetime-fields";
 import { MAX_PEOPLE_QUICK_PICKS, validateProposeEventForm, type ProposeEventFormErrors } from "@/lib/events/validation";
 import { nextOccurrenceLocal, type ScoredIdea } from "@/lib/scout/ideas";
 import { toZonedLocal } from "@/lib/time/zone";
 import { roleLabel } from "@/lib/communities/role-labels";
 import { defaultStartAt } from "@/lib/events/default-start";
 import { createClient } from "@/lib/supabase/client";
-import { buildCoverPath, COVER_ACCEPT, COVER_BUCKET, validateCoverFile } from "@/lib/events/cover";
+import { buildCoverPath, COVER_BUCKET, validateCoverFile } from "@/lib/events/cover";
 import { setEventCoverAction } from "@/lib/events/cover-actions";
 import type { ScoutCandidate } from "@/lib/scout/types";
 
@@ -53,12 +60,19 @@ type ProposeFormProps = {
 
 function audienceOptions(communityName: string): { value: EventAudience; label: string; hint: string }[] {
   return [
-    { value: "everyone", label: "mandar a todos en " + communityName.toLowerCase(), hint: "le llega a todos los miembros de la comunidad" },
-    { value: "scout", label: "scoutear gente a la que le copa esto", hint: "elegimos a pocas personas con gustos parecidos" },
+    { value: "everyone", label: "mandar a todos en " + communityName.toLowerCase(), hint: "le llega a toda la comunidad" },
+    { value: "scout", label: "scoutear gente a la que le copa esto", hint: "pocas personas con gustos parecidos" },
   ];
 }
 
 const WEEKDAY_LABELS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+
+const NEEDED_ROLE_HINT: Record<MemberRole, string> = {
+  member: "miembros",
+  trusted_host: "hosts de confianza",
+  organizer: "organizadores",
+  admin: "admins",
+};
 
 const ROLE_ORDER: MemberRole[] = ["member", "trusted_host", "organizer", "admin"];
 
@@ -103,6 +117,12 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
   const [lockedTypeNote, setLockedTypeNote] = useState<string | null>(null);
   const [ideasOpen, setIdeasOpen] = useState(false);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [importPreview, setImportPreview] = useState<{ title: string; meta: string; site: SourceSite } | null>(null);
+  const coverPreviewRef = useRef<string | null>(null);
+  useEffect(() => () => {
+    if (coverPreviewRef.current) URL.revokeObjectURL(coverPreviewRef.current);
+  }, []);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [coverUploadFailed, setCoverUploadFailed] = useState(false);
   const [repeatWeekly, setRepeatWeekly] = useState(false);
@@ -129,7 +149,6 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
     needsApproval.length > 0
       ? `en ${communityName}, ${joinList(needsApproval)} necesitan que un organizador los apruebe antes de salir. el resto se publica directo.`
       : `en ${communityName}, tus planes se publican directo.`;
-  const lockedTypes = EVENT_TYPES.filter((t) => !canProposeEventType(role, t));
 
   function lockedReason(t: EventType): string {
     const needed = lowestRoleFor(t);
@@ -138,12 +157,6 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
       : `${EVENT_TYPE_LABELS[t]}: todavía no se puede proponer.`;
   }
 
-  function lockedSummary(types: EventType[]): string {
-    const needed = [...new Set(types.map((t) => lowestRoleFor(t)).filter((r): r is MemberRole => r !== null))];
-    return needed.length === 0
-      ? "todavía no se pueden proponer."
-      : `para proponerlos necesitás ser ${joinList(needed.map((r) => roleLabel(r)))} (pedíselo a un organizador).`;
-  }
   const outcome = type ? getEventPermission(role, type) : null;
   const needsChecklist = type ? requiresSafetyChecklist(role, type) : false;
   const communityLabel = communityName.toLowerCase();
@@ -205,6 +218,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
     setSourceSite(null);
     setSourceUrl(null);
     setSourceRaw(null);
+    setImportPreview(null);
     setAudience("scout");
     setAudienceError(null);
     setIdeasOpen(false);
@@ -240,10 +254,9 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
     setSourceSite(data.sourceSite);
     setSourceUrl(data.sourceUrl);
     setSourceRaw(data.raw);
-    setImportMessage({
-      kind: "ok",
-      text: `datos importados de ${data.sourceSite === "other" ? "otra web" : data.sourceSite}. revisalos antes de enviar.`,
-    });
+    const importedStart = data.startAt && !Number.isNaN(new Date(data.startAt).getTime()) ? formatLocalEs(toZonedLocal(new Date(data.startAt), timeZone)) : "";
+    setImportPreview({ title: data.title, meta: [importedStart, data.location].filter(Boolean).join(" · "), site: data.sourceSite });
+    setImportMessage({ kind: "ok", text: "revisá los datos antes de publicar." });
   }
 
   function resetForMode(mode: "link" | "none") {
@@ -254,6 +267,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
       setSourceUrl(null);
       setSourceRaw(null);
       setImportMessage(null);
+      setImportPreview(null);
     }
   }
 
@@ -282,7 +296,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
       document.getElementById("audiencia")?.scrollIntoView({ block: "center" });
       return;
     }
-    if (Object.keys(clientErrors).length > 0) return;
+    if (Object.keys(clientErrors).length > 0) {
+      scrollToFirstError();
+      return;
+    }
 
     const scoutUserIds = scoutCandidates.filter((c) => !scoutRemovedIds.includes(c.userId)).map((c) => c.userId);
 
@@ -303,6 +320,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
     if (!actionResult.ok) {
       setErrors(actionResult.errors);
       if (actionResult.message) setImportMessage({ kind: "error", text: actionResult.message });
+      scrollToFirstError();
       return;
     }
     setCoverUploadFailed(false);
@@ -330,19 +348,32 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
     return true;
   }
 
+  function setCover(file: File | null) {
+    if (coverPreviewRef.current) URL.revokeObjectURL(coverPreviewRef.current);
+    const url = file ? URL.createObjectURL(file) : null;
+    coverPreviewRef.current = url;
+    setCoverFile(file);
+    setCoverPreview(url);
+  }
+
   function onPickCover(file: File | undefined) {
     setCoverError(null);
     if (!file) {
-      setCoverFile(null);
+      setCover(null);
       return;
     }
     const problem = validateCoverFile(file);
     if (problem) {
       setCoverError(problem);
-      setCoverFile(null);
+      setCover(null);
       return;
     }
-    setCoverFile(file);
+    setCover(file);
+  }
+
+  /** After a failed submit, bring the first message into view: with a sticky publish bar the field it belongs to may be off screen. */
+  function scrollToFirstError() {
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('main [role="alert"]')?.scrollIntoView({ block: "center", behavior: "smooth" }));
   }
 
   if (result && result.ok) {
@@ -381,315 +412,363 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
     );
   }
 
+  const typeOptions: RadioCardOption<EventType>[] = EVENT_TYPES.map((t) => {
+    const allowed = canProposeEventType(role, t);
+    const needed = lowestRoleFor(t);
+    return {
+      value: t,
+      label: EVENT_TYPE_LABELS[t],
+      locked: !allowed,
+      hint: allowed
+        ? getEventPermission(role, t) === "publish"
+          ? "se publica al toque"
+          : "lo revisa un organizador"
+        : needed
+          ? `solo ${NEEDED_ROLE_HINT[needed]}`
+          : "todavía no se puede proponer",
+    };
+  });
+  const audienceChoices = audienceOptions(communityName);
+  const selectedAudience = audienceChoices.find((option) => option.value === audience) ?? null;
+
   return (
-    <main className="flex-1 space-y-5 px-[22px] pt-6 pb-10">
-      <header className="space-y-1">
+    <main className="flex flex-1 flex-col px-[22px] pt-2">
+      <header className="space-y-1.5">
         <h1 className="text-title-1 lowercase">proponé un plan</h1>
-        <p className="text-sm text-text-muted">{introText}</p>
+        <p className="text-body text-text-sub">pegá un link de luma, eventbrite o meetup, o armalo de cero.</p>
       </header>
 
-      {ideas.length > 0 ? (
-        <details className="rounded-2xl border border-white/10 p-4" open={ideasOpen} onToggle={(e) => setIdeasOpen(e.currentTarget.open)}>
-          <summary className="cursor-pointer text-sm font-semibold">planes recomendados para vos</summary>
-          <div className="mt-4 space-y-4">
-            <p className="text-sm text-text-muted">ideas armadas con lo que te gusta y los planes que ya hiciste en {communityLabel}.</p>
-          <div className="flex flex-col gap-3">
-                {ideas.map((idea) => (
-                  <Card key={idea.id} className="overflow-hidden p-0">
-                    <img
-                      src={idea.img}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      width={400}
-                      height={225}
-                      className="block h-auto w-full bg-bg-sheet"
-                      style={{ aspectRatio: "16 / 9", objectFit: "cover" }}
-                    />
-                    <div className="space-y-1 p-4">
-                      <p className="text-[11px] tracking-wider text-highlight uppercase">idea · {EVENT_TYPE_LABELS[idea.type]}</p>
-                      <p className="text-lg font-semibold tracking-tight">{idea.title}</p>
-                      <p className="text-sm text-text-primary/80">{idea.line}</p>
-                      <p className="text-xs text-text-muted">{ideaMeta(idea)}</p>
-                      <p className="text-sm text-highlight">{idea.reason}</p>
-                      <p className="text-xs text-text-muted">scout: {idea.scoutNote}</p>
-                      <Button type="button" variant="secondary" className="mt-2 w-full" onClick={() => applyIdea(idea)}>
-                        usar esta idea
-                      </Button>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-          </div>
-        </details>
-      ) : null}
-
-      <div className="flex gap-2">
-        <Chip selected={linkMode === "link"} onClick={() => resetForMode("link")}>
-          tengo un link
-        </Chip>
-        <Chip selected={linkMode === "none"} onClick={() => resetForMode("none")}>
-          crear sin link
-        </Chip>
-      </div>
-
-      {linkMode === "link" ? (
-        <div className="space-y-2">
-          <p className="text-sm text-text-muted">pegar link (Luma, Meetup, Eventbrite, Partiful, cualquier web)</p>
-          <div className="flex gap-2">
-            <TextField
-              label=""
-              aria-label="link del evento"
-              placeholder="https://..."
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              className="flex-1"
-            />
-            <Button type="button" onClick={handleImport} disabled={importing || !linkUrl.trim()}>
-              {importing ? "trayendo..." : "traer"}
-            </Button>
-          </div>
-          {importMessage ? (
-            importMessage.kind === "ok" ? <FormNotice message={importMessage.text} /> : <FormError message={importMessage.text} />
-          ) : (
-            <p className="text-xs text-text-muted">si no tenés link, tocá &quot;crear sin link&quot; y completá los datos a mano.</p>
-          )}
-        </div>
-      ) : (
-        <p className="text-xs text-text-muted">plan sin link: lo armás vos con los datos de abajo. no hace falta nada más.</p>
-      )}
-
-      <FormNotice message={ideaNotice} />
-
-      <TextField label="nombre del plan" placeholder="ej. cena de founders" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <FormError message={errors.title ?? null} />
-
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">formato</p>
-        <div className="flex flex-wrap gap-2">
-          {LOCATION_TYPES.map((lt: LocationType) => (
-            <Chip key={lt} selected={locationType === lt} onClick={() => setLocationType(lt)}>
-              {LOCATION_TYPE_LABELS[lt]}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">tipo de plan</p>
-        <div className="flex flex-wrap gap-2">
-          {EVENT_TYPES.map((t) => {
-            const allowed = canProposeEventType(role, t);
-            return (
-              <Chip
-                key={t}
-                selected={type === t}
-                aria-disabled={!allowed}
-                className={!allowed ? "opacity-60" : undefined}
-                onClick={() => {
-                  if (!allowed) {
-                    setLockedTypeNote(lockedReason(t));
-                    return;
-                  }
-                  setLockedTypeNote(null);
-                  setType(t);
-                  if (audience === "scout") void refreshScoutPreview(t, startAt);
-                }}
-              >
-                {allowed ? "" : "🔒 "}
-                {EVENT_TYPE_LABELS[t]}
-              </Chip>
-            );
-          })}
-        </div>
-        {lockedTypeNote ? <p className="text-xs text-warning">{lockedTypeNote}</p> : null}
-        {lockedTypes.length > 0 ? (
-          <p className="text-xs text-text-muted">
-            🔒 {joinList(lockedTypes.map((t) => EVENT_TYPE_LABELS[t]))}: {lockedSummary(lockedTypes)}
-          </p>
+      <div className="mt-6 space-y-6 pb-8">
+        {ideas.length > 0 ? (
+          <details
+            className="group rounded-card border border-line bg-bg-card"
+            open={ideasOpen}
+            onToggle={(e) => setIdeasOpen(e.currentTarget.open)}
+          >
+            <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold">planes recomendados para vos</span>
+                <span className="block text-meta text-text-sub">{ideas.length} ideas con lo que te gusta</span>
+              </span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <ul className="divide-y divide-line px-4 pb-1">
+              {ideas.map((idea) => (
+                <li key={idea.id} className="flex items-center gap-3 py-3">
+                  <img
+                    src={idea.img}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    width={56}
+                    height={56}
+                    className="h-14 w-14 shrink-0 rounded-2xl bg-bg-sheet object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-[15px] leading-snug font-semibold">{idea.title}</p>
+                    <p className="truncate text-meta text-text-sub">{ideaMeta(idea)}</p>
+                    <p className="truncate text-xs text-accent-reason">{idea.reason}</p>
+                  </div>
+                  <Button type="button" size="sm" variant="secondary" aria-label={`usar esta idea: ${idea.title}`} onClick={() => applyIdea(idea)}>
+                    usar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </details>
         ) : null}
-        <FormError message={errors.type ?? null} />
-      </div>
 
-      <TextareaField label="descripción (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
-
-      <TextareaField
-        label="accesibilidad (opcional)"
-        value={accessibilityNotes}
-        onChange={(e) => setAccessibilityNotes(e.target.value)}
-        placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
-      />
-      <FormError message={errors.accessibilityNotes ?? null} />
-
-      <TextField
-        label="grupo de WhatsApp (opcional)"
-        value={whatsappUrl}
-        onChange={(e) => setWhatsappUrl(e.target.value)}
-        placeholder="https://chat.whatsapp.com/..."
-      />
-      <p className="text-xs text-text-muted">solo lo ven quienes confirman que van.</p>
-      <FormError message={errors.whatsappUrl ?? null} />
-
-      <TextField
-        label="día y hora"
-        type="datetime-local"
-        value={startAt}
-        onChange={(e) => {
-          setStartAt(e.target.value);
-          if (audience === "scout") void refreshScoutPreview(type, e.target.value);
-        }}
-      />
-      <FormError message={errors.startAt ?? null} />
-
-      <TextField label="hora de fin (opcional)" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} />
-      <FormError message={errors.endAt ?? null} />
-
-      <div className="space-y-2">
-        <TextField
-          label="cupo máximo"
-          inputMode="numeric"
-          aria-label="cupo máximo"
-          value={maxPeople}
-          onChange={(e) => setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {MAX_PEOPLE_QUICK_PICKS.map((n) => (
-            <Chip key={n} selected={maxPeople === String(n)} onClick={() => setMaxPeople(String(n))}>
-              {n}
-            </Chip>
-          ))}
-          <span className="text-xs text-text-muted">personas · al llenarse hay lista de espera</span>
-        </div>
-        <FormError message={errors.maxPeople ?? null} />
-      </div>
-
-      {locationType !== "online" ? (
-        <div>
-          <TextField
-            label={locationType === "hybrid" ? "lugar (presencial)" : "lugar"}
-            placeholder="ej. cowork centro"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
+        <div className="space-y-3">
+          <SegmentedChoice
+            label="cómo armás el plan"
+            options={[
+              { value: "link", label: "tengo un link" },
+              { value: "none", label: "crear sin link" },
+            ]}
+            value={linkMode}
+            onChange={resetForMode}
           />
-          <FormError message={errors.address ?? null} />
-        </div>
-      ) : null}
 
-      {locationType !== "in_person" ? (
-        <div>
-          <TextField
-            label="link de la llamada o transmisión"
-            aria-label="link online"
-            placeholder="Meet, Zoom, X Spaces, YouTube, Discord o cualquier URL"
-            value={onlineUrl}
-            onChange={(e) => setOnlineUrl(e.target.value)}
-          />
-          <p className="mt-1 text-xs text-text-muted">solo lo ven quienes se anotan con &quot;voy&quot;.</p>
-          <FormError message={errors.onlineUrl ?? null} />
-        </div>
-      ) : null}
-
-      {needsChecklist ? (
-        <Card className="space-y-3">
-          <p className="text-sm font-semibold">antes de enviar, confirmá:</p>
-          <div className="space-y-2">
-            {SAFETY_CHECKLIST_ITEMS.map((item) => (
-              <label key={item.id} className="flex items-start gap-2 text-sm text-text-primary">
-                <input
-                  type="checkbox"
-                  checked={checklistCheckedIds.includes(item.id)}
-                  onChange={() => toggleChecklistItem(item.id)}
-                  className="mt-1"
+          {linkMode === "link" ? (
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <TextField
+                  label=""
+                  aria-label="link del evento"
+                  placeholder="pegá el link (luma, meetup, eventbrite...)"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  className="flex-1"
                 />
-                {item.label}
-              </label>
-            ))}
-          </div>
-          <FormError message={!checklistComplete ? errors.checklistCheckedIds ?? null : null} />
-        </Card>
-      ) : null}
-
-      <SwitchCard
-        title="repetir semanal"
-        hint={repeatWeekly ? "se crean 8 fechas, una por semana; después editás cada una" : "un solo día"}
-        checked={repeatWeekly}
-        onChange={setRepeatWeekly}
-      />
-
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">portada (opcional)</p>
-        <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-white/10 bg-bg-card px-4 text-sm font-medium text-text-primary">
-          {coverFile ? "cambiar imagen" : "elegir imagen"}
-          <input type="file" accept={COVER_ACCEPT} className="sr-only" onChange={(e) => onPickCover(e.target.files?.[0])} />
-        </label>
-        {coverFile ? <p className="text-xs text-text-muted">{coverFile.name}</p> : <p className="text-xs text-text-muted">JPG, PNG o WebP, hasta 5 MB.</p>}
-        <FormError message={coverError} />
-      </div>
-
-      <div className="space-y-2" id="audiencia">
-        <p className="text-sm text-text-muted">¿a quién le llega? elegí una opción</p>
-        <div className="flex flex-col gap-2">
-          {audienceOptions(communityName).map((option) => (
-            <Card
-              key={option.value}
-              className={`cursor-pointer p-3 ${audience === option.value ? "border border-white" : ""}`}
-              onClick={() => {
-                setAudience(option.value);
-                setAudienceError(null);
-                if (option.value === "scout") void refreshScoutPreview(type, startAt);
-              }}
-            >
-              <p className="text-sm font-semibold">{option.label}</p>
-              <p className="text-xs text-text-muted">{option.hint}</p>
-            </Card>
-          ))}
-        </div>
-        <FormError message={audienceError} />
-
-        {audience === "scout" ? (
-          <div className="space-y-2 pt-1">
-            {scoutLoading ? (
-              <p className="text-xs text-text-muted">buscando a quién le puede copar...</p>
-            ) : scoutCandidates.length === 0 ? (
-              <p className="text-xs text-text-muted">elegí el tipo de plan y el día para ver a quién scoutear.</p>
-            ) : (
-              <>
-                <p className="text-xs text-highlight">el scout sugiere a {scoutCandidates.length} personas · tocá para sacar o volver a sumar</p>
-                <div className="space-y-2">
-                  {scoutCandidates.map((candidate) => {
-                    const on = !scoutRemovedIds.includes(candidate.userId);
-                    return (
-                      <Card
-                        key={candidate.userId}
-                        className={`flex cursor-pointer items-center justify-between gap-3 p-3 ${on ? "" : "opacity-40"}`}
-                        onClick={() => toggleScoutCandidate(candidate.userId)}
-                      >
-                        <div>
-                          <p className="text-sm font-semibold">{candidate.firstName}</p>
-                          <p className="text-xs text-text-muted">{candidate.reason}</p>
-                        </div>
-                        <span
-                          aria-hidden
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-bold ${
-                            on ? "border-success bg-success text-bg-base" : "border-white/20 text-transparent"
-                          }`}
-                        >
-                          ✓
-                        </span>
-                      </Card>
-                    );
-                  })}
+                <Button type="button" size="md" className="h-[52px]" onClick={handleImport} disabled={importing || !linkUrl.trim()}>
+                  {importing ? (
+                    <>
+                      <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-bg-base/30 border-t-bg-base motion-reduce:animate-none" />
+                      trayendo...
+                    </>
+                  ) : (
+                    "traer"
+                  )}
+                </Button>
+              </div>
+              {importing ? (
+                <div role="status" aria-live="polite" className="flex items-center gap-4 rounded-card border border-line bg-bg-card p-3.5">
+                  <span aria-hidden="true" className="h-14 w-14 shrink-0 animate-pulse rounded-2xl bg-bg-raised motion-reduce:animate-none" />
+                  <span className="min-w-0 flex-1 space-y-2">
+                    <span className="block h-3.5 w-3/4 animate-pulse rounded-full bg-bg-raised motion-reduce:animate-none" />
+                    <span className="block h-3 w-1/2 animate-pulse rounded-full bg-bg-raised motion-reduce:animate-none" />
+                    <span className="block text-xs text-text-muted">trayendo título, fecha y lugar del link...</span>
+                  </span>
                 </div>
-                <p className="text-xs text-text-muted">invitamos a {scoutInviteCount} personas. solo usamos lo que cada una eligió compartir en su perfil.</p>
-              </>
-            )}
+              ) : importPreview && importMessage?.kind === "ok" ? (
+                <div className="flex items-center gap-4 rounded-card border border-line bg-bg-card p-3.5">
+                  <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2fd18b] to-[#0b8f5a] text-xl font-semibold text-bg-base">
+                    {importPreview.title.slice(0, 1).toLowerCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{importPreview.title.toLowerCase()}</span>
+                    {importPreview.meta ? <span className="block truncate text-meta text-text-sub">{importPreview.meta}</span> : null}
+                    <span className="block text-xs text-success">✓ traído de {SOURCE_SITE_LABELS[importPreview.site].toLowerCase()} · revisalo antes de publicar</span>
+                  </span>
+                </div>
+              ) : importMessage?.kind === "error" ? (
+                <FormError message={importMessage.text} />
+              ) : (
+                <p className="text-xs text-text-muted">si no tenés link, tocá &quot;crear sin link&quot; y completá los datos a mano.</p>
+              )}
+            </div>
+          ) : null}
+          {linkMode === "none" && importMessage?.kind === "error" ? <FormError message={importMessage.text} /> : null}
+        </div>
+
+        <FormNotice message={ideaNotice} />
+
+        <FormSection title="qué">
+          <TextField label="nombre del plan" placeholder="ej. cena de founders" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <FormError message={errors.title ?? null} />
+
+          <div className="space-y-2">
+            <p className="text-meta text-text-muted">tipo de plan</p>
+            <RadioCardGroup
+              label="tipo de plan"
+              options={typeOptions}
+              value={type}
+              onChange={(t) => {
+                setLockedTypeNote(null);
+                setType(t);
+                if (audience === "scout") void refreshScoutPreview(t, startAt);
+              }}
+              onLockedPress={(t) => setLockedTypeNote(lockedReason(t))}
+            />
+            <p className={ERROR_MESSAGE_CLASS}>
+              {introText}
+              {lockedTypeNote ? <span className="mt-1.5 block font-semibold">{lockedTypeNote}</span> : null}
+            </p>
+            <FormError message={errors.type ?? null} />
           </div>
+        </FormSection>
+
+        <FormSection title="cuándo">
+          <WhenFields
+            startAt={startAt}
+            endAt={endAt}
+            timeZone={timeZone}
+            onStartChange={(next) => {
+              setStartAt(next);
+              if (audience === "scout") void refreshScoutPreview(type, next);
+            }}
+            onEndChange={setEndAt}
+            startError={errors.startAt ?? null}
+            endError={errors.endAt ?? null}
+          />
+          <SwitchCard
+            title="repetir semanal"
+            hint={repeatWeekly ? "se crean 8 fechas, una por semana; después editás cada una" : "un solo día"}
+            checked={repeatWeekly}
+            onChange={setRepeatWeekly}
+          />
+        </FormSection>
+
+        <FormSection title="dónde">
+          <div className="space-y-2">
+            <p className="text-meta text-text-muted">formato</p>
+            <SegmentedChoice
+              label="formato"
+              options={LOCATION_TYPES.map((lt: LocationType) => ({ value: lt, label: LOCATION_TYPE_LABELS[lt] }))}
+              value={locationType}
+              onChange={setLocationType}
+            />
+          </div>
+
+          {locationType !== "online" ? (
+            <div className="space-y-1.5">
+              <TextField
+                label={locationType === "hybrid" ? "lugar (presencial)" : "lugar"}
+                placeholder="ej. cowork centro"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+              <FormError message={errors.address ?? null} />
+            </div>
+          ) : null}
+
+          {locationType !== "in_person" ? (
+            <div className="space-y-1.5">
+              <TextField
+                label="link de la llamada o transmisión"
+                aria-label="link online"
+                placeholder="Meet, Zoom, X Spaces, YouTube, Discord o cualquier URL"
+                value={onlineUrl}
+                onChange={(e) => setOnlineUrl(e.target.value)}
+                hint="solo lo ven quienes se anotan con &quot;voy&quot;."
+              />
+              <FormError message={errors.onlineUrl ?? null} />
+            </div>
+          ) : null}
+        </FormSection>
+
+        <FormSection title="quiénes">
+          <div className="space-y-2">
+            <TextField
+              label="cupo máximo"
+              inputMode="numeric"
+              aria-label="cupo máximo"
+              value={maxPeople}
+              onChange={(e) => setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+              hint="personas · al llenarse hay lista de espera"
+            />
+            <div className="flex flex-wrap gap-x-2">
+              {MAX_PEOPLE_QUICK_PICKS.map((n) => (
+                <Chip key={n} selected={maxPeople === String(n)} onClick={() => setMaxPeople(String(n))}>
+                  {n}
+                </Chip>
+              ))}
+            </div>
+            <FormError message={errors.maxPeople ?? null} />
+          </div>
+
+          <div className="space-y-2" id="audiencia">
+            <p className="text-meta text-text-muted">¿a quién le llega? elegí una opción</p>
+            <SegmentedChoice
+              label="a quién le llega"
+              options={audienceChoices}
+              value={audience}
+              onChange={(next) => {
+                setAudience(next);
+                setAudienceError(null);
+                if (next === "scout") void refreshScoutPreview(type, startAt);
+              }}
+            />
+            {selectedAudience || audienceError ? null : <p className="text-xs text-text-muted">hace falta elegir una antes de publicar.</p>}
+            <FormError message={audienceError} />
+
+            {audience === "scout" ? (
+              <div className="space-y-2 pt-1">
+                {scoutLoading ? (
+                  <p className="text-xs text-text-muted">buscando a quién le puede copar...</p>
+                ) : scoutCandidates.length === 0 ? (
+                  <p className="text-xs text-text-muted">elegí el tipo de plan y el día para ver a quién scoutear.</p>
+                ) : (
+                  <>
+                    <p className="text-xs text-accent-reason">el scout sugiere a {scoutCandidates.length} personas · tocá para sacar o volver a sumar</p>
+                    <ul className="divide-y divide-line">
+                      {scoutCandidates.map((candidate) => {
+                        const on = !scoutRemovedIds.includes(candidate.userId);
+                        return (
+                          <li key={candidate.userId}>
+                            <button
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => toggleScoutCandidate(candidate.userId)}
+                              className={`flex min-h-[56px] w-full items-center justify-between gap-3 py-2.5 text-left focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none ${on ? "" : "opacity-40"}`}
+                            >
+                              <span>
+                                <span className="block text-[15px] font-semibold">{candidate.firstName}</span>
+                                <span className="block text-meta text-text-sub">{candidate.reason}</span>
+                              </span>
+                              <span
+                                aria-hidden
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-bold ${
+                                  on ? "border-success bg-success text-bg-base" : "border-white/20 text-transparent"
+                                }`}
+                              >
+                                ✓
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="text-xs text-text-muted">invitamos a {scoutInviteCount} personas. solo usamos lo que cada una eligió compartir en su perfil.</p>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </FormSection>
+
+        <FormSection title="detalles" hint="todo esto es opcional">
+          <div className="space-y-2">
+            <p className="text-meta text-text-muted">portada</p>
+            <CoverDropzone
+              previewUrl={coverPreview}
+              fileName={coverFile?.name ?? null}
+              onFile={(file) => onPickCover(file)}
+              onRemove={() => onPickCover(undefined)}
+              removeLabel="sacar imagen"
+            />
+            <FormError message={coverError} />
+          </div>
+
+          <TextareaField label="descripción (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+
+          <TextareaField
+            label="accesibilidad (opcional)"
+            value={accessibilityNotes}
+            onChange={(e) => setAccessibilityNotes(e.target.value)}
+            placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
+          />
+          <FormError message={errors.accessibilityNotes ?? null} />
+
+          <TextField
+            label="grupo de WhatsApp (opcional)"
+            value={whatsappUrl}
+            onChange={(e) => setWhatsappUrl(e.target.value)}
+            placeholder="https://chat.whatsapp.com/..."
+            hint="solo lo ven quienes confirman que van."
+          />
+          <FormError message={errors.whatsappUrl ?? null} />
+        </FormSection>
+
+        {needsChecklist ? (
+          <Card className="space-y-3">
+            <p className="text-sm font-semibold">antes de enviar, confirmá:</p>
+            <div className="space-y-2.5">
+              {SAFETY_CHECKLIST_ITEMS.map((item) => (
+                <label key={item.id} className="flex items-start gap-3 text-sm text-text-primary">
+                  <input
+                    type="checkbox"
+                    checked={checklistCheckedIds.includes(item.id)}
+                    onChange={() => toggleChecklistItem(item.id)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-white"
+                  />
+                  {item.label}
+                </label>
+              ))}
+            </div>
+            <FormError message={!checklistComplete ? errors.checklistCheckedIds ?? null : null} />
+          </Card>
         ) : null}
       </div>
 
-      <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
-        {submitting ? "enviando..." : submitLabel}
-      </Button>
+      <StickyCta>
+        <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
+          {submitting ? "enviando..." : submitLabel}
+        </Button>
+        {outcome === "pending" ? <p className="text-center text-xs text-text-muted">lo revisa un organizador antes de salir</p> : null}
+      </StickyCta>
     </main>
   );
 }
