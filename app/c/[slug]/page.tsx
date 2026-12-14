@@ -204,7 +204,9 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
 
             {hero ? (
               <FrostedCard className="space-y-2">
-                <p className="text-sm font-semibold">por qué te lo mostramos</p>
+                <Link href={`/c/${slug}/events/${hero.id}/por-que`} className="text-sm font-semibold underline">
+                  por qué te lo mostramos
+                </Link>
                 <p>{hero.reason}</p>
               </FrostedCard>
             ) : null}
