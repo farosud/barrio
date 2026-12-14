@@ -60,9 +60,17 @@ export async function changeRoleAction(formData: FormData): Promise<void> {
   const role = text(formData, "role") as MemberRole;
   await run(slug, "/miembros", "role", async () => {
     if (!ROLES.includes(role)) throw new Error("not allowed to set this role");
+    const targetUserId = text(formData, "user_id");
+    const { data: current } = await ctx.supabase
+      .from("memberships")
+      .select("role")
+      .eq("community_id", ctx.communityId)
+      .eq("user_id", targetUserId)
+      .maybeSingle();
+    if (current?.role === role) throw new Error("ya tiene ese rol");
     await changeMemberRole(ctx.supabase, {
       communityId: ctx.communityId,
-      targetUserId: text(formData, "user_id"),
+      targetUserId,
       newRole: role,
       reason: text(formData, "reason"),
     });

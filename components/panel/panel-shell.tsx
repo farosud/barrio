@@ -1,11 +1,11 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { FormError, FormNotice } from "@/components/ui/form-message";
-import { getMemberCommunities } from "@/lib/communities/service";
+import { BackBar } from "@/components/ui/page-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { CommunityMemberContext } from "@/lib/events/require-community-member";
 import { panelErrorText, panelOkText } from "@/lib/panel/errors";
+import { canApprove } from "@/lib/policy";
 
 const SECTIONS = [
   { key: "inicio", label: "inicio", href: "" },
@@ -26,30 +26,35 @@ type PanelShellProps = {
   children: ReactNode;
 };
 
-/** The frame every panel page shares: switcher, sub-navigation, the ok/error banner and the tab bar. */
+/**
+ * Every organizer tool in one horizontally scrolling switch (testers: the
+ * queue, join requests and tandas weren't reachable from the panel).
+ */
+function panelItems(ctx: CommunityMemberContext) {
+  const base = `/c/${ctx.communitySlug}`;
+  const items = SECTIONS.map((section) => ({ key: section.key as string, label: section.label as string, href: `${base}/panel${section.href}` }));
+  if (canApprove(ctx.role)) {
+    items.splice(1, 0, { key: "aprobar", label: "aprobar", href: `${base}/queue` }, { key: "solicitudes", label: "solicitudes", href: `${base}/solicitudes` });
+  }
+  if (ctx.role === "admin") items.splice(items.length - 1, 0, { key: "tandas", label: "tandas", href: `${base}/tandas` });
+  return items;
+}
+
+/** The frame every panel page shares: back to vos, title, section switch, the ok/error banner and the tab bar. */
 export async function PanelShell({ ctx, active, title, ok, error, children }: PanelShellProps) {
-  const communities = await getMemberCommunities(ctx.supabase);
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={ctx.communitySlug} />
-      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+      <BackBar href="/profile" />
+      <main className="flex-1 space-y-5 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">panel · {ctx.communityName}</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">{title}</h1>
+          <h1 className="text-title-2 lowercase">{title}</h1>
+          <p className="text-meta text-text-muted lowercase">panel de {ctx.communityName}</p>
         </header>
-        <nav aria-label="secciones del panel" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {SECTIONS.map((section) =>
-            section.key === active ? (
-              <span key={section.key} aria-current="page" className="font-semibold text-highlight">
-                {section.label}
-              </span>
-            ) : (
-              <Link key={section.key} href={`/c/${ctx.communitySlug}/panel${section.href}`} className="text-text-muted underline">
-                {section.label}
-              </Link>
-            ),
-          )}
-        </nav>
+        <SegmentedControl
+          label="secciones del panel"
+          active={active}
+          items={panelItems(ctx)}
+        />
         <FormNotice message={panelOkText(ok)} />
         <FormError message={panelErrorText(error)} />
         {children}

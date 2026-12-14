@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { HostedPlanList } from "@/components/planes/hosted-plan-list";
 import { listHostedPlans } from "@/lib/events/hosted";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listPastGoingEvents } from "@/lib/feedback/service";
 import { formatDay } from "@/lib/time/zone";
@@ -21,8 +19,7 @@ type PastPlansPageProps = {
 export default async function PastPlansPage({ params }: PastPlansPageProps) {
   const { slug } = await params;
   const ctx = await requireCommunityMember(slug);
-  const [communities, events, hosted] = await Promise.all([
-    getMemberCommunities(ctx.supabase),
+  const [events, hosted] = await Promise.all([
     listPastGoingEvents(ctx.supabase, ctx.communityId, ctx.userId),
     listHostedPlans(ctx.supabase, ctx.userId, ctx.communityId),
   ]);
@@ -31,11 +28,9 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-6 pb-10">
+      <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">mis planes</p>
-          <h1 className="text-3xl font-semibold tracking-tight lowercase">pasados</h1>
+          <h1 className="text-title-1 lowercase">pasados</h1>
         </header>
 
         <PlanesSubtabs communitySlug={slug} active="pasados" />
@@ -76,7 +71,7 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
         )}
       </main>
 
-      <MemberTabBar active="mis-planes" communitySlug={slug} />
+      <MemberTabBar active="planes" communitySlug={slug} />
     </div>
   );
 }

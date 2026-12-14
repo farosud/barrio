@@ -1,13 +1,11 @@
 import { headers } from "next/headers";
 import { SELECT_CLASS } from "@/components/ui/select";
 import Link from "next/link";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CopyButton } from "@/components/invites/copy-button";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { roleLabel } from "@/lib/communities/role-labels";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { inviteStatus, inviteUrl, listInvites } from "@/lib/invites/service";
 import {
@@ -21,6 +19,7 @@ import {
 import { listWaves } from "@/lib/waves/service";
 import { knownWaveMessage, WAVE_SIZE_MAX, WAVE_STATUS_LABELS } from "@/lib/waves/validation";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, role, waves and invites per request - never prerendered.
 export const instant = false;
@@ -63,14 +62,13 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
   const { slug } = await params;
   const { done, error, msg } = await searchParams;
   const ctx = await requireCommunityMember(slug);
-  const communities = await getMemberCommunities(ctx.supabase);
 
   if (ctx.role !== "admin") {
     return (
       <div className="flex flex-1 flex-col">
-        <CommunitySwitcher communities={communities} currentSlug={slug} />
-        <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">tandas</h1>
+        <BackBar href={`/c/${slug}/panel`} />
+        <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
+          <h1 className="text-title-2 lowercase">tandas</h1>
           <Card>
             <p className="text-text-primary">las tandas son solo para admins. ahora sos {roleLabel(ctx.role)}.</p>
           </Card>
@@ -89,10 +87,10 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+      <BackBar href={`/c/${slug}/panel`} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">tandas</h1>
+          <h1 className="text-title-2 lowercase">tandas</h1>
           <p className="text-text-muted">
             abrí {ctx.communityName} de a tandas: cada una con su etiqueta, su tamaño y sus links. los links de una tanda que no abrió no funcionan.
           </p>

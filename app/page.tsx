@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { NoCommunityPanel } from "@/components/communities/no-community-panel";
 import { CancelAccountDeletionButton } from "@/components/account/cancel-deletion-button";
 import { createClient } from "@/lib/supabase/server";
 import { getProfilePrivate } from "@/lib/profile/service";
@@ -20,7 +21,8 @@ export const instant = false;
  * reminder as before, since they have no community membership to send
  * them to yet (joining happens at email verification - lib/auth/service.ts).
  */
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
 
@@ -120,11 +122,11 @@ export default async function Home() {
   // Finished onboarding but joined no community yet (possible when sign-up
   // happens without an invite code) - /onboarding would just bounce them
   // straight back here (its own "done" member redirects to "/"), so this
-  // has to be a dead end, not another redirect.
+  // has to be a screen with ways forward, not another redirect: paste an
+  // invite link or code, create a community, or go to the profile.
   return (
     <AuthShell title="todavía no sos parte de ninguna comunidad" subtitle={data.user.email ?? undefined}>
-      <p className="text-text-primary">pedile un link de invitación a quien te invitó a Barrio para sumarte a una comunidad.</p>
-      <SignOutButton />
+      <NoCommunityPanel error={error === "invite_input"} />
     </AuthShell>
   );
 }
