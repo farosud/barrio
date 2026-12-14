@@ -20,6 +20,7 @@
     "job:reminders": "tsx scripts/job-reminders.ts",
     "job:push": "tsx scripts/job-push.ts",
     "job:waves": "tsx scripts/job-waves.ts",
+    "job:digest": "tsx scripts/job-digest.ts",
     "vapid:generate": "tsx scripts/generate-vapid-keys.ts"
   },
   "dependencies": {

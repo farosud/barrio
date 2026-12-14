@@ -38,3 +38,31 @@ export function meetsConductRequirement(conductAccepted: boolean): boolean {
  * one version).
  */
 export const CONDUCT_VERSION = "2026-12-13";
+
+/**
+ * P0 gap (spec 3.1): "14-day grace with restore, then hard delete."
+ * Mirrors the interval `hard_delete_due_accounts()`
+ * (supabase/migrations/20261214100001_p0gap_account_deletion.sql) uses in
+ * SQL - keep both in sync.
+ */
+export const ACCOUNT_DELETION_GRACE_DAYS = 14;
+
+/**
+ * True once `deletionRequestedAt` is far enough in the past that the hard-
+ * delete job is allowed to permanently remove the account. Pure mirror of
+ * the SQL job's own `deletion_requested_at <= p_now - interval '14 days'`
+ * check - used by lib/account/hard-delete-job.ts's own tests and anywhere
+ * the UI wants to show "faltan N días" without a round trip.
+ */
+export function isAccountDeletionDue(deletionRequestedAt: string | Date, now: Date = new Date()): boolean {
+  const requestedAt = typeof deletionRequestedAt === "string" ? new Date(deletionRequestedAt) : deletionRequestedAt;
+  const dueAt = requestedAt.getTime() + ACCOUNT_DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000;
+  return now.getTime() >= dueAt;
+}
+
+/** How many whole days are left before the hard-delete job may remove the account - never negative. */
+export function daysUntilAccountDeletion(deletionRequestedAt: string | Date, now: Date = new Date()): number {
+  const requestedAt = typeof deletionRequestedAt === "string" ? new Date(deletionRequestedAt) : deletionRequestedAt;
+  const dueAt = requestedAt.getTime() + ACCOUNT_DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000;
+  return Math.max(0, Math.ceil((dueAt - now.getTime()) / (24 * 60 * 60 * 1000)));
+}

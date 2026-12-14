@@ -54,6 +54,8 @@ export type CommunitySettings = {
   accessMode: AccessMode;
   rules: string | null;
   trustedHostPromotion: PromotionMode;
+  /** P0 gap (spec 3.5): whether this community enforces the monthly invite caps at all. */
+  inviteLimitsEnabled: boolean;
 };
 
 type Row = Record<string, unknown>;
@@ -197,7 +199,7 @@ export async function updateCommunitySettings(
 export async function getCommunitySettings(supabase: SupabaseServerClient, communityId: string): Promise<CommunitySettings | null> {
   const { data, error } = await supabase
     .from("communities")
-    .select("id, name, accent_key, access_mode, rules, trusted_host_promotion")
+    .select("id, name, accent_key, access_mode, rules, trusted_host_promotion, invite_limits_enabled")
     .eq("id", communityId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -209,6 +211,7 @@ export async function getCommunitySettings(supabase: SupabaseServerClient, commu
     accessMode: data.access_mode as AccessMode,
     rules: (data.rules as string | null) ?? null,
     trustedHostPromotion: data.trusted_host_promotion as PromotionMode,
+    inviteLimitsEnabled: Boolean(data.invite_limits_enabled),
   };
 }
 
@@ -244,4 +247,10 @@ export async function runTrustedHostPromotion(supabase: SupabaseServerClient, co
   const { data, error } = await supabase.rpc("run_trusted_host_promotion", { p_community_id: communityId });
   if (error) throw new Error(error.message);
   return Number(data ?? 0);
+}
+
+/** P0 gap (spec 3.5): admin-only switch for whether this community enforces the monthly invite caps at all. Faro ships with it off (supabase/seed.sql). */
+export async function setInviteLimitsEnabled(supabase: SupabaseServerClient, communityId: string, enabled: boolean): Promise<void> {
+  const { error } = await supabase.rpc("set_invite_limits_enabled", { p_community_id: communityId, p_enabled: enabled });
+  if (error) throw new Error(error.message);
 }

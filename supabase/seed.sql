@@ -30,6 +30,10 @@ begin
   -- Only Faro: the default for every other community stays 'auto'.
   update public.communities set trusted_host_promotion = 'manual' where id = faro_id;
 
+  -- P0 gap (spec 3.5): Faro is explicitly exempted from the monthly invite
+  -- caps - every other community keeps the default (on).
+  update public.communities set invite_limits_enabled = false where id = faro_id;
+
   -- Dummy members, one per fixed role.
   admin_id := test_helpers.create_user('dummy-admin');
   organizer_id := test_helpers.create_user('dummy-organizer');

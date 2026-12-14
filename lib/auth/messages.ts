@@ -17,6 +17,10 @@ export const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: "el email o la contraseña no coinciden.",
   invalid_code: "ese código no es válido o venció. pedí uno nuevo.",
   invite_invalid: INVITE_INVALID_MESSAGE,
+  // P0 gap (spec 3.5): the invite itself was fine, but its creator already
+  // used up their invites for the month - clear that it's not on the
+  // invitee, unlike invite_invalid above.
+  invite_capped: "no te pudimos sumar: quien te invitó ya usó sus invitaciones de este mes. pedile que te mande otro link el mes que viene, o pedile una invitación a otra persona.",
   link_expired: "ese link venció o ya se usó. pedí uno nuevo.",
   reset_failed: "no pudimos enviar el mail. probá de nuevo en un rato.",
   google_unavailable: "iniciar sesión con Google no está disponible todavía.",

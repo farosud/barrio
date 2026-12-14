@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assignableRoles,
   canEditSettings,
+  canExportCommunity,
   canLiftSuspension,
   canOpenPanel,
   canRemoveMember,
@@ -39,6 +40,13 @@ describe("panel policy (ticket 023)", () => {
     expect(canLiftSuspension("organizer", "organizer")).toBe(false);
     expect(canLiftSuspension("admin", "organizer")).toBe(true);
     expect(canLiftSuspension("member", "member")).toBe(false);
+  });
+
+  it("only admins export the full community (members, attendance, feedback)", () => {
+    expect(canExportCommunity("member")).toBe(false);
+    expect(canExportCommunity("trusted_host")).toBe(false);
+    expect(canExportCommunity("organizer")).toBe(false);
+    expect(canExportCommunity("admin")).toBe(true);
   });
 
   it("assignable roles follow the fixed rules and exclude self and the current role", () => {

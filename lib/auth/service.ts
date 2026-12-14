@@ -10,7 +10,9 @@ export type InviteRedemptionReason =
   // Ticket 018: the link belongs to a wave that has not opened, closed, or is full.
   | "not_open_yet"
   | "wave_closed"
-  | "wave_full";
+  | "wave_full"
+  // P0 gap: the invite's own creator is at their monthly invite cap (spec 3.5).
+  | "inviter_capped";
 
 export type InviteRedemptionResult =
   | { attempted: false }
@@ -83,16 +85,36 @@ export async function completeEmailVerification(
   };
 }
 
+/**
+ * Spec 3.1 / P0G-11: "signing in restores the account" - called right
+ * after a session exists (the same moment completeEmailVerification
+ * above runs), from both the password sign-in action and the magic-link/
+ * OAuth callback. Calls cancel_account_deletion(), which is a no-op
+ * (returns false) for the overwhelming majority of sign-ins, where
+ * deletion_requested_at was never set. Emi wants the restore itself
+ * silent and automatic, never a confirmation step - the caller shows a
+ * screen (/account-restored) afterward only when this returns true, so
+ * the member still finds out, just not as a "are you sure" gate.
+ */
+export async function restoreAccountIfPending(supabase: SupabaseServerClient): Promise<boolean> {
+  const { data, error } = await supabase.rpc("cancel_account_deletion");
+  if (error) return false;
+  return data === true;
+}
+
 /** "pedile un link nuevo a quien te invitó" - the one copy for every invalid/expired/revoked/maxed-out invite code. */
 export const INVITE_INVALID_MESSAGE = "pedile un link nuevo a quien te invitó";
 
 /**
  * Where to send someone whose invite did not join them. A wave link
  * (ticket 018) goes back to the invite page, which says whether the wave has
- * not opened, closed or filled up; any other reason keeps the old route.
+ * not opened, closed or filled up; an inviter at their monthly cap (P0 gap,
+ * spec 3.5) gets its own code so onboarding shows a message that doesn't
+ * blame the invitee; any other reason keeps the old route.
  */
 export function inviteFailureLocation(inviteCode: string, reason: InviteRedemptionReason): string {
   if (reason === "not_open_yet") return `/invite/${encodeURIComponent(inviteCode)}?wait=waiting`;
   if (reason === "wave_closed" || reason === "wave_full") return `/invite/${encodeURIComponent(inviteCode)}`;
+  if (reason === "inviter_capped") return "/onboarding?error=invite_capped";
   return "/onboarding?error=invite_invalid";
 }

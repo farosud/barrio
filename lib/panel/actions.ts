@@ -11,6 +11,7 @@ import {
   liftSuspension,
   reinstateMember,
   runTrustedHostPromotion,
+  setInviteLimitsEnabled,
   setTrustedHostPromotion,
   type PromotionMode,
   removeMember,
@@ -162,6 +163,16 @@ export async function setTrustedHostPromotionAction(formData: FormData): Promise
   await run(slug, "/ajustes", "promotion_mode", async () => {
     if (mode !== "auto" && mode !== "manual") throw new Error("modo de promoción inválido");
     await setTrustedHostPromotion(ctx.supabase, ctx.communityId, mode);
+  });
+}
+
+/** P0 gap (spec 3.5): admin-only toggle for whether this community enforces the monthly invite caps at all. */
+export async function setInviteLimitsEnabledAction(formData: FormData): Promise<void> {
+  const slug = text(formData, "slug");
+  const ctx = await requirePanelAccess(slug);
+  const enabled = text(formData, "enabled") === "true";
+  await run(slug, "/ajustes", "invite_limits", async () => {
+    await setInviteLimitsEnabled(ctx.supabase, ctx.communityId, enabled);
   });
 }
 

@@ -142,6 +142,9 @@ export function describeNotice(
   if (notice.type === "wave_open") {
     return describeWaveOpenNotice(notice.payload);
   }
+  if (notice.type === "weekly_digest") {
+    return describeWeeklyDigestNotice(notice.payload);
+  }
 
   const name = event?.title.trim() || textField(notice.payload, "title");
   const plan = name ? `"${name}"` : "un plan";
@@ -210,6 +213,27 @@ function describeWaveOpenNotice(payload: Record<string, unknown>): NoticeView {
     href: code ? `/invite/${code}` : null,
     linkLabel: "sumarme",
   };
+}
+
+// P0G-13: one combined weekly digest notice per member (spec 3.10). The
+// payload is written by lib/digest/job.ts - a week_href (validated below,
+// same as every other payload-carried link in this file) and a `sections`
+// array, one per community, each with up to 3 picks (title/reason already
+// computed by the exact same feed ranking the week itself uses - nothing
+// here re-derives a reason). No event id, so `event` is always null for
+// this type: the link and the count below come straight from the payload,
+// not from re-reading one event.
+function describeWeeklyDigestNotice(payload: Record<string, unknown>): NoticeView {
+  const sections = Array.isArray(payload.sections) ? (payload.sections as Record<string, unknown>[]) : [];
+  const pickCount = sections.reduce((total, section) => total + (Array.isArray(section.picks) ? section.picks.length : 0), 0);
+  const rawHref = payload.week_href;
+  const href = typeof rawHref === "string" && COMMUNITY_SLUG_PATTERN.test(rawHref.replace(/^\/c\//, "")) ? rawHref : null;
+
+  const title =
+    pickCount > 0 ? `tu resumen semanal: ${pickCount} plan${pickCount === 1 ? "" : "es"} para vos` : "tu resumen semanal está listo";
+  const detail = sections.length > 1 ? `repartido en tus ${sections.length} comunidades.` : null;
+
+  return { title, detail, href, linkLabel: "ver la semana" };
 }
 
 /** The badge text: null for nothing unread, the number up to 9, then "9+". */

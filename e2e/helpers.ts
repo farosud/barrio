@@ -65,6 +65,33 @@ export async function promoteToOrganizer(email: string, communitySlug: string): 
 }
 
 /**
+ * P0 gap (community export): the export route and the ajustes section are
+ * admin-only, organizers excluded - same reasoning as promoteToOrganizer
+ * above (every browser sign-up/invite path only ever creates a plain
+ * member), one step further since this needs admin specifically.
+ */
+export async function promoteToAdmin(email: string, communitySlug: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.memberships m
+         set role = 'admin'
+         from auth.users u, public.communities c
+        where m.user_id = u.id and m.community_id = c.id
+          and u.email = $1 and c.slug = $2`,
+      [email, communitySlug],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
  * Ticket 009: feedback only opens once a plan has ended, and the propose
  * form only ever accepts a future date/time (lib/events/validation.ts) -
  * there is no way to create an already-ended plan through the UI. Same
@@ -94,9 +121,22 @@ export async function backdateEvent(eventId: string, hoursAgo: number): Promise<
 // FARO-DEMO-VALID is the seed's always-valid invite code (supabase/seed.sql) -
 // unlimited uses, no expiry, safe to redeem repeatedly from e2e tests.
 export async function joinFaroAndVerify(page: Page, label: string): Promise<string> {
+  return signUpWithInviteCode(page, label, "FARO-DEMO-VALID");
+}
+
+/**
+ * P0 gap (invite limits, spec 3.5): the same sign-up -> Mailpit code ->
+ * verify flow as joinFaroAndVerify, but for any invite code - used to join
+ * a community other than Faro (e2e/invite-limits.spec.ts joins a fresh
+ * community through a member's own link, not the seed's unlimited Faro
+ * one). Does not wait past /onboarding, so it works whether the invite
+ * joined the member or was refused (a capped link redirects to
+ * /onboarding?error=invite_capped instead - see lib/auth/service.ts).
+ */
+export async function signUpWithInviteCode(page: Page, label: string, inviteCode: string): Promise<string> {
   const email = uniqueEmail(label);
 
-  await page.goto("/sign-up?invite=FARO-DEMO-VALID");
+  await page.goto(`/sign-up?invite=${encodeURIComponent(inviteCode)}`);
   await page.getByLabel("email").fill(email);
   await page.getByLabel("contraseña").fill("testpassword123");
   await page.getByRole("checkbox", { name: "confirmo que tengo 18 años o más." }).check();
@@ -109,6 +149,57 @@ export async function joinFaroAndVerify(page: Page, label: string): Promise<stri
   await page.getByRole("button", { name: "confirmar" }).click();
 
   await page.waitForURL(/\/onboarding/);
+  return email;
+}
+
+/**
+ * P0G-11: walks a freshly-verified member through every onboarding screen
+ * with the fastest valid input (skipping every optional chip/text screen
+ * along the way), landing on the member's feed. For specs that need a
+ * fully onboarded member but aren't testing onboarding itself -
+ * e2e/onboarding.spec.ts exercises each screen's own fields directly
+ * instead of calling this.
+ */
+export async function completeOnboarding(page: Page, label: string): Promise<string> {
+  const email = await joinFaroAndVerify(page, label);
+
+  await page.waitForURL(/\/onboarding\/name/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/status/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/interests/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/goals/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/format/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/city/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/availability/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/socials/);
+  await page.getByRole("button", { name: "saltar por ahora" }).click();
+
+  await page.waitForURL(/\/onboarding\/agent/);
+  await page.getByRole("button", { name: "seguir sin pegar" }).click();
+
+  await page.waitForURL(/\/onboarding\/organize/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/review/);
+  await page.getByRole("button", { name: "dale, seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/picks/);
+  await page.getByRole("button", { name: "listo" }).click();
+
+  await page.waitForURL(/\/c\/faro$/);
   return email;
 }
 
@@ -308,6 +399,65 @@ export async function createCommunityDirect(
 }
 
 /**
+ * P0 gap (invite limits, spec 3.5): an invite link created by `creatorEmail`
+ * for `communitySlug`, with a fixed, known `code` - so the e2e spec can hand
+ * that code to signUpWithInviteCode() without going through the invites
+ * page UI (already covered separately). Same direct-Postgres approach as
+ * createCommunityDirect.
+ */
+export async function createDirectInvite(creatorEmail: string, communitySlug: string, code: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.invites (community_id, created_by, code)
+       select c.id, u.id, $3
+         from public.communities c, auth.users u
+        where c.slug = $1 and u.email = $2`,
+      [communitySlug, creatorEmail, code],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * P0 gap (invite limits, spec 3.5): fills an inviter's monthly quota
+ * without actually running `count` real sign-ups through the browser -
+ * inserts `count` extra memberships this calendar month, each attributed
+ * to `inviteCode` (so they count toward that invite's own creator, same as
+ * a real join would), one freshly-created dummy user per row. Test setup
+ * only - same direct-Postgres approach as backdateEvent/openCheckinWindow;
+ * the counting and cap-enforcement logic itself is covered end to end by
+ * supabase/tests/invite_limits_test.sql.
+ */
+export async function seedMonthlyInviteJoins(communitySlug: string, inviteCode: string, count: number): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.memberships (community_id, user_id, role, joined_via_invite_id)
+       select c.id, test_helpers.create_user('seed-invite-join-' || gs), 'member', i.id
+         from public.communities c
+         join public.invites i on i.community_id = c.id and i.code = $2
+         cross join generate_series(1, $3) as gs
+        where c.slug = $1`,
+      [communitySlug, inviteCode, count],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
  * Ticket 024: the push e2e spec checks what the opt-in button actually
  * stored. A member can only read their own subscriptions through the app,
  * and the page never prints an endpoint, so this reads the table directly -
@@ -377,6 +527,31 @@ export async function insertUserReport(reporterEmail: string, targetEmail: strin
          from auth.users r, auth.users t, public.communities c
         where r.email = $1 and t.email = $2 and c.slug = $3`,
       [reporterEmail, targetEmail, communitySlug],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Ticket p0g-12: there is no browser path to becoming platform staff on
+ * purpose (staff are granted by direct SQL, see the ticket file) - this is
+ * the e2e equivalent of that SQL snippet, same direct-Postgres approach as
+ * promoteToOrganizer.
+ */
+export async function addPlatformStaff(email: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.platform_staff (user_id)
+       select id from auth.users where email = $1
+       on conflict (user_id) do nothing`,
+      [email],
     );
   } finally {
     await client.end();

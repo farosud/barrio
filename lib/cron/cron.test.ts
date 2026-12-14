@@ -9,15 +9,27 @@ const jobs = vi.hoisted(() => ({
   enqueueDueReminders: vi.fn(async () => [{ kind: "reminder_24h", insertedCount: 1 }]),
   sendPendingEmails: vi.fn(async () => ({ sent: 0, skippedByPreference: 0, skippedDisabled: true })),
   resyncImportedEvents: vi.fn(async () => ({ checked: 2, changed: 1, unchanged: 1, failed: 0 })),
+  sendWeeklyDigests: vi.fn(async () => ({
+    scanned: 5,
+    due: 1,
+    sent: 1,
+    skippedDisabled: 0,
+    skippedAlreadySent: 0,
+    heldForQuietHours: 0,
+    skippedNoCommunity: 0,
+  })),
+  hardDeleteDueAccounts: vi.fn(async () => ({ due: 2, deleted: 2, failed: 0 })),
   runWaitlistCron: vi.fn(async () => ({ offersCreated: 1, offersExpired: 1, promptsCreated: 2, promptsExpiredToMaybe: 1, promptsExpiredKept: 1 })),
   createClient: vi.fn(() => ({ fake: "service-role-client" })),
 }));
 vi.mock("@/lib/waves/job", () => ({ openDueWaves: jobs.openDueWaves }));
 vi.mock("@/lib/reliability/job", () => ({ markDueNoShows: jobs.markDueNoShows }));
 vi.mock("@/lib/events/resync-job", () => ({ resyncImportedEvents: jobs.resyncImportedEvents }));
+vi.mock("@/lib/account/hard-delete-job", () => ({ hardDeleteDueAccounts: jobs.hardDeleteDueAccounts }));
 vi.mock("@/lib/promotion/job", () => ({ promoteTrustedHosts: jobs.promoteTrustedHosts }));
 vi.mock("@/lib/push/job", () => ({ sendPendingPushes: jobs.sendPendingPushes }));
 vi.mock("@/lib/notifications/job", () => ({ enqueueDueReminders: jobs.enqueueDueReminders, sendPendingEmails: jobs.sendPendingEmails }));
+vi.mock("@/lib/digest/job", () => ({ sendWeeklyDigests: jobs.sendWeeklyDigests }));
 vi.mock("@/lib/waitlist/job", () => ({ runWaitlistCron: jobs.runWaitlistCron }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: jobs.createClient }));
 
@@ -27,8 +39,10 @@ import { GET as wavesGet } from "@/app/api/cron/waves/route";
 import { GET as noShowsGet } from "@/app/api/cron/no-shows/route";
 import { GET as promotionGet } from "@/app/api/cron/promotion/route";
 import { GET as linkResyncGet } from "@/app/api/cron/link-resync/route";
+import { GET as accountDeletionGet } from "@/app/api/cron/account-deletion/route";
 import { GET as pushGet } from "@/app/api/cron/push/route";
 import { GET as remindersGet } from "@/app/api/cron/reminders/route";
+import { GET as digestGet } from "@/app/api/cron/digest/route";
 import { GET as waitlistGet } from "@/app/api/cron/waitlist/route";
 
 // A made-up value, not a real secret.
@@ -40,8 +54,14 @@ const routes = {
   promotion: { get: promotionGet, job: jobs.promoteTrustedHosts, result: { promoted: 4 } },
   push: { get: pushGet, job: jobs.sendPendingPushes, result: { enabled: false, sent: 0, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0 } },
   "link-resync": { get: linkResyncGet, job: jobs.resyncImportedEvents, result: { checked: 2, changed: 1, unchanged: 1, failed: 0 } },
+  "account-deletion": { get: accountDeletionGet, job: jobs.hardDeleteDueAccounts, result: { due: 2, deleted: 2, failed: 0 } },
   waitlist: { get: waitlistGet, job: jobs.runWaitlistCron, result: { offersCreated: 1, offersExpired: 1, promptsCreated: 2, promptsExpiredToMaybe: 1, promptsExpiredKept: 1 } },
   reminders: { get: remindersGet, job: jobs.enqueueDueReminders, result: undefined },
+  digest: {
+    get: digestGet,
+    job: jobs.sendWeeklyDigests,
+    result: { scanned: 5, due: 1, sent: 1, skippedDisabled: 0, skippedAlreadySent: 0, heldForQuietHours: 0, skippedNoCommunity: 0 },
+  },
 } as const;
 
 function request(path: string, authorization?: string): Request {

@@ -34,6 +34,6 @@ env.WEB_PUSH_VAPID_PUBLIC_KEY = generateVAPIDKeys().publicKey;
 delete env.WEB_PUSH_VAPID_PRIVATE_KEY;
 delete env.WEB_PUSH_SUBJECT;
 
-const result = spawnSync("pnpm", ["exec", "playwright", "test"], { stdio: "inherit", env });
+const result = spawnSync("pnpm", ["exec", "playwright", "test", ...process.argv.slice(2)], { stdio: "inherit", env });
 
 process.exit(result.status ?? 1);

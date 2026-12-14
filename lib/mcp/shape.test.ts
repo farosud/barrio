@@ -80,6 +80,7 @@ function fakeEventDetail(overrides: Partial<EventDetail> = {}): EventDetail {
     id: "event-1",
     communityId: "community-1",
     hostId: "host-1",
+    hostDisplayName: "Host Demo Apellido",
     type: "dinner",
     title: "cena de fin de año",
     description: "va a estar buenísimo",

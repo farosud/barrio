@@ -58,6 +58,7 @@ const OK_TEXT: Record<string, string> = {
   reinstated: "listo, esa persona puede volver a entrar con una invitación.",
   settings: "listo, guardamos los ajustes.",
   invite: "listo.",
+  invite_limits: "listo, guardamos el límite de invitaciones.",
   promotion_mode: "listo, guardamos cómo se promueve a host de confianza.",
   promoted_some: "listo, promovimos a gente nueva a host de confianza (mirá los últimos movimientos).",
   promoted_none: "listo, por ahora nadie más cumple las reglas.",

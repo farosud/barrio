@@ -340,6 +340,10 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         </Card>
 
         <SignOutButton />
+
+        <Link href="/profile/eliminar-cuenta" className="block text-center text-sm text-warning underline">
+          eliminar mi cuenta
+        </Link>
       </main>
 
       <MemberTabBar active="perfil" communitySlug={communitySlug} />
