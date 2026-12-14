@@ -205,15 +205,20 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Invite limits per month (3.5) | missing | Any member can create unlimited invite links. The spec allows 5 per month for members and 20 for trusted hosts. |
 | Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No age minimum or cover upload. |
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
+<<<<<<< HEAD
 | Data export (3.5) | built | "Descargar mis datos" built (#57). Full community export (members/attendance/feedback CSVs, admin-only) built on `feat/community-export` (ticket `p0g-12-community-export.md`, not merged, no PR yet). |
 | Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
+=======
+| Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |
+| Account deletion with 14-day grace (3.1) | built (`feat/account-deletion`, ticket p0g-11) | "eliminar mi cuenta" (perfil → confirm screen) sets a 14-day grace, hidden from other members meanwhile; signing back in restores it automatically ("¡ey! recuperamos tu cuenta"), or an explicit "cancelar eliminación" button; an hourly job hard-deletes profile/onboarding/agent/social/token/push data after 14 days, keeping RSVPs and hosted events anonymized. Known gap: a few other FKs into `users` (role changes, invites, approvals, reports...) have no delete action yet, so an account with that kind of history would fail to hard-delete - see the ticket. |
+>>>>>>> origin/main
 | Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
-| Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
+| Onboarding (3.2) | built (P0G-11, branch `feat/onboarding-full`, not merged) | All 9 screens now exist (name, status, interests, goals, format, city, availability, socials, agent paste, organize), one question per screen, in a single ordered step list Emi can trim or reorder later. The review card ("esto entendimos de vos") shows every saved answer as an editable, removable chip, and the flow ends on 3 first-week picks pulled from the member's own ranked weekly feed, each with "voy" or "ahora no". Voice input stays out of scope by decision. Personal-data stripping is still regex only (no name or model pass, unchanged from ticket 004). |
 | Waitlist and confirmations (3.6, 3.9) | partial | The waitlist auto-promotes right away. No 6-hour claim window, no 24-hour "¿seguís yendo?" ask, no reserved seats for new members, no overbooking. |
 | Local time when different (3.21) | built (#61) | A muted "tu hora" line under the time when the device's zone differs from the community's. Computed in the browser; no saved profile zone. |
-| Link import re-sync every 6 hours (3.6) | built (#64) | Hourly job re-reads upcoming imported plans (each about every 6 h) and applies a changed start or end time, only when the source moved since the last sync. Location changes are not synced. |
+| Link import re-sync every 6 hours (3.6) | built (#64) | Hourly job re-reads upcoming imported plans (each about every 6 h) and applies a changed start or end time, only when the source moved since the last sync. Location changes are not synced. A failed re-read stays silent (no host notice), by decision. |
 | Co-host notice (3.6) | built (#62) | The new co-host gets an in-app (and push) notice. |
-| Account security (3.1) | missing | No device and session list, no TOTP 2FA, no 5-failure cooldown, no breached-password check. Reset links last 15 minutes instead of 30 (Supabase shares one OTP expiry; open since ticket 003). |
+| Account security (3.1) | decided for P0 | No 2FA in P0 and reset links stay at 15 minutes, by decision (13 Dec). Still no device and session list, no 5-failure cooldown, and no breached-password check (that needs Supabase Pro, skipped to stay free). |
 | Platform admin basics (2, 3.22) | missing | No staff role, health overview or moderation console. |
 | Roles and permissions screen (2, mockup 11) | differs from spec | Permissions are fixed by decision (brief). Roles change from panel > miembros. |
 | Community admin (2) | partial | Ajustes has the description and rules. No cover or accent colour, no integrations. Data export now built (see the "Data export" row above). |
@@ -237,6 +242,12 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
   5. **Organizers granting organizer:** **OK**, organizers may grant organizer.
   6. **Suspension or removal:** **OK**, the person gets no notice, and a removed host's plans are not auto-cancelled.
   7. **Sign-out:** **removes** the current device's push subscription.
+
+- 13 Dec 2026 (evening): Emi decided more P0 gap questions:
+  1. **2FA:** not in P0.
+  2. **Password reset links:** stay at **15 minutes** (the spec says 30; Supabase shares one OTP expiry).
+  3. **Imported link re-sync failures:** stay **silent**. The failure is recorded in event_sources.sync_error and retried in about 6 h; the host gets no notice.
+  4. Also approved to build: account deletion with a 14-day undo window, a weekly digest (in-app and push only, no email), Emi as the only platform admin, a full community export for admins, every remaining onboarding screen (Emi trims later), invite limits counted by people who join (with a per-community toggle, off for Faro), and the waitlist 6-hour claim window plus the 24-hour "¿seguís yendo?" ask.
 
 - 13 Dec 2026: Emi approved scheduled runs of the background jobs on the preview, free only (Vercel Hobby, GitHub Actions). Routes, schedule and limits are in `docs/reminders.md` (section "Scheduled runs on the preview") and `docs/tickets/ops-01-scheduled-jobs.md`.
 

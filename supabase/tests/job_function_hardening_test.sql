@@ -2,7 +2,7 @@
 -- only, never by anon or authenticated; and every function has a pinned
 -- search_path.
 begin;
-select plan(34);
+select plan(37);
 
 select is(has_function_privilege('anon', 'public.enqueue_due_reminders(timestamptz)', 'execute'), false, 'anon cannot execute enqueue_due_reminders(timestamptz) (reminders job)');
 select is(has_function_privilege('authenticated', 'public.enqueue_due_reminders(timestamptz)', 'execute'), false, 'authenticated cannot execute enqueue_due_reminders(timestamptz) (reminders job)');
@@ -37,6 +37,9 @@ select is(has_function_privilege('service_role', 'public.promote_trusted_hosts(t
 select is(has_function_privilege('anon', 'public.promote_trusted_hosts_for(uuid, timestamptz)', 'execute'), false, 'anon cannot execute promote_trusted_hosts_for(uuid, timestamptz) (promotion job)');
 select is(has_function_privilege('authenticated', 'public.promote_trusted_hosts_for(uuid, timestamptz)', 'execute'), false, 'authenticated cannot execute promote_trusted_hosts_for(uuid, timestamptz) (promotion job)');
 select is(has_function_privilege('service_role', 'public.promote_trusted_hosts_for(uuid, timestamptz)', 'execute'), true, 'service_role can execute promote_trusted_hosts_for(uuid, timestamptz) (promotion job)');
+select is(has_function_privilege('anon', 'public.hard_delete_due_accounts(timestamptz)', 'execute'), false, 'anon cannot execute hard_delete_due_accounts(timestamptz) (account-deletion job)');
+select is(has_function_privilege('authenticated', 'public.hard_delete_due_accounts(timestamptz)', 'execute'), false, 'authenticated cannot execute hard_delete_due_accounts(timestamptz) (account-deletion job)');
+select is(has_function_privilege('service_role', 'public.hard_delete_due_accounts(timestamptz)', 'execute'), true, 'service_role can execute hard_delete_due_accounts(timestamptz) (account-deletion job)');
 
 -- Security advisor function_search_path_mutable: none left in public or test_helpers.
 select is(

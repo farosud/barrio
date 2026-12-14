@@ -140,6 +140,57 @@ export async function joinFaroAndVerify(page: Page, label: string): Promise<stri
 }
 
 /**
+ * P0G-11: walks a freshly-verified member through every onboarding screen
+ * with the fastest valid input (skipping every optional chip/text screen
+ * along the way), landing on the member's feed. For specs that need a
+ * fully onboarded member but aren't testing onboarding itself -
+ * e2e/onboarding.spec.ts exercises each screen's own fields directly
+ * instead of calling this.
+ */
+export async function completeOnboarding(page: Page, label: string): Promise<string> {
+  const email = await joinFaroAndVerify(page, label);
+
+  await page.waitForURL(/\/onboarding\/name/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/status/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/interests/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/goals/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/format/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/city/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/availability/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/socials/);
+  await page.getByRole("button", { name: "saltar por ahora" }).click();
+
+  await page.waitForURL(/\/onboarding\/agent/);
+  await page.getByRole("button", { name: "seguir sin pegar" }).click();
+
+  await page.waitForURL(/\/onboarding\/organize/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/review/);
+  await page.getByRole("button", { name: "dale, seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/picks/);
+  await page.getByRole("button", { name: "listo" }).click();
+
+  await page.waitForURL(/\/c\/faro$/);
+  return email;
+}
+
+/**
  * Ticket 016: simulates a member who joined before the sign-up conduct
  * checkbox existed (every seeded dummy account, really) - there is no way
  * to reach that state through the browser once the checkbox is required,
