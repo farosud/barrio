@@ -30,9 +30,24 @@ export default async function Home() {
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at, conduct_accepted_at, deletion_requested_at")
+    .select("email_verified_at, conduct_accepted_at, platform_suspended_at, deletion_requested_at")
     .eq("id", data.user.id)
     .single();
+
+  // Ticket p0g-12: a platform-wide suspension (platform_staff, spec 3.22)
+  // comes before even the email-verification message - the clearest
+  // possible screen, immediately, matching how ticket 023's per-community
+  // suspension already works below.
+  if (userRow?.platform_suspended_at) {
+    return (
+      <AuthShell title="tu cuenta está suspendida" subtitle={data.user.email ?? undefined}>
+        <p className="text-text-primary">
+          el equipo de barrio suspendió tu cuenta. si pensás que es un error, escribinos.
+        </p>
+        <SignOutButton />
+      </AuthShell>
+    );
+  }
 
   // P0G-11: normally a member who requested deletion is signed out right
   // away (lib/account/actions.ts) and restored automatically on their next
