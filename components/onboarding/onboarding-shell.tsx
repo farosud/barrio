@@ -81,7 +81,7 @@ export function OnboardingForm({ action, children, cta = "seguir", secondary }: 
       <StickyCta>
         <PrimaryCta cta={cta} />
         {secondary ? (
-          <SubmitButton variant="ghost" size="md" className="w-full" formAction={secondary.action} formNoValidate pendingLabel="guardando...">
+          <SubmitButton variant="tertiary" size="md" className="w-full" formAction={secondary.action} formNoValidate pendingLabel="guardando...">
             {secondary.label}
           </SubmitButton>
         ) : null}
