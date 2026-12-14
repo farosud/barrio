@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmergencyNumbers } from "@/components/safety/emergency-numbers";
 import { Card } from "@/components/ui/card";
+import { BackBar } from "@/components/ui/page-header";
 
 /**
  * Emergency info (spec 3.16 / screen table "Safety ... emergency info").
@@ -11,10 +12,10 @@ import { Card } from "@/components/ui/card";
 export default function AyudaPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-xl flex-1 space-y-5 px-5 pt-10 pb-10">
+      <BackBar href={"/"} />
+      <main className="mx-auto w-full max-w-xl flex-1 space-y-5 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">barrio</p>
-          <h1 className="text-3xl font-semibold tracking-tight lowercase">ayuda y emergencias</h1>
+          <h1 className="text-title-1 lowercase">ayuda y emergencias</h1>
         </header>
 
         <EmergencyNumbers />

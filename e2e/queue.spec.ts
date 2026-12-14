@@ -36,6 +36,9 @@ test("an organizer approves a member's workshop from the queue, and it leaves th
   const organizerEmail = await joinFaroAndVerify(organizerPage, "queue-organizer");
   await promoteToOrganizer(organizerEmail, "faro");
 
+  await organizerPage.goto("/c/faro/panel");
+  await expect(organizerPage.getByTestId("pending-approvals")).not.toContainText("nada esperando");
+
   await organizerPage.goto("/c/faro/queue");
   await expect(organizerPage.getByRole("heading", { name: "para aprobar" })).toBeVisible();
 

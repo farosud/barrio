@@ -345,9 +345,9 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
   if (result && result.ok) {
     const [first] = result.events;
     return (
-      <main className="flex-1 space-y-4 px-5 pt-6 pb-10">
+      <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <div className="text-3xl text-success">✓</div>
-        <h1 className="text-3xl font-semibold tracking-tight lowercase">
+        <h1 className="text-title-1 lowercase">
           {first?.status === "published" ? "publicado en faro" : "enviado a revisión"}
         </h1>
         <p className="text-text-muted">
@@ -379,9 +379,9 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
   }
 
   return (
-    <main className="flex-1 space-y-5 px-5 pt-6 pb-10">
+    <main className="flex-1 space-y-5 px-[22px] pt-6 pb-10">
       <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight lowercase">proponé un plan</h1>
+        <h1 className="text-title-1 lowercase">proponé un plan</h1>
         <p className="text-sm text-text-muted">{introText}</p>
       </header>
 

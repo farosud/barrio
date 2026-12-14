@@ -26,11 +26,13 @@ export type Community = {
  * one embedded `communities(...)` select) to keep the result shape simple
  * and avoid guessing the join cardinality without generated DB types.
  */
-export async function getMemberCommunities(supabase: SupabaseServerClient): Promise<MemberCommunity[]> {
-  const { data: memberships, error: membershipsError } = await supabase
-    .from("memberships")
-    .select("community_id, role")
-    .order("created_at", { ascending: true });
+export async function getMemberCommunities(supabase: SupabaseServerClient, userId?: string): Promise<MemberCommunity[]> {
+  // Organizers and admins can read every membership in their community
+  // (panel). Callers that read the role pass their user id, so another
+  // member's row can't overwrite theirs in the map below.
+  let membershipsQuery = supabase.from("memberships").select("community_id, role");
+  if (userId) membershipsQuery = membershipsQuery.eq("user_id", userId);
+  const { data: memberships, error: membershipsError } = await membershipsQuery.order("created_at", { ascending: true });
   if (membershipsError) throw new Error(membershipsError.message);
   if (!memberships || memberships.length === 0) return [];
 

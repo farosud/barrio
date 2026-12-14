@@ -97,10 +97,9 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
   }
 
   return (
-    <main className="flex-1 space-y-5 px-5 pt-2 pb-10">
+    <main className="flex-1 space-y-5 px-[22px] pt-2 pb-10">
       <header className="space-y-1">
-        <p className="font-mono text-xs tracking-widest text-text-muted uppercase">check-in</p>
-        <h1 className="text-2xl font-semibold tracking-tight lowercase">{eventTitle}</h1>
+        <h1 className="text-title-2 lowercase">{eventTitle}</h1>
         <p className="text-text-muted">
           {checkedInCount} de {guests.length} adentro
         </p>

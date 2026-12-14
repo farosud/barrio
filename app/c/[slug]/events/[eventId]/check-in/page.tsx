@@ -1,15 +1,14 @@
 import { notFound } from "next/navigation";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CheckInScreen } from "@/components/checkin/check-in-screen";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Card } from "@/components/ui/card";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getCheckinGuestList } from "@/lib/checkin/service";
 import { canCheckIn } from "@/lib/policy";
 import { attendancePhase } from "@/lib/reliability/window";
 import { isUuid } from "@/lib/events/ids";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, event and guest list per request - never prerendered.
 export const instant = false;
@@ -28,8 +27,7 @@ export default async function CheckInPage({ params }: CheckInPageProps) {
   const { slug, eventId } = await params;
   if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
-  const [communities, event] = await Promise.all([
-    getMemberCommunities(ctx.supabase),
+  const [event] = await Promise.all([
     getEventDetail(ctx.supabase, eventId, ctx.userId),
   ]);
 
@@ -43,9 +41,9 @@ export default async function CheckInPage({ params }: CheckInPageProps) {
   if (!allowed) {
     return (
       <div className="flex flex-1 flex-col">
-        <CommunitySwitcher communities={communities} currentSlug={slug} />
-        <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">check-in</h1>
+        <BackBar href={`/c/${slug}/events/${eventId}`} />
+        <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
+          <h1 className="text-title-2 lowercase">check-in</h1>
           <Card className="space-y-2">
             <p className="text-text-primary">el check-in es solo para quien organiza este plan.</p>
           </Card>
@@ -59,7 +57,7 @@ export default async function CheckInPage({ params }: CheckInPageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
+      <BackBar href={`/c/${slug}/events/${eventId}`} />
       <CheckInScreen
         communitySlug={slug}
         eventId={eventId}

@@ -10,7 +10,9 @@ test("a verified member creates a community in 5 steps and becomes its admin", a
   await joinFaroAndVerify(page, "create-community");
 
   await page.goto("/c/faro");
-  await page.getByRole("link", { name: "crear" }).click();
+  // The switcher is a bottom sheet (mockup 08) opened from the community pill.
+  await page.getByRole("button", { name: /cambiar de comunidad/ }).click();
+  await page.getByRole("link", { name: "crear comunidad" }).click();
   await expect(page).toHaveURL(/\/comunidades\/nueva/);
 
   // Step 1: nombre y link - "faro" is refused live (the real seeded community).
@@ -57,5 +59,6 @@ test("a verified member creates a community in 5 steps and becomes its admin", a
   await expect(page.getByRole("heading", { name: `esta semana en ${communityName.toLowerCase()}` })).toBeVisible();
 
   // The switcher now lists the new community alongside faro.
+  await page.getByRole("button", { name: /cambiar de comunidad/ }).click();
   await expect(page.getByRole("link", { name: communityName })).toBeVisible();
 });
