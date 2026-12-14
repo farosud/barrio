@@ -113,17 +113,17 @@ test("switching a type off in settings hides it from the inbox and the badge, an
   await expect(notice(page, "falta un día para")).toHaveCount(1);
 
   // /avisos links to the one settings screen, which has both columns.
-  await page.getByRole("link", { name: "configurar avisos →" }).click();
+  await page.getByRole("link", { name: "configurar avisos" }).click();
   await page.waitForURL(/\/profile\/notifications$/);
   await expect(page.getByRole("heading", { name: "configurar avisos" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*por email: activado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*por email/, checked: true })).toBeVisible();
 
-  await page.getByRole("button", { name: /recordatorios antes del plan.*en la app: activado/ }).click();
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*en la app: desactivado/ })).toBeVisible();
+  await page.getByRole("switch", { name: /recordatorios antes del plan.*en la app/, checked: true }).click();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*en la app/, checked: false })).toBeVisible();
   // The email switch for the same type did not move.
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*por email: activado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*por email/, checked: true })).toBeVisible();
 
-  await page.getByRole("link", { name: "ver tus avisos →" }).click();
+  await page.getByRole("link", { name: "ver tus avisos" }).click();
   await page.waitForURL(/\/avisos$/);
   await expect(page.getByTestId("inbox-unread-summary")).toHaveText("tenés 1 aviso sin leer.");
   await expect(notice(page, "falta un día para")).toHaveCount(0);
@@ -132,8 +132,8 @@ test("switching a type off in settings hides it from the inbox and the badge, an
 
   // Back on: the notice was only hidden, never deleted.
   await page.goto("/profile/notifications");
-  await page.getByRole("button", { name: /recordatorios antes del plan.*en la app: desactivado/ }).click();
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*en la app: activado/ })).toBeVisible();
+  await page.getByRole("switch", { name: /recordatorios antes del plan.*en la app/, checked: false }).click();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*en la app/, checked: true })).toBeVisible();
 
   await page.goto("/avisos");
   await expect(page.getByTestId("inbox-unread-summary")).toHaveText("tenés 2 avisos sin leer.");

@@ -177,26 +177,26 @@ test("the push switch per type moves on its own, next to en la app and por email
   const email = await joinFaroAndVerify(page, "push-switch");
 
   await page.goto("/profile/notifications");
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*push: activado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*push/, checked: true })).toBeVisible();
   expect(await getPushPreference(email, "reminder")).toBeNull();
 
-  await page.getByRole("button", { name: /recordatorios antes del plan.*push: activado/ }).click();
+  await page.getByRole("switch", { name: /recordatorios antes del plan.*push/, checked: true }).click();
 
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*push: desactivado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*push/, checked: false })).toBeVisible();
   // The other two switches of the same type did not move.
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*en la app: activado/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*por email: activado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*en la app/, checked: true })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*por email/, checked: true })).toBeVisible();
   // Nor did another type's push switch.
-  await expect(page.getByRole("button", { name: /avisos cuando un plan se cancela.*push: activado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /avisos cuando un plan se cancela.*push/, checked: true })).toBeVisible();
   expect(await getPushPreference(email, "reminder")).toBe(false);
 
   // An in-app-only type has a push switch too.
-  await page.getByRole("button", { name: /avisos de quien organiza un plan.*push: activado/ }).click();
-  await expect(page.getByRole("button", { name: /avisos de quien organiza un plan.*push: desactivado/ })).toBeVisible();
+  await page.getByRole("switch", { name: /avisos de quien organiza un plan.*push/, checked: true }).click();
+  await expect(page.getByRole("switch", { name: /avisos de quien organiza un plan.*push/, checked: false })).toBeVisible();
   expect(await getPushPreference(email, "announcement")).toBe(false);
 
-  await page.getByRole("button", { name: /recordatorios antes del plan.*push: desactivado/ }).click();
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*push: activado/ })).toBeVisible();
+  await page.getByRole("switch", { name: /recordatorios antes del plan.*push/, checked: false }).click();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*push/, checked: true })).toBeVisible();
   expect(await getPushPreference(email, "reminder")).toBe(true);
 });
 
@@ -221,5 +221,5 @@ test("with web push off the card says so and nothing is registered", async ({ pa
   expect(await getPushSubscriptionEndpoints(email)).toEqual([]);
 
   // The per-type switches are still there: they are preferences, not a subscription.
-  await expect(page.getByRole("button", { name: /recordatorios antes del plan.*push: activado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /recordatorios antes del plan.*push/, checked: true })).toBeVisible();
 });
