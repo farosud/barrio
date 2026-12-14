@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createPublishedGoingEvent, insertNotice, joinFaroAndVerify, promoteToOrganizer } from "./helpers";
+import { createPlanByAnotherMember, createPublishedGoingEvent, insertNotice, joinFaroAndVerify, promoteToOrganizer } from "./helpers";
 
 // Ticket 021: the in-app inbox at /avisos, the unread badge on the "vos"
 // tab and the feed's bell, mark as read (one / all), and the per-type "en
@@ -9,7 +9,7 @@ function notice(page: Page, text: string | RegExp) {
   return page.getByTestId("notice").filter({ hasText: text });
 }
 
-test("a member gets a notice, sees the badge, opens the plan from /avisos, marks it read and the badge drops", async ({ page }) => {
+test("a member gets a notice, sees the badge, opens the plan from /avisos, marks it read and the badge drops", async ({ page, browser }) => {
   await joinFaroAndVerify(page, "avisos-rsvp");
 
   // Nothing yet: no badge, plain labels, an empty inbox.
@@ -18,16 +18,10 @@ test("a member gets a notice, sees the badge, opens the plan from /avisos, marks
   await expect(page.getByTestId("unread-badge")).toHaveCount(0);
 
   // A real notice from a real producer: RSVPing "voy" writes rsvp_confirmation (set_rsvp).
-  await page.goto("/c/faro/propose");
-  await page.getByRole("button", { name: "crear sin link" }).click();
-  await page.getByLabel("nombre del plan").fill("juntada de avisos e2e");
-  await page.getByLabel("lugar").fill("plaza independencia");
-  await page.getByText("mandar a todos").click();
-  await page.getByRole("button", { name: "publicar en faro" }).click();
-  await page.getByRole("link", { name: "ver mi propuesta" }).click();
-  await page.waitForURL(/\/c\/faro\/events\//);
-  const eventPath = new URL(page.url()).pathname;
-
+  // (Hosts don't RSVP to their own plans, so the plan comes from another member.)
+  const eventId = await createPlanByAnotherMember(browser, "faro", "juntada de avisos e2e");
+  const eventPath = `/c/faro/events/${eventId}`;
+  await page.goto(eventPath);
   await page.getByRole("button", { name: "voy" }).click();
   await expect(page.getByText("voy ✓")).toBeVisible();
 

@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { getUnreadCount } from "@/lib/notifications/inbox-service";
 import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Chip } from "@/components/ui/chip";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { AnnouncementForm } from "@/components/events/announcement-form";
+import { LiveGoingCount } from "@/components/events/live-going-count";
 import { RsvpButtons } from "@/components/events/rsvp-buttons";
 import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { getCoverSignedUrl } from "@/lib/events/cover-url";
@@ -32,7 +34,6 @@ import { BlockConfirm } from "@/components/safety/block-confirm";
 import { getAnnouncementsRemaining, listEventAnnouncements } from "@/lib/announcements/service";
 import { announcementClosedReason } from "@/lib/announcements/validation";
 import { formatNoticeAge } from "@/lib/notifications/inbox";
-import { getUnreadCount } from "@/lib/notifications/inbox-service";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { isUuid } from "@/lib/events/ids";
@@ -40,6 +41,7 @@ import { hideFromFeedAction } from "@/lib/feed/hide-actions";
 import { lessOfTypeAction } from "@/lib/feed/less-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
+import { getHostSummary } from "@/lib/events/host-summary";
 import { SeriesSection } from "@/components/events/series-section";
 import { listSeriesDates } from "@/lib/events/series";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
@@ -174,6 +176,9 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   );
   // "editar plan" / "cancelar plan" (ticket 013): host, co-hosts, organizers and admins - manages_event() is the
   // exact same set lib/policy's canManageEvent() mirrors, so there's no need to re-derive it here.
+  const hostSummaryRequest = Promise.all([eventRequest, managesEventRequest]).then(([plan, result]) =>
+    plan && plan.status === "published" && Boolean(result.data) ? getHostSummary(ctx.supabase, plan.id) : null,
+  );
   const seriesDatesRequest = eventRequest.then((plan) =>
     plan && plan.repeatGroupId ? listSeriesDates(ctx.supabase, ctx.communityId, plan.repeatGroupId) : [],
   );
@@ -203,6 +208,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     cohosts,
     cohostCandidates,
     seriesDates,
+    hostSummary,
   ] = await Promise.all([
     eventRequest,
     approvalRequest,
@@ -223,6 +229,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     cohostsRequest,
     cohostCandidatesRequest,
     seriesDatesRequest,
+    hostSummaryRequest,
   ]);
 
   if (!event || event.communityId !== ctx.communityId) {
@@ -239,6 +246,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   const canSendAnnouncement =
     canAnnounce({ role: ctx.role, isHost, isCohost }) &&
     announcementClosedReason({ status: event.status, startAt: event.startAt, endAt: event.endAt }) === null;
+  // Host and co-hosts see a summary of their guests instead of the member RSVP buttons and the
+  const organizesThis = isHost || isCohost;
   const renderedAt = new Date();
 
   const feedShape = {
@@ -283,7 +292,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           {event.locationType !== "in_person" ? <Badge tone="accent">{LOCATION_TYPE_LABELS[event.locationType]}</Badge> : null}
           <Badge>{EVENT_TYPE_LABELS[event.type]}</Badge>
           <Badge>
-            {goingCount} de {event.maxPeople}
+            <LiveGoingCount eventId={event.id} serverCount={goingCount} /> de {event.maxPeople}
           </Badge>
           {event.status !== "published" ? <Badge tone="warning">{STATUS_LABELS[event.status] ?? event.status}</Badge> : null}
         </div>
@@ -304,12 +313,36 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             <p className="text-sm text-highlight">te invitamos a este plan</p>
             <p className="text-text-primary">{myScoutInvite.reason}</p>
           </Card>
-        ) : (
+        ) : organizesThis ? null : (
           <Card className="space-y-2">
             <p className="text-sm text-highlight">por qué te recomendamos este plan</p>
             <p className="text-text-primary">{reason}</p>
           </Card>
         )}
+
+        {hostSummary ? (
+          <Card className="space-y-2" data-testid="host-summary">
+            <p className="text-sm font-semibold">tu plan en números</p>
+            <p className="text-text-primary">
+              {hostSummary.going} de {event.maxPeople} van · {hostSummary.maybe} quizás · {hostSummary.waitlist} en espera
+            </p>
+            {hostSummary.guestNames.length > 0 ? (
+              <p className="text-sm text-text-muted">van: {hostSummary.guestNames.join(", ")}</p>
+            ) : (
+              <p className="text-sm text-text-muted">todavía no se anotó nadie.</p>
+            )}
+            <div className="flex flex-wrap gap-4 text-sm">
+              <Link href={`/c/${slug}/events/${event.id}/check-in`} className="text-highlight underline">
+                check-in y lista de invitados →
+              </Link>
+              {canSendAnnouncement ? (
+                <a href="#avisos" className="text-highlight underline">
+                  mandar un aviso →
+                </a>
+              ) : null}
+            </div>
+          </Card>
+        ) : null}
 
         {isHost && scoutSummary ? (
           <Card className="space-y-1">
@@ -320,7 +353,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Card>
         ) : null}
 
-        {event.status === "published" ? (
+        {event.status === "published" && !organizesThis ? (
           <RsvpButtons
             // P0G-14: a claim/answer form redirects back to this same,
             // still-published page with a freshly-computed myRsvp - without
@@ -405,17 +438,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Link>
         ) : null}
 
-        {event.status === "published" && Boolean(managesEventResult.data) ? (
-          <Link href={`/c/${slug}/events/${event.id}/check-in`}>
-            <Card className="space-y-1">
-              <p className="text-sm font-semibold">check-in</p>
-              <p className="text-highlight">escanear entradas y lista de invitados →</p>
-            </Card>
-          </Link>
-        ) : null}
-
         {announcements.length > 0 || canSendAnnouncement ? (
-          <Card className="space-y-3" data-testid="announcements">
+          <Card id="avisos" className="space-y-3" data-testid="announcements">
             <p className="text-sm font-semibold">avisos de quien organiza</p>
             {announcements.length > 0 ? (
               <ul className="space-y-3">

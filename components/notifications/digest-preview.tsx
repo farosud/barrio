@@ -43,7 +43,7 @@ export function DigestPreview({ content, enabled }: DigestPreviewProps) {
                   <li key={pick.eventId} className="space-y-0.5">
                     <p className="text-[15px] font-semibold text-text-primary">{pick.title}</p>
                     <p className="text-meta text-text-sub">
-                      {formatDay(pick.startAt, content.timeZone, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
+                      {formatDay(pick.startAt, content.timeZone, { weekday: "short", day: "numeric" })} ·{" "}
                       {formatClock(pick.startAt, content.timeZone)}
                     </p>
                     <p className="text-meta text-accent-reason">{pick.reason}</p>
