@@ -91,9 +91,9 @@ test("a host announces, and a going guest sees it on the event page and in /avis
 
   // The per-type switch hides it from the guest's inbox.
   await guestPage.goto("/profile/notifications");
-  await guestPage.getByRole("button", { name: /avisos de quien organiza un plan.*en la app: activado/ }).click();
+  await guestPage.getByRole("switch", { name: /avisos de quien organiza un plan.*en la app/, checked: true }).click();
   await expect(
-    guestPage.getByRole("button", { name: /avisos de quien organiza un plan.*en la app: desactivado/ }),
+    guestPage.getByRole("switch", { name: /avisos de quien organiza un plan.*en la app/, checked: false }),
   ).toBeVisible();
   await expect(guestPage.getByTestId("notification-setting-announcement")).toContainText("sin email para este aviso");
   await guestPage.goto("/avisos");
