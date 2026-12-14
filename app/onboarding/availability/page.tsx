@@ -1,6 +1,5 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { ChipInput } from "@/components/ui/chip-checkbox";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingGroup, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveAvailabilityAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { AVAILABILITY_SLOTS } from "@/lib/onboarding/taxonomy";
@@ -18,14 +17,15 @@ export default async function AvailabilityStepPage() {
     <OnboardingShell
       step="availability"
       title="¿cuándo te queda cómodo?"
-      subtitle="no te mandamos planes a horarios que no podés."
+      subtitle="no te mandamos planes a horarios que no podés. elegí todos los que quieras."
       backHref="/onboarding/city"
     >
-      <form action={saveAvailabilityAction} className="space-y-6">
-        <div className="flex flex-wrap gap-2">
+      <OnboardingForm action={saveAvailabilityAction}>
+        <OnboardingGroup>
           {AVAILABILITY_SLOTS.map((slot) => (
             <ChipInput
               key={slot}
+              size="lg"
               type="checkbox"
               name="availability"
               value={slot}
@@ -33,11 +33,8 @@ export default async function AvailabilityStepPage() {
               defaultChecked={selected.has(slot)}
             />
           ))}
-        </div>
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
+        </OnboardingGroup>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

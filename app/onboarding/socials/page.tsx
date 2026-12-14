@@ -1,7 +1,6 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { FormError } from "@/components/ui/form-message";
 import { TextField } from "@/components/ui/text-field";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveSocialsAction, skipSocialsAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { SOCIAL_NETWORKS, type SocialNetwork } from "@/lib/onboarding/social-handles";
@@ -29,10 +28,11 @@ export default async function SocialsStepPage({ searchParams }: SocialsStepPageP
     <OnboardingShell
       step="socials"
       title="¿dónde te encontramos?"
-      subtitle="opcional: sumá tus redes para que te conozcamos mejor y te sugiramos planes y gente afín. podés poner tu usuario o el link."
+      subtitle="sumá tus redes para que te conozcamos mejor y te sugiramos planes y gente afín. podés poner tu usuario o el link."
       backHref="/onboarding/availability"
+      optional
     >
-      <form action={saveSocialsAction} className="space-y-4">
+      <OnboardingForm action={saveSocialsAction} secondary={{ label: "saltar por ahora", action: skipSocialsAction }}>
         {SOCIAL_NETWORKS.map((network) => {
           const error = params[`${network.id}_error`] ?? null;
           const value = params[network.id] ?? profilePrivate?.[SAVED_COLUMN[network.id]] ?? "";
@@ -43,18 +43,10 @@ export default async function SocialsStepPage({ searchParams }: SocialsStepPageP
             </div>
           );
         })}
-        <p className="text-xs text-text-muted">
+        <p className="text-meta text-text-muted">
           no las publicamos ni leemos tus cuentas sin tu OK. podés cambiarlas después desde tu perfil.
         </p>
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
-      <form action={skipSocialsAction}>
-        <SubmitButton variant="secondary" className="w-full" pendingLabel="guardando...">
-          saltar por ahora
-        </SubmitButton>
-      </form>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

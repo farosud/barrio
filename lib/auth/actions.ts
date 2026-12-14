@@ -107,7 +107,7 @@ export async function signInAction(formData: FormData): Promise<void> {
   if (error) {
     // Same message whether the account doesn't exist or the password is
     // wrong (ticket 003: wrong password shows a neutral message).
-    redirect(`/sign-in?error=invalid_credentials`);
+    redirect(`/sign-in?error=invalid_credentials&email=${encodeURIComponent(email)}`);
   }
 
   // P0G-11: signing back in while deletion is still pending restores the
