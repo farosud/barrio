@@ -133,7 +133,7 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
           </Card>
         ) : null}
 
-        <Link href={`/c/${slug}`} className="block text-center text-sm text-text-muted underline">
+        <Link href={`/c/${slug}`} className="flex min-h-11 items-center justify-center text-sm text-text-muted underline">
           volver a la semana
         </Link>
       </main>

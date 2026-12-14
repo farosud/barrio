@@ -109,7 +109,7 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
                 <ListRow
                   title={plural(pendingApprovals, "plan espera aprobación", "planes esperan aprobación")}
                   trailing={
-                    <ButtonLink href={`/c/${slug}/queue`} variant="primary" size="sm">
+                    <ButtonLink href={`/c/${slug}/queue`} variant="primary" size="md">
                       revisar
                     </ButtonLink>
                   }
@@ -121,7 +121,7 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
                 <ListRow
                   title={plural(pendingRequests, "persona pide entrar", "personas piden entrar")}
                   trailing={
-                    <ButtonLink href={`/c/${slug}/solicitudes`} variant="secondary" size="sm">
+                    <ButtonLink href={`/c/${slug}/solicitudes`} variant="secondary" size="md">
                       revisar
                     </ButtonLink>
                   }
@@ -133,7 +133,7 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
                 <ListRow
                   title={plural(counts.openReports, "reporte abierto", "reportes abiertos")}
                   trailing={
-                    <ButtonLink href={`${base}/reportes`} variant="secondary" size="sm">
+                    <ButtonLink href={`${base}/reportes`} variant="secondary" size="md">
                       ver
                     </ButtonLink>
                   }
