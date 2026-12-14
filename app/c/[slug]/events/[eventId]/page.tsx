@@ -379,7 +379,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                   <form action={cancelPlanFormAction} className="space-y-3 px-4 pb-4">
                     <input type="hidden" name="event_id" value={event.id} />
                     <input type="hidden" name="slug" value={slug} />
-                    <p className="text-sm text-text-muted">
+                    <p className="text-secondary text-text-secondary">
                       {seriesDates.length > 1 ? "esto cancela solo esta fecha para todos; las otras de la serie siguen." : "esto cancela el plan para todos."}{" "}
                       {goingCount > 0 ? "ya hay " + goingCount + " " + (goingCount === 1 ? "persona anotada" : "personas anotadas") + " - les avisamos." : ""}
                     </p>
@@ -401,7 +401,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                     <input type="hidden" name="community_id" value={event.communityId} />
                     <div className="flex flex-col">
                       {REPORT_REASONS.map((r) => (
-                        <label key={r.value} className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
+                        <label key={r.value} className="flex min-h-11 items-center gap-3 text-secondary text-text-primary">
                           <input type="radio" name="reason" value={r.value} required />
                           {r.label}
                         </label>
@@ -426,7 +426,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                     <input type="hidden" name="community_id" value={event.communityId} />
                     <div className="flex flex-col">
                       {REPORT_REASONS.map((r) => (
-                        <label key={r.value} className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
+                        <label key={r.value} className="flex min-h-11 items-center gap-3 text-secondary text-text-primary">
                           <input type="radio" name="reason" value={r.value} required />
                           {r.label}
                         </label>
@@ -444,7 +444,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               {!isHost ? <BlockConfirm userId={event.hostId} redirectTo={eventPath} label="a quien organiza" /> : null}
 
               {event.sourceUrl ? (
-                <p className="px-1 pt-1 text-xs break-all text-text-muted">
+                <p className="px-1 pt-1 text-caption break-all text-text-tertiary">
                   importado de{" "}
                   <a href={event.sourceUrl} className="underline">
                     {event.sourceUrl}
@@ -456,21 +456,21 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">{EVENT_TYPE_LABELS[event.type]}</span>
+          <span className="rounded-full bg-black/45 px-3 py-1.5 text-caption text-white backdrop-blur">{EVENT_TYPE_LABELS[event.type]}</span>
           {event.locationType !== "in_person" ? (
-            <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">{LOCATION_TYPE_LABELS[event.locationType]}</span>
+            <span className="rounded-full bg-black/45 px-3 py-1.5 text-caption text-white backdrop-blur">{LOCATION_TYPE_LABELS[event.locationType]}</span>
           ) : null}
           {event.sourceUrl ? (
-            <a href={event.sourceUrl} rel="noopener noreferrer" className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">
+            <a href={event.sourceUrl} rel="noopener noreferrer" className="rounded-full bg-black/45 px-3 py-1.5 text-caption text-white backdrop-blur">
               también en {sourceHost(event.sourceUrl)} ↗
             </a>
           ) : null}
           {event.status !== "published" ? <Badge tone="warning">{STATUS_LABELS[event.status] ?? event.status}</Badge> : null}
         </div>
-        <h1 className="mt-3 text-[32px] leading-[1.05] font-bold tracking-tight text-white lowercase">{event.title}</h1>
+        <h1 className="mt-3 text-title-detail text-white lowercase">{event.title}</h1>
         {/* P0G-11: a hard-deleted host (or one still inside the pending-deletion window) falls back here - spec 3.1's "host que ya no está en barrio" edge case. */}
-        <p className="mt-3 flex items-center gap-2.5 text-[15px] text-white/85">
-          <Avatar name={isHost ? "vos" : (event.hostDisplayName ?? "?")} seed={event.hostId} className="!h-7 !w-7 !text-[11px]" />
+        <p className="mt-3 flex items-center gap-2.5 text-secondary text-white/90">
+          <Avatar name={isHost ? "vos" : (event.hostDisplayName ?? "?")} seed={event.hostId} className="!h-7 !w-7 !text-tab" />
           <span>
             organiza <span className="font-semibold text-white">{hostName}</span>
           </span>
@@ -481,19 +481,19 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {/* Key facts (mockup 05): when, where, spots, type - one card instead of a row of badges and loose lines. */}
         <dl data-testid="plan-facts" className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card border border-line bg-bg-card p-5">
           <div className="space-y-0.5">
-            <dt className="text-meta text-text-muted">cuándo</dt>
-            <dd className="text-[15px]">
+            <dt className="text-caption text-text-tertiary">cuándo</dt>
+            <dd className="text-row">
               {formatDay(startDate, tz, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")} · {formatClock(startDate, tz)}
               <LocalTimeHint startAt={event.startAt} communityTimeZone={tz} />
             </dd>
           </div>
           <div className="space-y-0.5">
-            <dt className="text-meta text-text-muted">dónde</dt>
-            <dd className="text-[15px] break-words">
+            <dt className="text-caption text-text-tertiary">dónde</dt>
+            <dd className="text-row break-words">
               {whereLabel}
-              {event.locationType !== "online" && event.address && event.zone ? <span className="block text-xs text-text-muted">{event.zone}</span> : null}
+              {event.locationType !== "online" && event.address && event.zone ? <span className="block text-caption text-text-tertiary">{event.zone}</span> : null}
               {event.locationType !== "online" && !event.address ? (
-                <span className="mt-1 flex items-center gap-1.5 text-[12px] leading-4 text-text-muted">
+                <span className="mt-1 flex items-center gap-1.5 text-caption leading-4 text-text-tertiary">
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="5" y="11" width="14" height="9" rx="2" />
                     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
@@ -504,14 +504,14 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             </dd>
           </div>
           <div className="space-y-0.5">
-            <dt className="text-meta text-text-muted">cupo</dt>
-            <dd className="text-[15px]">
+            <dt className="text-caption text-text-tertiary">cupo</dt>
+            <dd className="text-row">
               <LiveGoingCount eventId={event.id} serverCount={goingCount} /> de {event.maxPeople}
             </dd>
           </div>
           <div className="space-y-0.5">
-            <dt className="text-meta text-text-muted">tipo</dt>
-            <dd className="text-[15px]">{EVENT_TYPE_LABELS[event.type]}</dd>
+            <dt className="text-caption text-text-tertiary">tipo</dt>
+            <dd className="text-row">{EVENT_TYPE_LABELS[event.type]}</dd>
           </div>
         </dl>
 
@@ -525,7 +525,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                   href={"/c/" + slug + "/members/" + attendee.userId}
                   aria-label={attendee.firstName || "sin nombre"}
                   className={
-                    "inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br text-xs font-bold text-white ring-2 ring-bg-base focus-visible:ring-accent-warm focus-visible:outline-none " +
+                    "inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br text-caption font-semibold text-white ring-2 ring-bg-base focus-visible:ring-accent-warm focus-visible:outline-none " +
                     gradientFor(attendee.userId)
                   }
                 >
@@ -533,34 +533,34 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                 </Link>
               ))}
             </div>
-            <div className="min-w-0 text-sm">
-              <p className="text-text-muted">quién va</p>
+            <div className="min-w-0 text-secondary">
+              <p className="text-text-tertiary">quién va</p>
               <p className="truncate text-text-primary">{attendeeSummary}</p>
             </div>
           </section>
         ) : goingCount > 0 && !managesEvent ? (
-          <p className="text-sm text-text-muted">{goingCount === 1 ? "ya va 1 persona" : "ya van " + goingCount + " personas"} · confirmá para ver quiénes</p>
+          <p className="text-secondary text-text-secondary">{goingCount === 1 ? "ya va 1 persona" : "ya van " + goingCount + " personas"} · confirmá para ver quiénes</p>
         ) : null}
 
         {myScoutInvite ? (
           <FrostedCard className="space-y-1">
-            <p className="text-sm font-semibold">te invitamos a este plan</p>
+            <p className="text-label font-semibold">te invitamos a este plan</p>
             <p>{myScoutInvite.reason}</p>
           </FrostedCard>
         ) : !organizesThis ? (
           <FrostedCard className="space-y-1">
-            <p className="text-sm font-semibold">por qué te recomendamos este plan</p>
+            <p className="text-label font-semibold">por qué te recomendamos este plan</p>
             <p>{reason}</p>
           </FrostedCard>
         ) : null}
 
-        {event.description ? <p className="text-body whitespace-pre-line text-text-sub">{event.description}</p> : null}
+        {event.description ? <p className="text-body whitespace-pre-line text-text-secondary">{event.description}</p> : null}
 
         <SeriesSection slug={slug} eventId={event.id} timeZone={tz} dates={seriesDates} canManage={managesEvent} now={renderedAt} />
 
         {hasAnswered ? rsvp : null}
         {event.status === "published" && planEnded ? (
-          <p className="text-body text-text-sub" data-testid="plan-ended">
+          <p className="text-body text-text-secondary" data-testid="plan-ended">
             este plan ya terminó.
           </p>
         ) : null}
@@ -568,8 +568,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {/* P0G-14: "se liberó un lugar" - a 6h claim window for the next waitlisted member. */}
         {myWaitlistOffer ? (
           <Card className="space-y-2" data-testid="waitlist-offer">
-            <p className="text-sm font-semibold">se liberó un lugar en este plan</p>
-            <p className="text-text-muted">
+            <p className="text-label">se liberó un lugar en este plan</p>
+            <p className="text-text-tertiary">
               tenés hasta las {formatClock(new Date(myWaitlistOffer.expiresAt), tz)} del{" "}
               {formatDay(new Date(myWaitlistOffer.expiresAt), tz, { day: "numeric", month: "long" })} para decirnos. si no
               contestás, pasa a la próxima persona en espera.
@@ -586,8 +586,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {/* P0G-14: "¿seguís yendo?" - only ever shown when the plan has a waitlist. */}
         {myGoingConfirmationPrompt ? (
           <Card className="space-y-2" data-testid="going-confirmation-prompt">
-            <p className="text-sm font-semibold">¿seguís yendo a este plan?</p>
-            <p className="text-text-muted">
+            <p className="text-label">¿seguís yendo a este plan?</p>
+            <p className="text-text-tertiary">
               hay gente en espera. contestá antes de las {formatClock(new Date(myGoingConfirmationPrompt.expiresAt), tz)} o le damos tu
               lugar a la próxima persona.
             </p>
@@ -626,20 +626,20 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
         {event.locationType !== "in_person" ? (
           <Card className="space-y-1">
-            <p className="text-meta text-text-muted">link para {event.locationType === "hybrid" ? "sumarte online" : "conectarte"}</p>
+            <p className="text-caption text-text-tertiary">link para {event.locationType === "hybrid" ? "sumarte online" : "conectarte"}</p>
             {event.onlineUrl ? (
               <a href={event.onlineUrl} className="break-all text-highlight underline">
                 {event.onlineUrl}
               </a>
             ) : (
-              <p className="text-text-sub">se muestra cuando te anotás con &quot;voy&quot;.</p>
+              <p className="text-text-secondary">se muestra cuando te anotás con &quot;voy&quot;.</p>
             )}
           </Card>
         ) : null}
 
         {event.whatsappUrl ? (
           <Card className="space-y-1">
-            <p className="text-meta text-text-muted">grupo de WhatsApp</p>
+            <p className="text-caption text-text-tertiary">grupo de WhatsApp</p>
             <a href={event.whatsappUrl} rel="noopener noreferrer" className="break-all text-highlight underline">
               {event.whatsappUrl}
             </a>
@@ -648,7 +648,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
         {event.accessibilityNotes ? (
           <Card className="space-y-1">
-            <p className="text-meta text-text-muted">accesibilidad</p>
+            <p className="text-caption text-text-tertiary">accesibilidad</p>
             <p className="whitespace-pre-line text-text-primary">{event.accessibilityNotes}</p>
           </Card>
         ) : null}
@@ -657,7 +657,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {managesEvent || (isHost && (approval || scoutSummary)) ? (
           <section data-testid="host-tools" className="space-y-3 rounded-card border border-line-strong bg-bg-card p-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-headline">tu plan</h2>
+              <h2 className="text-heading">tu plan</h2>
               {canEditOrCancel ? (
                 <Link href={eventPath + "/edit"} className={buttonClassName("secondary", "sm", "min-h-11")}>
                   editar plan
@@ -666,17 +666,17 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             </div>
 
             {isHost && approval && approval.status !== "not_required" ? (
-              <div className="rounded-2xl bg-warning-surface px-4 py-3 text-sm">
+              <div className="rounded-2xl bg-warning-surface px-4 py-3 text-secondary">
                 <p className="font-semibold text-warning">estado de tu propuesta</p>
                 <p className="text-text-primary">{APPROVAL_NOTE_LABELS[approval.status] ?? approval.status}</p>
-                {approval.reason ? <p className="text-text-muted">{approval.reason}</p> : null}
+                {approval.reason ? <p className="text-text-tertiary">{approval.reason}</p> : null}
               </div>
             ) : null}
 
             {isHost && scoutSummary ? (
-              <div className="rounded-2xl bg-bg-raised px-4 py-3 text-sm">
+              <div className="rounded-2xl bg-bg-raised px-4 py-3 text-secondary">
                 <p className="font-semibold">scout: a quién le llegó</p>
-                <p className="text-text-sub">
+                <p className="text-text-secondary">
                   invitamos a {scoutSummary.invited} personas · {scoutSummary.going} van · {scoutSummary.declined} no van
                 </p>
               </div>
@@ -685,8 +685,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             {/* Host summary (feat/host-plan-summary): who's coming at a glance, then check-in and a jump to the avisos form. */}
             {hostSummary ? (
               <div data-testid="host-summary" className="space-y-3 rounded-2xl bg-bg-raised px-4 py-4">
-                <p className="text-sm text-text-sub">
-                  <span className="text-title-2 font-bold text-text-primary">
+                <p className="text-secondary text-text-secondary">
+                  <span className="text-stat text-text-primary">
                     {hostSummary.going} de {event.maxPeople} van
                   </span>{" "}
                   · {hostSummary.maybe} quizás · {hostSummary.waitlist} en espera
@@ -698,16 +698,16 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                   />
                 </div>
                 {hostSummary.guestNames.length > 0 ? (
-                  <p className="text-sm text-text-sub">van: {hostSummary.guestNames.join(", ")}</p>
+                  <p className="text-secondary text-text-secondary">van: {hostSummary.guestNames.join(", ")}</p>
                 ) : (
-                  <p className="text-sm text-text-muted">todavía no se anotó nadie.</p>
+                  <p className="text-secondary text-text-secondary">todavía no se anotó nadie.</p>
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   <Link href={eventPath + "/check-in"} className={buttonClassName("primary", "sm", "min-h-11 w-full whitespace-nowrap")}>
                     check-in
                   </Link>
                   {canSendAnnouncement ? (
-                    <AnnounceJump className={buttonClassName("secondary", "sm", "min-h-11 w-full whitespace-nowrap border border-line-strong bg-white/8")}>
+                    <AnnounceJump className={buttonClassName("secondary", "sm", "min-h-11 w-full whitespace-nowrap")}>
                       mandar un aviso
                     </AnnounceJump>
                   ) : null}
@@ -717,10 +717,10 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
             {feedbackAggregate ? (
               <div className="space-y-2 rounded-2xl bg-bg-raised px-4 py-3">
-                <p className="text-sm font-semibold">feedback del plan</p>
+                <p className="text-label">feedback del plan</p>
                 {feedbackAggregate.ready ? (
                   <>
-                    <p className="text-sm text-text-primary">
+                    <p className="text-secondary text-text-primary">
                       {feedbackAggregate.responseCount} respuestas · plan {feedbackAggregate.avgRating?.toFixed(1)} / 5 · host{" "}
                       {feedbackAggregate.avgHostRating?.toFixed(1)} / 5
                     </p>
@@ -735,7 +735,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                     ) : null}
                   </>
                 ) : (
-                  <p className="text-sm text-text-muted">{feedbackNotReadyMessage({ startAt: event.startAt, endAt: event.endAt }, tz, renderedAt)}</p>
+                  <p className="text-secondary text-text-secondary">{feedbackNotReadyMessage({ startAt: event.startAt, endAt: event.endAt }, tz, renderedAt)}</p>
                 )}
               </div>
             ) : null}
@@ -766,12 +766,12 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
         {announcements.length > 0 || canSendAnnouncement ? (
           <Card id="avisos" className="scroll-mt-4 space-y-3" data-testid="announcements">
-            <p className="text-sm font-semibold">avisos de quien organiza</p>
+            <p className="text-label">avisos de quien organiza</p>
             {announcements.length > 0 ? (
               <ul className="space-y-3">
                 {announcements.map((announcement) => (
                   <li key={announcement.id} data-testid="announcement" className="space-y-1">
-                    <p className="text-xs text-text-muted">
+                    <p className="text-caption text-text-tertiary">
                       {announcement.authorName} · {formatNoticeAge(announcement.createdAt, renderedAt)}
                     </p>
                     {/* Member text: plain text only (React escapes it), line breaks kept by CSS. */}
@@ -780,11 +780,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-text-muted">todavía no hay avisos para este plan.</p>
+              <p className="text-secondary text-text-secondary">todavía no hay avisos para este plan.</p>
             )}
             {canSendAnnouncement ? (
               <details className="rounded-2xl border border-line p-4">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm text-highlight">avisar a los invitados</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-secondary text-highlight">avisar a los invitados</summary>
                 <div className="mt-3">
                   <AnnouncementForm communitySlug={slug} eventId={event.id} initialRemaining={announcementsRemaining} />
                 </div>
@@ -796,7 +796,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {canLeaveFeedback ? (
           <RowLink href={eventPath + "/feedback"} title="¿cómo estuvo?" sub="dejá tu feedback →" />
         ) : feedbackAlreadySubmitted ? (
-          <p className="text-sm text-text-muted">ya dejaste tu feedback para este plan.</p>
+          <p className="text-secondary text-text-secondary">ya dejaste tu feedback para este plan.</p>
         ) : null}
 
         {reported ? <FormNotice message="gracias, lo revisamos." /> : null}
@@ -879,8 +879,8 @@ function RowLink({
         (tone === "warning" ? " border-warning-line bg-warning-surface" : "")
       }
     >
-      <span className="text-sm font-semibold">{title}</span>
-      <span className={"text-sm " + (tone === "warning" ? "text-warning" : "text-highlight")}>{sub}</span>
+      <span className="text-label">{title}</span>
+      <span className={"text-secondary " + (tone === "warning" ? "text-warning" : "text-highlight")}>{sub}</span>
     </Link>
   );
 }

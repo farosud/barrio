@@ -61,7 +61,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
                   crear cuenta y esperar
                 </Button>
               </Link>
-              <p className="text-center text-sm text-text-muted">
+              <p className="text-center text-secondary text-text-secondary">
                 si ya tenés cuenta, iniciá sesión y volvé a abrir este link.
               </p>
               <Link href="/sign-in">
@@ -115,7 +115,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
             sumarme
           </SubmitButton>
         </form>
-        <Link href="/conducta" target="_blank" className="block text-center text-sm text-text-muted underline">
+        <Link href="/conducta" target="_blank" className="block text-center text-secondary text-text-secondary underline">
           código de conducta
         </Link>
       </AuthShell>
@@ -134,7 +134,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
           otras opciones
         </Button>
       </Link>
-      <Link href="/conducta" target="_blank" className="block text-center text-sm text-text-muted underline">
+      <Link href="/conducta" target="_blank" className="block text-center text-secondary text-text-secondary underline">
         código de conducta
       </Link>
     </AuthShell>

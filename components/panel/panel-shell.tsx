@@ -47,8 +47,8 @@ export async function PanelShell({ ctx, active, title, ok, error, children }: Pa
       <BackBar href="/profile" />
       <main className="flex-1 space-y-5 px-[22px] pt-2 pb-10">
         <header className="space-y-1.5">
-          <h1 className="text-title-1 lowercase">{title === "panel" ? `panel de ${ctx.communityName}` : title}</h1>
-          {title === "panel" ? null : <p className="text-meta text-text-muted lowercase">panel de {ctx.communityName}</p>}
+          <h1 className="text-title lowercase">{title === "panel" ? `panel de ${ctx.communityName}` : title}</h1>
+          {title === "panel" ? null : <p className="text-caption text-text-tertiary lowercase">panel de {ctx.communityName}</p>}
         </header>
         <SegmentedControl
           label="secciones del panel"

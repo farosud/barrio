@@ -381,11 +381,11 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
     const [first] = result.events;
     return (
       <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
-        <div className="text-3xl text-success">✓</div>
-        <h1 className="text-title-1 lowercase">
+        <div className="text-title text-success">✓</div>
+        <h1 className="text-title lowercase">
           {first?.status === "published" ? "publicado en " + communityLabel : "enviado a revisión"}
         </h1>
-        <p className="text-text-muted">
+        <p className="text-text-tertiary">
           &quot;{title.toLowerCase()}&quot; {first?.status === "published" ? "ya está en el feed." : "quedó en la cola de los organizadores."}
           {repeatWeekly ? ` se crearon ${result.events.length} fechas semanales, una por semana.` : ""}
         </p>
@@ -393,7 +393,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
           <FormError message="el plan quedó creado, pero no pudimos subir la portada. la podés agregar desde editar plan." />
         ) : null}
         {coverFile && !coverUploadFailed && repeatWeekly && result.events.length > 1 ? (
-          <p className="text-sm text-text-muted">la portada quedó en la primera fecha; para las otras, usá editar plan.</p>
+          <p className="text-secondary text-text-secondary">la portada quedó en la primera fecha; para las otras, usá editar plan.</p>
         ) : null}
         <div className="flex flex-col gap-3">
           {first ? (
@@ -435,8 +435,8 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
   return (
     <main className="flex flex-1 flex-col px-[22px] pt-2">
       <header className="space-y-1.5">
-        <h1 className="text-title-1 lowercase">proponé un plan</h1>
-        <p className="text-body text-text-sub">pegá un link de luma, eventbrite o meetup, o armalo de cero.</p>
+        <h1 className="text-title lowercase">proponé un plan</h1>
+        <p className="text-body text-text-secondary">pegá un link de luma, eventbrite o meetup, o armalo de cero.</p>
       </header>
 
       <div className="mt-6 space-y-6 pb-8">
@@ -448,10 +448,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
           >
             <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none [&::-webkit-details-marker]:hidden">
               <span className="min-w-0">
-                <span className="block text-[15px] font-semibold">planes recomendados para vos</span>
-                <span className="block text-meta text-text-sub">{ideas.length} ideas con lo que te gusta</span>
+                <span className="block text-row">planes recomendados para vos</span>
+                <span className="block text-caption text-text-tertiary">{ideas.length} ideas con lo que te gusta</span>
               </span>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-text-tertiary transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m6 9 6 6 6-6" />
               </svg>
             </summary>
@@ -468,9 +468,9 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
                     className="h-14 w-14 shrink-0 rounded-2xl bg-bg-sheet object-cover"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-[15px] leading-snug font-semibold">{idea.title}</p>
-                    <p className="truncate text-meta text-text-sub">{ideaMeta(idea)}</p>
-                    <p className="truncate text-xs text-accent-reason">{idea.reason}</p>
+                    <p className="line-clamp-2 text-row">{idea.title}</p>
+                    <p className="truncate text-caption text-text-tertiary">{ideaMeta(idea)}</p>
+                    <p className="truncate text-caption text-accent-reason">{idea.reason}</p>
                   </div>
                   <Button type="button" size="sm" variant="secondary" aria-label={`usar esta idea: ${idea.title}`} onClick={() => applyIdea(idea)}>
                     usar
@@ -520,24 +520,24 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
                   <span className="min-w-0 flex-1 space-y-2">
                     <span className="block h-3.5 w-3/4 animate-pulse rounded-full bg-bg-raised motion-reduce:animate-none" />
                     <span className="block h-3 w-1/2 animate-pulse rounded-full bg-bg-raised motion-reduce:animate-none" />
-                    <span className="block text-xs text-text-muted">trayendo título, fecha y lugar del link...</span>
+                    <span className="block text-caption text-text-tertiary">trayendo título, fecha y lugar del link...</span>
                   </span>
                 </div>
               ) : importPreview && importMessage?.kind === "ok" ? (
                 <div className="flex items-center gap-4 rounded-card border border-line bg-bg-card p-3.5">
-                  <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2fd18b] to-[#0b8f5a] text-xl font-semibold text-bg-base">
+                  <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2fd18b] to-[#0b8f5a] text-heading text-bg-base">
                     {importPreview.title.slice(0, 1).toLowerCase()}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold">{importPreview.title.toLowerCase()}</span>
-                    {importPreview.meta ? <span className="block truncate text-meta text-text-sub">{importPreview.meta}</span> : null}
-                    <span className="block text-xs text-success">✓ traído de {SOURCE_SITE_LABELS[importPreview.site].toLowerCase()} · revisalo antes de publicar</span>
+                    <span className="block truncate text-row">{importPreview.title.toLowerCase()}</span>
+                    {importPreview.meta ? <span className="block truncate text-caption text-text-tertiary">{importPreview.meta}</span> : null}
+                    <span className="block text-caption text-success">✓ traído de {SOURCE_SITE_LABELS[importPreview.site].toLowerCase()} · revisalo antes de publicar</span>
                   </span>
                 </div>
               ) : importMessage?.kind === "error" ? (
                 <FormError message={importMessage.text} />
               ) : (
-                <p className="text-xs text-text-muted">si no tenés link, tocá &quot;crear sin link&quot; y completá los datos a mano.</p>
+                <p className="text-caption text-text-tertiary">si no tenés link, tocá &quot;crear sin link&quot; y completá los datos a mano.</p>
               )}
             </div>
           ) : null}
@@ -554,7 +554,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
           <FormError message={errors.title ?? null} />
 
           <div className="space-y-2">
-            <p className="text-meta text-text-muted">tipo de plan</p>
+            <p className="text-caption text-text-tertiary">tipo de plan</p>
             <RadioCardGroup
               label="tipo de plan"
               options={typeOptions}
@@ -602,7 +602,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
 
         <FormSection title="dónde">
           <div className="space-y-2">
-            <p className="text-meta text-text-muted">formato</p>
+            <p className="text-caption text-text-tertiary">formato</p>
             <SegmentedChoice
               label="formato"
               options={LOCATION_TYPES.map((lt: LocationType) => ({ value: lt, label: LOCATION_TYPE_LABELS[lt] }))}
@@ -671,7 +671,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
           </div>
 
           <div className="space-y-2" id="audiencia">
-            <p className="text-meta text-text-muted">¿a quién le llega? elegí una opción</p>
+            <p className="text-caption text-text-tertiary">¿a quién le llega? elegí una opción</p>
             <SegmentedChoice
               label="a quién le llega"
               options={audienceChoices}
@@ -682,18 +682,18 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
                 if (next === "scout") void refreshScoutPreview(type, startAt);
               }}
             />
-            {selectedAudience || audienceError ? null : <p className="text-xs text-text-muted">hace falta elegir una antes de publicar.</p>}
+            {selectedAudience || audienceError ? null : <p className="text-caption text-text-tertiary">hace falta elegir una antes de publicar.</p>}
             <FormError message={audienceError} />
 
             {audience === "scout" ? (
               <div className="space-y-2 pt-1">
                 {scoutLoading ? (
-                  <p className="text-xs text-text-muted">buscando a quién le puede copar...</p>
+                  <p className="text-caption text-text-tertiary">buscando a quién le puede copar...</p>
                 ) : scoutCandidates.length === 0 ? (
-                  <p className="text-xs text-text-muted">elegí el tipo de plan y el día para ver a quién scoutear.</p>
+                  <p className="text-caption text-text-tertiary">elegí el tipo de plan y el día para ver a quién scoutear.</p>
                 ) : (
                   <>
-                    <p className="text-xs text-accent-reason">el scout sugiere a {scoutCandidates.length} personas · tocá para sacar o volver a sumar</p>
+                    <p className="text-caption text-accent-reason">el scout sugiere a {scoutCandidates.length} personas · tocá para sacar o volver a sumar</p>
                     <ul className="divide-y divide-line">
                       {scoutCandidates.map((candidate) => {
                         const on = !scoutRemovedIds.includes(candidate.userId);
@@ -706,12 +706,12 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
                               className={`flex min-h-[56px] w-full items-center justify-between gap-3 py-2.5 text-left focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none ${on ? "" : "opacity-40"}`}
                             >
                               <span>
-                                <span className="block text-[15px] font-semibold">{candidate.firstName}</span>
-                                <span className="block text-meta text-text-sub">{candidate.reason}</span>
+                                <span className="block text-row">{candidate.firstName}</span>
+                                <span className="block text-caption text-text-tertiary">{candidate.reason}</span>
                               </span>
                               <span
                                 aria-hidden
-                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-bold ${
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 text-label ${
                                   on ? "border-success bg-success text-bg-base" : "border-white/20 text-transparent"
                                 }`}
                               >
@@ -722,7 +722,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
                         );
                       })}
                     </ul>
-                    <p className="text-xs text-text-muted">invitamos a {scoutInviteCount} personas. solo usamos lo que cada una eligió compartir en su perfil.</p>
+                    <p className="text-caption text-text-tertiary">invitamos a {scoutInviteCount} personas. solo usamos lo que cada una eligió compartir en su perfil.</p>
                   </>
                 )}
               </div>
@@ -732,7 +732,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
 
         <FormSection title="detalles" hint="todo esto es opcional">
           <div className="space-y-2">
-            <p className="text-meta text-text-muted">portada</p>
+            <p className="text-caption text-text-tertiary">portada</p>
             <CoverDropzone
               previewUrl={coverPreview}
               fileName={coverFile?.name ?? null}
@@ -771,10 +771,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
 
         {needsChecklist ? (
           <Card className="space-y-3">
-            <p className="text-sm font-semibold">antes de enviar, confirmá:</p>
+            <p className="text-label">antes de enviar, confirmá:</p>
             <div className="space-y-2.5">
               {SAFETY_CHECKLIST_ITEMS.map((item) => (
-                <label key={item.id} className="flex items-start gap-3 text-sm text-text-primary">
+                <label key={item.id} className="flex items-start gap-3 text-secondary text-text-primary">
                   <input
                     type="checkbox"
                     checked={checklistCheckedIds.includes(item.id)}
@@ -794,7 +794,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
         <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
           {submitting ? "enviando..." : submitLabel}
         </Button>
-        {outcome === "pending" ? <p className="text-center text-xs text-text-muted">lo revisa un organizador antes de salir</p> : null}
+        {outcome === "pending" ? <p className="text-center text-caption text-text-tertiary">lo revisa un organizador antes de salir</p> : null}
       </StickyCta>
     </main>
   );

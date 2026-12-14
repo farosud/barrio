@@ -51,10 +51,10 @@ export function CommunitySwitcher({ communities, currentSlug, trailing }: Commun
         aria-haspopup="dialog"
         aria-label={`${current.name.toLowerCase()}, cambiar de comunidad`}
         onClick={() => dialogRef.current?.showModal()}
-        className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-line-strong bg-white/8 pr-3 pl-4 text-sm font-semibold lowercase transition active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+        className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-line-strong bg-white/8 pr-3 pl-4 text-button-sm lowercase transition active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
       >
         {current.name}
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-muted" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-text-tertiary" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
@@ -72,8 +72,8 @@ export function CommunitySwitcher({ communities, currentSlug, trailing }: Commun
         <div className="space-y-4 px-[22px] pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-white/15" />
           <div className="space-y-1">
-            <h2 className="text-title-2 lowercase">tus comunidades</h2>
-            <p className="text-body text-text-sub">cada una con su semana, su gente y sus reglas.</p>
+            <h2 className="text-title-detail lowercase">tus comunidades</h2>
+            <p className="text-body text-text-secondary">cada una con su semana, su gente y sus reglas.</p>
           </div>
           <ul className="space-y-1">
             {communities.map((community) => {
@@ -86,10 +86,10 @@ export function CommunitySwitcher({ communities, currentSlug, trailing }: Commun
                     aria-current={isCurrent ? "page" : undefined}
                     className={`flex min-h-16 items-center gap-3 rounded-[20px] px-3 py-2 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none ${isCurrent ? "bg-bg-raised" : "hover:bg-white/5"}`}
                   >
-                    <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-lg font-bold text-white ${tileGradient(community.id)}`}>
+                    <span aria-hidden="true" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-heading text-white ${tileGradient(community.id)}`}>
                       {community.name.charAt(0).toUpperCase()}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-headline lowercase">{community.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-heading lowercase">{community.name}</span>
                     {isCurrent ? (
                       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="m5 12 5 5 9-10" />

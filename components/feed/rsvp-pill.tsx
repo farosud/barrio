@@ -12,9 +12,11 @@ type RsvpPillProps = {
   href: string;
   initialStatus: RsvpStatus | null;
   isFull: boolean;
+  /** "hero" is the featured plan's one solid-white action; "row" (the list) is an outlined pill. */
+  variant?: "hero" | "row";
 };
 
-const PILL = "inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-[18px] text-[15px] font-semibold transition active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none";
+const PILL = "inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-[18px] text-button-sm transition active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none";
 
 /**
  * The feed's one-tap "voy" (mockup 04). Not answered yet: a white pill that
@@ -22,7 +24,7 @@ const PILL = "inline-flex h-11 shrink-0 items-center justify-center whitespace-n
  * a quiet pill that opens the plan, where changing the answer lives, so a
  * stray tap on the feed never cancels anyone's spot.
  */
-export function RsvpPill({ eventId, eventTitle, href, initialStatus, isFull }: RsvpPillProps) {
+export function RsvpPill({ eventId, eventTitle, href, initialStatus, isFull, variant = "row" }: RsvpPillProps) {
   const router = useRouter();
   const [status, setStatus] = useState<RsvpStatus | null>(initialStatus);
   const [submitting, setSubmitting] = useState(false);
@@ -60,7 +62,7 @@ export function RsvpPill({ eventId, eventTitle, href, initialStatus, isFull }: R
       disabled={submitting}
       aria-label={(isFull ? "anotarme en espera, " : "voy, ") + eventTitle}
       title={failed ? "no se pudo, probá de nuevo" : undefined}
-      className={PILL + " bg-white text-bg-base disabled:opacity-60" + (failed ? " ring-2 ring-danger" : "")}
+      className={PILL + (variant === "hero" ? " bg-white text-bg-base" : " border border-white/25 text-text-primary hover:bg-white/6") + " disabled:opacity-60" + (failed ? " ring-2 ring-danger" : "")}
     >
       {failed ? "reintentar" : isFull ? "espera" : "voy"}
     </button>

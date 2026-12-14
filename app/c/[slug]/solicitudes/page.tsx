@@ -38,7 +38,7 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
       <div className="flex flex-1 flex-col">
         <BackBar href={`/c/${slug}/panel`} />
         <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
-          <h1 className="text-title-1 lowercase">solicitudes</h1>
+          <h1 className="text-title lowercase">solicitudes</h1>
           <Card>
             <p className="text-text-primary">
               las solicitudes son solo para organizadores y admins. ahora sos {roleLabel(ctx.role)}.
@@ -62,8 +62,8 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
       <BackBar href={`/c/${slug}/panel`} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="text-title-1 lowercase">solicitudes</h1>
-          <p className="text-headline text-text-sub" aria-label={`${requests.length} pendientes`}>
+          <h1 className="text-title lowercase">solicitudes</h1>
+          <p className="text-heading text-text-secondary" aria-label={`${requests.length} pendientes`}>
             {requests.length}
           </p>
         </div>
@@ -74,7 +74,7 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
         {error ? <FormError message="no pudimos guardar eso. probá de nuevo." /> : null}
 
         {accessMode !== "request" ? (
-          <p className="text-body text-text-sub">
+          <p className="text-body text-text-secondary">
             esta comunidad no recibe solicitudes ahora ({accessMode === "public" ? "es pública" : "es solo con invitación"}).
           </p>
         ) : null}
@@ -88,14 +88,14 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
                 <div className="flex items-center gap-3.5">
                   <Avatar name={request.displayName ?? "?"} seed={request.requestId} size={40} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-headline leading-snug break-words">{request.displayName ?? "alguien nuevo"}</p>
-                    <p className="text-meta text-text-sub">
+                    <p className="text-heading break-words">{request.displayName ?? "alguien nuevo"}</p>
+                    <p className="text-caption text-text-tertiary">
                       pidió entrar el {formatDay(request.createdAt, ctx.communityTimeZone, { day: "numeric", month: "long" })}
                     </p>
                   </div>
                 </div>
                 {request.answer ? <p className="rounded-2xl bg-bg-base px-4 py-3 text-body whitespace-pre-line text-text-primary">{request.answer}</p> : null}
-                {request.note ? <p className="text-meta whitespace-pre-line text-text-sub">{request.note}</p> : null}
+                {request.note ? <p className="text-caption whitespace-pre-line text-text-tertiary">{request.note}</p> : null}
                 <form className="grid grid-cols-2 gap-2">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="request_id" value={request.requestId} />
@@ -117,7 +117,7 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="community_id" value={ctx.communityId} />
               <label className="block space-y-1.5">
-                <span className="text-body text-text-sub">pregunta para quien pide entrar (opcional)</span>
+                <span className="text-body text-text-secondary">pregunta para quien pide entrar (opcional)</span>
                 <input
                   name="question"
                   defaultValue={joinQuestion}
@@ -133,7 +133,7 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
           </Card>
         ) : null}
 
-        <Link href={`/c/${slug}`} className="flex min-h-11 items-center justify-center text-sm text-text-muted underline">
+        <Link href={`/c/${slug}`} className="flex min-h-11 items-center justify-center text-secondary text-text-secondary underline">
           volver a la semana
         </Link>
       </main>

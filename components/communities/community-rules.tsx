@@ -13,8 +13,8 @@ export function CommunityRules({ rules, defaultOpen = false }: CommunityRulesPro
   return (
     <Card>
       <details open={defaultOpen} className="space-y-2">
-        <summary className="cursor-pointer text-sm font-medium text-text-primary">reglas de la comunidad</summary>
-        <p className="pt-2 text-sm whitespace-pre-line text-text-muted">{rules}</p>
+        <summary className="cursor-pointer text-label text-text-primary">reglas de la comunidad</summary>
+        <p className="pt-2 text-secondary whitespace-pre-line text-text-tertiary">{rules}</p>
       </details>
     </Card>
   );

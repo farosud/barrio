@@ -43,7 +43,7 @@ export default async function SocialsStepPage({ searchParams }: SocialsStepPageP
             </div>
           );
         })}
-        <p className="text-meta text-text-muted">
+        <p className="text-caption text-text-tertiary">
           no las publicamos ni leemos tus cuentas sin tu OK. podés cambiarlas después desde tu perfil.
         </p>
       </OnboardingForm>

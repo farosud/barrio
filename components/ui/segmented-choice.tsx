@@ -40,10 +40,10 @@ export function SegmentedChoice<T extends string>({ label, options, value, onCha
             onClick={() => onChange(option.value)}
             className={`flex flex-col items-center justify-center text-center transition-colors focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none motion-reduce:transition-none ${
               tall ? "min-h-[76px] gap-0.5 rounded-[22px] px-3 py-3" : "h-11 rounded-full px-3"
-            } ${selected ? "bg-white text-bg-base" : "text-text-muted hover:text-text-primary"}`}
+            } ${selected ? "bg-white text-bg-base" : "text-text-tertiary hover:text-text-primary"}`}
           >
-            <span className={`text-sm leading-tight ${selected ? "font-semibold" : "font-medium"}`}>{option.label}</span>
-            {option.hint ? <span className={`text-xs leading-snug ${selected ? "text-bg-base/65" : "text-text-muted"}`}>{option.hint}</span> : null}
+            <span className={`text-label ${selected ? "font-semibold" : "font-medium"}`}>{option.label}</span>
+            {option.hint ? <span className={`text-caption ${selected ? "text-bg-base/65" : "text-text-tertiary"}`}>{option.hint}</span> : null}
           </button>
         );
       })}

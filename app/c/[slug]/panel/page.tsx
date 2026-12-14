@@ -102,7 +102,7 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
 
       {pendingApprovals > 0 || pendingRequests > 0 || counts.openReports > 0 ? (
         <section aria-label="para atender" className="space-y-1">
-          <h2 className="text-headline lowercase">para atender</h2>
+          <h2 className="text-heading lowercase">para atender</h2>
           <ul className="divide-y divide-line">
             {pendingApprovals > 0 ? (
               <li>
@@ -160,7 +160,7 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
       </ul>
 
       <section className="space-y-2">
-        <h2 className="text-headline lowercase">últimos movimientos</h2>
+        <h2 className="text-heading lowercase">últimos movimientos</h2>
         {history.length === 0 ? (
           <EmptyState title="todavía no hubo movimientos" description="los cambios de rol, suspensiones y ajustes van a aparecer acá." />
         ) : (
@@ -168,8 +168,8 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
             {history.map((entry) => (
               <li key={`${entry.kind}-${entry.entryId}`} className="space-y-0.5 py-3">
                 <p className="text-body text-text-primary">{historySentence(entry)}</p>
-                {historyReason(entry) ? <p className="text-meta text-text-sub">{historyReason(entry)}</p> : null}
-                <p className="text-meta text-text-muted">{formatPanelDateTime(entry.createdAt, ctx.communityTimeZone)}</p>
+                {historyReason(entry) ? <p className="text-caption text-text-tertiary">{historyReason(entry)}</p> : null}
+                <p className="text-caption text-text-tertiary">{formatPanelDateTime(entry.createdAt, ctx.communityTimeZone)}</p>
               </li>
             ))}
           </ul>

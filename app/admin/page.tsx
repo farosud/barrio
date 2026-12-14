@@ -41,7 +41,7 @@ function plural(count: number, one: string, many: string): string {
 function SuspendDisclosure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details className="rounded-2xl bg-bg-raised">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm font-semibold text-text-sub [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-label text-text-secondary [&::-webkit-details-marker]:hidden">
         {label}
       </summary>
       <div className="px-4 pb-4">{children}</div>
@@ -61,11 +61,11 @@ function CommunityRow({ community }: { community: AdminCommunity }) {
         <div className="min-w-0">
           <Link
             href={`/c/${community.slug}`}
-            className="relative text-[16px] font-semibold text-text-primary underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:underline"
+            className="relative text-row text-text-primary underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:underline"
           >
             {community.name}
           </Link>
-          <p className="mt-0.5 text-meta text-text-sub">
+          <p className="mt-0.5 text-caption text-text-tertiary">
             {plural(community.memberCount, "miembro", "miembros")} · {plural(community.plansThisWeek, "plan esta semana", "planes esta semana")} ·{" "}
             <span data-testid={`open-reports-${community.slug}`} className={community.openReports > 0 ? "text-accent-reason" : undefined}>
               {plural(community.openReports, "reporte abierto", "reportes abiertos")}
@@ -115,8 +115,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <BackBar href="/" />
       <main className="flex-1 space-y-6 px-[22px] pt-2 pb-10">
         <header className="space-y-1.5">
-          <h1 className="text-title-2 lowercase">panel de administración</h1>
-          <p className="text-body text-text-sub">
+          <h1 className="text-title-detail lowercase">panel de administración</h1>
+          <p className="text-body text-text-secondary">
             {plural(communities.length, "comunidad", "comunidades")} · {plural(reports.length, "reporte abierto", "reportes abiertos")}
           </p>
         </header>
@@ -125,7 +125,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <FormError message={adminErrorText(error)} />
 
         <section className="space-y-3">
-          <h2 className="text-headline lowercase">comunidades</h2>
+          <h2 className="text-heading lowercase">comunidades</h2>
           {communities.length === 0 ? (
             <EmptyState title="todavía no hay comunidades" description="cuando alguien cree una, la ves acá para suspenderla si hace falta." />
           ) : (
@@ -138,7 +138,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-headline lowercase">reportes abiertos</h2>
+          <h2 className="text-heading lowercase">reportes abiertos</h2>
           {reports.length === 0 ? (
             <EmptyState title="todo tranquilo" description="no hay reportes abiertos en toda la plataforma." />
           ) : (
@@ -147,7 +147,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 const href = adminReportHref(report);
                 return (
                   <Card key={report.reportId} className="space-y-1" data-testid="admin-report-row">
-                    <p className="text-[16px] font-semibold">
+                    <p className="text-row">
                       {href ? (
                         <Link
                           href={href}
@@ -159,10 +159,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                         report.targetLabel || "contenido reportado"
                       )}
                     </p>
-                    <p className="text-meta text-text-sub">
+                    <p className="text-caption text-text-tertiary">
                       {report.communityName ?? "sin comunidad"} · {report.reason} · {formatPanelDate(report.createdAt, DEFAULT_TIME_ZONE)}
                     </p>
-                    {report.details ? <p className="text-sm text-text-primary">{report.details}</p> : null}
+                    {report.details ? <p className="text-secondary text-text-primary">{report.details}</p> : null}
                   </Card>
                 );
               })}
@@ -171,7 +171,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-headline lowercase">buscar personas</h2>
+          <h2 className="text-heading lowercase">buscar personas</h2>
           <form action="/admin" method="get" className="flex gap-2">
             <div className="min-w-0 flex-1">
               <TextField label="nombre" name="q" id="admin-user-search" defaultValue={query} placeholder="nombre y apellido" />
@@ -189,7 +189,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               return (
                 <Card key={person.userId} className="space-y-3" data-testid="admin-user-row">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-[16px] font-semibold">{person.displayName || "sin nombre"}</p>
+                    <p className="text-row">{person.displayName || "sin nombre"}</p>
                     <StatusBadge suspended={suspended} />
                   </div>
 

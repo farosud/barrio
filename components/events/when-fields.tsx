@@ -67,7 +67,7 @@ export function WhenFields({ startAt, endAt, onStartChange, onEndChange, timeZon
               onEndChange("");
               setEndOpen(false);
             }}
-            className="inline-flex h-[52px] items-center rounded-full px-3 text-sm font-semibold text-text-muted hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+            className="inline-flex h-[52px] items-center rounded-full px-3 text-button-sm text-text-tertiary hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
           >
             quitar
           </button>
@@ -79,7 +79,7 @@ export function WhenFields({ startAt, endAt, onStartChange, onEndChange, timeZon
             setEndOpen(true);
             onEndChange(defaultEnd(startAt));
           }}
-          className="inline-flex h-11 items-center rounded-full bg-bg-raised px-5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-raised/80 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+          className="inline-flex h-11 items-center rounded-full bg-bg-raised px-5 text-button-sm text-text-primary transition-colors hover:bg-bg-raised/80 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
         >
           + sumar hora de fin
         </button>

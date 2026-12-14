@@ -49,12 +49,12 @@ export function ActionSheet({
         <div className="space-y-4 px-[22px] pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-white/15" />
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-title-2 lowercase">{title}</h2>
+            <h2 className="text-title-detail lowercase">{title}</h2>
             <button
               type="button"
               aria-label="cerrar"
               onClick={() => ref.current?.close()}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-xl text-text-muted hover:text-text-primary"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-heading text-text-tertiary hover:text-text-primary"
             >
               ×
             </button>

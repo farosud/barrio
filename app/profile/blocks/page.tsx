@@ -38,8 +38,8 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
       <BackBar href={"/profile"} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">personas bloqueadas</h1>
-          <p className="text-text-muted">no ven tus planes ni tus rsvps, y vos no ves los suyos.</p>
+          <h1 className="text-title-detail lowercase">personas bloqueadas</h1>
+          <p className="text-text-tertiary">no ven tus planes ni tus rsvps, y vos no ves los suyos.</p>
         </header>
 
         {unblocked ? <FormNotice message="listo, desbloqueada." /> : null}
@@ -51,7 +51,7 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
           <div className="space-y-3">
             {blocks.map((block) => (
               <Card key={block.userId} className="flex items-center justify-between gap-4">
-                <p className="text-sm text-text-primary">{block.firstName || "sin nombre"}</p>
+                <p className="text-secondary text-text-primary">{block.firstName || "sin nombre"}</p>
                 <form action={unblockUserAction}>
                   <input type="hidden" name="user_id" value={block.userId} />
                   <SubmitButton variant="secondary">
@@ -63,7 +63,7 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
           </div>
         )}
 
-        <Link href="/profile" className="block text-sm text-text-muted underline">
+        <Link href="/profile" className="block text-secondary text-text-secondary underline">
           volver a tu perfil
         </Link>
       </main>

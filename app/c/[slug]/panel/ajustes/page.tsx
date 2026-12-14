@@ -48,12 +48,12 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
   return (
     <PanelShell ctx={ctx} active="ajustes" title="ajustes" ok={ok} error={error}>
       {!settings ? (
-        <p className="text-text-muted">no pudimos cargar los ajustes.</p>
+        <p className="text-text-tertiary">no pudimos cargar los ajustes.</p>
       ) : !editable ? (
         <Card className="space-y-2">
-          <p className="text-sm text-text-primary">solo los admins cambian los ajustes de la comunidad.</p>
-          <p className="text-sm text-text-muted">nombre: {settings.name}</p>
-          <p className="text-sm text-text-muted">entrada: {ACCESS_LABELS[settings.accessMode].title}</p>
+          <p className="text-secondary text-text-primary">solo los admins cambian los ajustes de la comunidad.</p>
+          <p className="text-secondary text-text-secondary">nombre: {settings.name}</p>
+          <p className="text-secondary text-text-secondary">entrada: {ACCESS_LABELS[settings.accessMode].title}</p>
         </Card>
       ) : (
         <form action={updateSettingsAction} className="space-y-4">
@@ -61,7 +61,7 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
           <TextField label="nombre de la comunidad" name="name" defaultValue={settings.name} required maxLength={60} />
 
           <fieldset className="space-y-2">
-            <legend className="text-body text-text-sub">color</legend>
+            <legend className="text-body text-text-secondary">color</legend>
             <div className="flex flex-wrap gap-x-1 gap-y-3 pt-1">
               {PALETTE_KEYS.map((key) => (
                 <SwatchRadio
@@ -77,7 +77,7 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
           </fieldset>
 
           <fieldset className="space-y-2">
-            <legend className="text-body text-text-sub">quién puede entrar</legend>
+            <legend className="text-body text-text-secondary">quién puede entrar</legend>
             {(Object.keys(ACCESS_LABELS) as AccessMode[]).map((mode) => (
               <RadioCard
                 key={mode}
@@ -100,8 +100,8 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
 
       {settings && editable ? (
         <section className="mt-8 space-y-3" data-testid="promotion-settings">
-          <h2 className="text-headline lowercase">host de confianza</h2>
-          <p className="text-sm text-text-muted">
+          <h2 className="text-heading lowercase">host de confianza</h2>
+          <p className="text-secondary text-text-secondary">
             en automático, cada noche pasa a host de confianza quien tiene {TRUSTED_HOST_RULES.minHostedPlans}+ planes hechos, un promedio de{" "}
             {TRUSTED_HOST_RULES.minAverageHostRating.toFixed(1)}+ con {TRUSTED_HOST_RULES.minResponses}+ respuestas, {TRUSTED_HOST_RULES.minDaysInCommunity}+ días en la
             comunidad y ningún reporte confirmado. en manual solo lo decide el equipo.
@@ -127,8 +127,8 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
 
       {settings && editable ? (
         <section className="mt-8 space-y-3" data-testid="invite-limits-settings">
-          <h2 className="text-headline lowercase">límite de invitaciones</h2>
-          <p className="text-sm text-text-muted">
+          <h2 className="text-heading lowercase">límite de invitaciones</h2>
+          <p className="text-secondary text-text-secondary">
             con el límite activo, cada miembro puede sumar hasta 5 personas por mes con su link y cada host de
             confianza hasta 20; organizadores y admins no tienen límite. apagarlo saca el límite para
             toda la comunidad.
@@ -146,8 +146,8 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
 
       {canExportCommunity(ctx.role) ? (
         <section className="space-y-2 pt-4" data-testid="community-export">
-          <h2 className="text-headline lowercase">exportar datos de la comunidad</h2>
-          <p className="text-meta text-text-sub">
+          <h2 className="text-heading lowercase">exportar datos de la comunidad</h2>
+          <p className="text-caption text-text-tertiary">
             descargá la comunidad en csv: quiénes son los miembros, quién fue a cada plan y qué feedback dejaron. el feedback se exporta anónimo, como
             en el resto de barrio.
           </p>

@@ -35,8 +35,8 @@ export default async function MyReportsPage() {
       <BackBar href={"/profile"} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">mis reportes</h1>
-          <p className="text-text-muted">son confidenciales - solo los vemos vos y quienes organizan la comunidad.</p>
+          <h1 className="text-title-detail lowercase">mis reportes</h1>
+          <p className="text-text-tertiary">son confidenciales - solo los vemos vos y quienes organizan la comunidad.</p>
         </header>
 
         {reports.length === 0 ? (
@@ -46,22 +46,22 @@ export default async function MyReportsPage() {
             {reports.map((report) => (
               <Card key={report.id} className="space-y-1">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold">
+                  <p className="text-label">
                     reportaste {TARGET_TYPE_LABEL[report.targetType] ?? report.targetType}
                   </p>
-                  <span className="rounded-full bg-bg-sheet px-3 py-1 text-xs text-text-muted">
+                  <span className="rounded-full bg-bg-sheet px-3 py-1 text-caption text-text-tertiary">
                     {reportStatusLabel(report.status)}
                   </span>
                 </div>
-                <p className="text-sm text-text-muted">{REASON_LABEL.get(report.reason) ?? report.reason}</p>
-                {report.details ? <p className="text-sm text-text-primary">{report.details}</p> : null}
-                <p className="text-xs text-text-muted">{new Date(report.createdAt).toLocaleDateString("es-AR")}</p>
+                <p className="text-secondary text-text-secondary">{REASON_LABEL.get(report.reason) ?? report.reason}</p>
+                {report.details ? <p className="text-secondary text-text-primary">{report.details}</p> : null}
+                <p className="text-caption text-text-tertiary">{new Date(report.createdAt).toLocaleDateString("es-AR")}</p>
               </Card>
             ))}
           </div>
         )}
 
-        <Link href="/profile" className="block text-sm text-text-muted underline">
+        <Link href="/profile" className="block text-secondary text-text-secondary underline">
           volver a tu perfil
         </Link>
       </main>

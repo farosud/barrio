@@ -18,7 +18,7 @@ type ListRowProps = {
 };
 
 const CHEVRON = (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-text-tertiary" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="m9 6 6 6-6 6" />
   </svg>
 );
@@ -33,8 +33,8 @@ export function ListRow({ title, meta, leading, trailing, href, tone = "default"
     <>
       {leading ? <span className="shrink-0">{leading}</span> : null}
       <span className="min-w-0 flex-1">
-        <span className={`block text-[16px] leading-snug font-semibold ${tone === "danger" ? "text-danger" : "text-text-primary"}`}>{title}</span>
-        {meta ? <span className="mt-0.5 block text-meta text-text-sub">{meta}</span> : null}
+        <span className={`block text-row ${tone === "danger" ? "text-danger" : "text-text-primary"}`}>{title}</span>
+        {meta ? <span className="mt-0.5 block text-caption text-text-tertiary">{meta}</span> : null}
       </span>
       {trailing ? <span className="flex shrink-0 items-center gap-2">{trailing}</span> : null}
       {href ? CHEVRON : null}

@@ -45,7 +45,7 @@ function RatingRow({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-headline">{label}</p>
+      <p className="text-heading">{label}</p>
       <div role="group" aria-label={label} className="flex justify-between gap-2">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -53,7 +53,7 @@ function RatingRow({
             type="button"
             aria-pressed={value === n}
             onClick={() => onChange(n)}
-            className={`flex h-[52px] w-[52px] items-center justify-center rounded-full text-lg font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base focus-visible:outline-none motion-reduce:transition-none ${
+            className={`flex h-[52px] w-[52px] items-center justify-center rounded-full text-heading transition-colors focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base focus-visible:outline-none motion-reduce:transition-none ${
               value === n ? "bg-white text-bg-base" : "bg-bg-card text-text-primary hover:bg-bg-raised"
             }`}
           >
@@ -61,11 +61,11 @@ function RatingRow({
           </button>
         ))}
       </div>
-      <div className="flex justify-between text-meta text-text-muted">
+      <div className="flex justify-between text-caption text-text-tertiary">
         <span>{lowLabel}</span>
         <span>{highLabel}</span>
       </div>
-      <p className="h-4 text-xs text-accent-reason">{RATING_LABELS[value]}</p>
+      <p className="h-4 text-caption text-accent-reason">{RATING_LABELS[value]}</p>
     </div>
   );
 }
@@ -118,9 +118,9 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
   if (done) {
     return (
       <main className="flex flex-1 flex-col justify-center space-y-4 px-[22px] pb-10">
-        <div className="text-3xl text-success">✓</div>
-        <h1 className="text-title-1 lowercase">gracias, ya lo anotamos</h1>
-        <p className="text-text-muted">le llega al host como comentario, sin tu nombre.</p>
+        <div className="text-title text-success">✓</div>
+        <h1 className="text-title lowercase">gracias, ya lo anotamos</h1>
+        <p className="text-text-tertiary">le llega al host como comentario, sin tu nombre.</p>
         <Button variant="primary" className="w-full" onClick={() => router.push(`/c/${communitySlug}`)}>
           volver al feed
         </Button>
@@ -131,8 +131,8 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
   return (
     <main className="flex flex-1 flex-col px-[22px] pt-2">
       <header className="space-y-1.5">
-        <p className="text-meta text-text-sub">{eventTitle}</p>
-        <h1 className="text-title-1 lowercase">¿cómo estuvo?</h1>
+        <p className="text-caption text-text-tertiary">{eventTitle}</p>
+        <h1 className="text-title lowercase">¿cómo estuvo?</h1>
       </header>
 
       <div className="mt-6 space-y-7 pb-8">
@@ -140,7 +140,7 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
         <RatingRow label="¿cómo estuvo el host?" value={hostRating} onChange={setHostRating} lowLabel="flojo" highLabel="excelente" />
 
         <div className="space-y-2">
-          <p className="text-headline">¿qué destacarías?</p>
+          <p className="text-heading">¿qué destacarías?</p>
           <div className="flex flex-wrap gap-x-2">
             {FEEDBACK_TAGS.map((tag) => (
               <Chip key={tag} selected={tags.includes(tag)} onClick={() => toggleTag(tag)}>
@@ -156,12 +156,12 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
           value={comment}
           onChange={(e) => setComment(e.target.value)}
         />
-        <p className="-mt-4 text-xs text-text-muted">el host lo recibe sin tu nombre.</p>
+        <p className="-mt-4 text-caption text-text-tertiary">el host lo recibe sin tu nombre.</p>
 
         {attendees.length > 0 ? (
           <div className="space-y-1">
-            <p className="text-headline">¿a quién te gustaría volver a ver?</p>
-            <p className="text-meta text-text-muted">privado: solo se lo decimos si es mutuo.</p>
+            <p className="text-heading">¿a quién te gustaría volver a ver?</p>
+            <p className="text-caption text-text-tertiary">privado: solo se lo decimos si es mutuo.</p>
             <ul className="divide-y divide-line pt-1">
               {attendees.map((attendee) => {
                 const on = seeAgain.includes(attendee.userId);
@@ -175,10 +175,10 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
                       className="flex min-h-[48px] flex-1 items-center gap-3 rounded-2xl text-left focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
                     >
                       <Avatar name={attendee.firstName} seed={attendee.userId} className={on ? "ring-2 ring-white ring-offset-2 ring-offset-bg-base" : ""} />
-                      <span className="min-w-0 flex-1 text-[16px] font-semibold">{name}</span>
+                      <span className="min-w-0 flex-1 text-row">{name}</span>
                       <span
                         aria-hidden
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold ${
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-label ${
                           on ? "border-success bg-success text-bg-base" : "border-white/20 text-transparent"
                         }`}
                       >
@@ -188,7 +188,7 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
                     {/* ticket 014/016: report or block this attendee from the member profile page, not inline in this client component. */}
                     <Link
                       href={`/c/${communitySlug}/members/${attendee.userId}`}
-                      className="inline-flex min-h-[44px] shrink-0 items-center px-1 text-xs text-text-muted underline"
+                      className="inline-flex min-h-[44px] shrink-0 items-center px-1 text-caption text-text-tertiary underline"
                     >
                       reportar/bloquear
                     </Link>

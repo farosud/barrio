@@ -48,8 +48,8 @@ export default async function TicketPage({ params }: TicketPageProps) {
       <BackBar href={`/c/${slug}/events/${eventId}`} />
       <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">{event.title}</h1>
-          <p className="text-text-muted">
+          <h1 className="text-title-detail lowercase">{event.title}</h1>
+          <p className="text-text-tertiary">
             {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
             {formatClock(startDate, ctx.communityTimeZone)}
           </p>
@@ -89,12 +89,12 @@ async function TicketCard({
   return (
     <Card className="space-y-4 text-center">
       {checkedInAt ? (
-        <p className="text-sm text-success">
+        <p className="text-secondary text-success">
           ya hiciste check-in ·{" "}
           {formatClock(checkedInAt, ctx.communityTimeZone)}
         </p>
       ) : (
-        <p className="text-sm text-text-muted">mostrá este código en la entrada</p>
+        <p className="text-secondary text-text-secondary">mostrá este código en la entrada</p>
       )}
       <div
         data-testid="checkin-qr"
@@ -104,8 +104,8 @@ async function TicketCard({
       />
       {/* The same code as the QR, as text: if the camera can't read it, quien organiza pega este código en el check-in. */}
       <div className="space-y-2">
-        <p className="text-xs text-text-muted">¿no anda la cámara? pasale este código a quien organiza:</p>
-        <p data-testid="checkin-code" className="font-mono text-xs break-all select-all text-text-primary">
+        <p className="text-caption text-text-tertiary">¿no anda la cámara? pasale este código a quien organiza:</p>
+        <p data-testid="checkin-code" className="font-mono text-caption break-all select-all text-text-primary">
           {payload}
         </p>
         <CopyButton text={payload} label="copiar código" copiedLabel="copiado ✓" />

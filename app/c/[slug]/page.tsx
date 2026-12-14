@@ -169,7 +169,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
         }
       />
       <main className="flex-1 space-y-5 px-[22px] pt-3 pb-6">
-        <h1 className="text-title-1 lowercase">esta semana en {ctx.communityName.toLowerCase()}</h1>
+        <h1 className="text-title lowercase">esta semana en {ctx.communityName.toLowerCase()}</h1>
 
         <DayStrip days={stripDays} selected={dayFilter} hrefFor={(key) => hrefFor({ day: key ?? null })} />
 
@@ -188,8 +188,8 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
 
         {events.length === 0 ? (
           <div className="space-y-3 rounded-card border border-dashed border-line-strong px-5 py-8 text-center">
-            <p className="text-text-sub">{dayFilter ? "no hay planes ese día todavía." : "no hay planes esta semana todavía."}</p>
-            <Link href={"/c/" + slug + "/propose"} className="text-sm font-semibold text-highlight">
+            <p className="text-text-secondary">{dayFilter ? "no hay planes ese día todavía." : "no hay planes esta semana todavía."}</p>
+            <Link href={"/c/" + slug + "/propose"} className="text-label text-highlight">
               proponé uno →
             </Link>
           </div>
@@ -201,10 +201,11 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                 className="relative isolate overflow-hidden rounded-hero shadow-float"
                 style={{ background: heroCoverBackground(hero.type) }}
               >
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/55 via-transparent via-60% to-transparent" />
                 <div className="absolute top-4 left-4 flex gap-2">
-                  <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">para vos</span>
+                  <span className="rounded-full bg-black/45 px-3 py-1.5 text-caption text-white backdrop-blur">para vos</span>
                   {hero.locationType !== "in_person" ? (
-                    <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">
+                    <span className="rounded-full bg-black/45 px-3 py-1.5 text-caption text-white backdrop-blur">
                       {LOCATION_TYPE_LABELS[hero.locationType]}
                     </span>
                   ) : null}
@@ -213,16 +214,16 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                   href={"/c/" + slug + "/events/" + hero.id}
                   className="block space-y-1.5 px-5 pt-[112px] pb-4 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
                 >
-                  <p className="text-[13px] text-white/75">{EVENT_TYPE_LABELS[hero.type]}</p>
-                  <h2 className="text-[26px] leading-[1.1] font-bold tracking-tight text-white">{hero.title}</h2>
-                  <p className="text-[14px] text-white/80">{metaLine(hero, tz)}</p>
+                  <p className="text-caption text-white/90">{EVENT_TYPE_LABELS[hero.type]}</p>
+                  <h2 className="text-title-detail text-white">{hero.title}</h2>
+                  <p className="text-secondary font-medium text-white/90">{metaLine(hero, tz)}</p>
                   <LocalTimeHint startAt={hero.startAt} communityTimeZone={tz} />
                 </Link>
                 {/* The reason line opens "por qué te lo mostramos" (/por-que); it sits above the card-wide link. */}
                 <div className="relative z-10 flex min-h-11 items-center px-5 pr-32 pb-4 -mt-3">
                   <Link
                     href={"/c/" + slug + "/events/" + hero.id + "/por-que"}
-                    className="text-[13px] text-accent-reason underline decoration-accent-reason/40 underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+                    className="text-caption text-accent-reason underline decoration-accent-reason/40 underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
                   >
                     <span className="sr-only">por qué te lo mostramos: </span>
                     {hero.reason}
@@ -230,6 +231,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                 </div>
                 <div className="absolute right-4 bottom-4 z-10">
                   <RsvpPill
+                    variant="hero"
                     eventId={hero.id}
                     eventTitle={hero.title}
                     href={"/c/" + slug + "/events/" + hero.id}
@@ -242,13 +244,13 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
 
         {showSocialsNudge ? (
           <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg-card py-2 pr-1 pl-4">
-            <p className="min-w-0 flex-1 text-[13px] leading-snug">
+            <p className="min-w-0 flex-1 text-caption">
               <span className="font-semibold">sumá tus redes para que te conozcamos mejor</span>
-              <span className="block truncate text-text-muted">falta {missingLabels.join(", ")}</span>
+              <span className="block truncate text-text-tertiary">falta {missingLabels.join(", ")}</span>
             </p>
             <Link
               href="/profile"
-              className="inline-flex h-9 shrink-0 items-center rounded-full bg-white px-4 text-[13px] font-semibold text-bg-base focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-button-sm text-accent-reason hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
             >
               sumar
             </Link>
@@ -256,7 +258,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
               <input type="hidden" name="redirect_to" value={"/c/" + slug} />
               <PendingSubmit
                 aria-label="cerrar"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-lg text-text-muted hover:text-text-primary"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-heading text-text-tertiary hover:text-text-primary"
               >
                 ×
               </PendingSubmit>
@@ -277,9 +279,9 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                       href={"/c/" + slug + "/events/" + event.id}
                       className="min-w-0 flex-1 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
                     >
-                      <p className="line-clamp-2 text-[17px] leading-tight font-semibold">{event.title}</p>
-                      <p className="truncate text-[13px] text-text-muted">{metaLine(event, tz)}</p>
-                      <p className="truncate text-[13px] text-accent-reason">{event.reason}</p>
+                      <p className="line-clamp-2 text-heading">{event.title}</p>
+                      <p className="truncate text-caption text-text-tertiary">{metaLine(event, tz)}</p>
+                      <p className="truncate text-caption text-accent-reason">{event.reason}</p>
                     </Link>
                     <div className="relative z-10">
                       <RsvpPill

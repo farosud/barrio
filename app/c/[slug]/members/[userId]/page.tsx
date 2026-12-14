@@ -55,7 +55,7 @@ export default async function MemberProfilePage({ params, searchParams }: Member
       <BackBar href={`/c/${slug}`} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">
+          <h1 className="text-title-detail lowercase">
             {profileRow ? memberLabel(profileRow.display_name) : "bloqueada"}
           </h1>
         </header>

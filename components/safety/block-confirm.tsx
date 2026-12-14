@@ -20,9 +20,9 @@ type BlockConfirmProps = {
 export function BlockConfirm({ userId, redirectTo, label = "a esta persona" }: BlockConfirmProps) {
   return (
     <details className="rounded-2xl border border-white/10 p-4">
-      <summary className="cursor-pointer text-sm text-warning">bloquear {label}</summary>
+      <summary className="cursor-pointer text-secondary text-warning">bloquear {label}</summary>
       <div className="mt-3 space-y-3">
-        <p className="text-sm text-text-muted">
+        <p className="text-secondary text-text-secondary">
           no va a ver tus planes ni tus rsvps, y vos no vas a ver los suyos. podés deshacerlo después desde tu perfil.
         </p>
         <form action={blockUserAction}>

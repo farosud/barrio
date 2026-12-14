@@ -38,7 +38,7 @@ export function NoCommunityPanel({ error }: { error?: boolean }) {
           crear una comunidad
         </Button>
       </Link>
-      <Link href="/profile" className="block text-center text-sm text-text-muted underline">
+      <Link href="/profile" className="block text-center text-secondary text-text-secondary underline">
         ir a mi perfil
       </Link>
       <SignOutButton />

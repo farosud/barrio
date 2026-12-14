@@ -43,15 +43,15 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
       <BackBar href={"/profile"} />
       <main className="flex-1 space-y-6 px-[22px] pt-2 pb-6">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">tu agente puede leer barrio</h1>
-          <p className="text-text-muted">
+          <h1 className="text-title-detail lowercase">tu agente puede leer barrio</h1>
+          <p className="text-text-tertiary">
             creá un token para que tu propio asistente (vía MCP) pueda ver tus comunidades, la semana, un evento y tus
             rsvps - nunca puede escribir ni cambiar nada.
           </p>
         </header>
 
         {error ? (
-          <p role="alert" className="rounded-xl bg-warning-surface px-3 py-2 text-sm text-warning">
+          <p role="alert" className="rounded-xl bg-warning-surface px-3 py-2 text-secondary text-warning">
             no pudimos completar esa acción. probá de nuevo.
           </p>
         ) : null}
@@ -59,24 +59,24 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
         <CreateTokenForm />
 
         <div className="space-y-3">
-          <p className="text-sm font-semibold">tus tokens</p>
+          <p className="text-label">tus tokens</p>
           {tokens.length === 0 ? <EmptyState title="todavía no creaste ningún token." description="un token deja que tu agente lea tus planes. creá uno arriba cuando lo necesites." className="py-6" /> : null}
           {tokens.map((token) => {
             const status = tokenStatusLabel(token);
             return (
               <Card key={token.id} className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-sm font-semibold">{token.name}</p>
+                  <p className="text-label">{token.name}</p>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      status === "activo" ? "bg-success-surface text-success" : "bg-bg-sheet text-text-muted"
+                    className={`rounded-full px-2 py-0.5 text-caption font-medium ${
+                      status === "activo" ? "bg-success-surface text-success" : "bg-bg-sheet text-text-tertiary"
                     }`}
                   >
                     {status}
                   </span>
                 </div>
-                <p className="font-mono text-xs text-text-muted">{token.tokenPrefix}…</p>
-                <p className="text-xs text-text-muted">
+                <p className="font-mono text-caption text-text-tertiary">{token.tokenPrefix}…</p>
+                <p className="text-caption text-text-tertiary">
                   creado {new Date(token.createdAt).toLocaleDateString("es-AR")} · expira{" "}
                   {new Date(token.expiresAt).toLocaleDateString("es-AR")}
                   {token.lastUsedAt ? ` · usado por última vez ${new Date(token.lastUsedAt).toLocaleDateString("es-AR")}` : ""}

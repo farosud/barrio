@@ -16,7 +16,7 @@ export function CreateCommunityShell({ step, totalSteps, title, subtitle, onBack
   return (
     <div className="flex flex-1 flex-col px-[22px] pt-[max(16px,env(safe-area-inset-top))]">
       <ProgressBar value={step} max={totalSteps} segments />
-      <div className="mt-1 flex min-h-11 items-center justify-between text-[15px] text-text-muted">
+      <div className="mt-1 flex min-h-11 items-center justify-between text-caption text-text-tertiary">
         {onBack ? (
           <button
             type="button"
@@ -37,8 +37,8 @@ export function CreateCommunityShell({ step, totalSteps, title, subtitle, onBack
         </span>
       </div>
       <header className="mt-3 space-y-3">
-        <h1 className={`lowercase ${title.length > 26 ? "text-title-1" : "text-display"}`}>{title}</h1>
-        {subtitle ? <p className="text-body text-text-sub">{subtitle}</p> : null}
+        <h1 className={`lowercase ${title.length > 26 ? "text-title" : "text-display"}`}>{title}</h1>
+        {subtitle ? <p className="text-body text-text-secondary">{subtitle}</p> : null}
       </header>
       <div className="mt-7 flex flex-1 flex-col gap-5">{children}</div>
     </div>

@@ -59,16 +59,16 @@ export default async function WhyPage({ params }: WhyPageProps) {
       <BackBar href={planPath} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1.5">
-          <p className="text-meta text-text-muted">por qué te lo mostramos</p>
-          <h1 className="text-title-2 lowercase">{event.title}</h1>
+          <p className="text-caption text-text-tertiary">por qué te lo mostramos</p>
+          <h1 className="text-title-detail lowercase">{event.title}</h1>
         </header>
 
         <Card className="space-y-2">
-          <p className="text-sm text-text-muted">la razón principal</p>
+          <p className="text-secondary text-text-secondary">la razón principal</p>
           <p className="text-text-primary">{mainReason}</p>
           {otherReasons.length > 0 ? (
             <>
-              <p className="pt-2 text-sm text-text-muted">y también</p>
+              <p className="pt-2 text-secondary text-text-secondary">y también</p>
               <ul className="list-disc space-y-1 pl-5 text-text-primary">
                 {otherReasons.map((reason) => (
                   <li key={reason}>{reason}</li>
@@ -79,13 +79,13 @@ export default async function WhyPage({ params }: WhyPageProps) {
         </Card>
 
         <Card className="space-y-2">
-          <p className="text-sm text-text-muted">lo que usamos de tu perfil</p>
+          <p className="text-secondary text-text-secondary">lo que usamos de tu perfil</p>
           <p className="text-text-primary">intereses: {listOrNothing(signals.interests)}</p>
           <p className="text-text-primary">zonas: {listOrNothing(signals.zones)}</p>
           <p className="text-text-primary">
             disponibilidad: {listOrNothing(Object.entries(signals.availability).filter(([, free]) => free).map(([slot]) => slot))}
           </p>
-          <p className="text-sm text-text-muted">no usamos puntajes ni porcentajes: ordenamos con estas señales y con cuánto se anotó la gente.</p>
+          <p className="text-secondary text-text-secondary">no usamos puntajes ni porcentajes: ordenamos con estas señales y con cuánto se anotó la gente.</p>
           <ButtonLink href="/profile" variant="secondary" size="md" className="mt-1 w-full">
             cambiar mi perfil
           </ButtonLink>

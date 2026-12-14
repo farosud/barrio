@@ -102,47 +102,47 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
   return (
     <main className="flex-1 space-y-5 px-[22px] pt-2 pb-10">
       <header className="space-y-1">
-        <h1 className="text-title-2 lowercase">{eventTitle}</h1>
-        <p className="text-text-muted">
+        <h1 className="text-title-detail lowercase">{eventTitle}</h1>
+        <p className="text-text-tertiary">
           {checkedInCount} de {guests.length} adentro
         </p>
       </header>
 
       {toast ? (
-        <p role="status" className={`rounded-xl px-3 py-2 text-sm ${toast.kind === "success" ? "bg-success-surface text-success" : "bg-warning-surface text-warning"}`}>
+        <p role="status" className={`rounded-xl px-3 py-2 text-secondary ${toast.kind === "success" ? "bg-success-surface text-success" : "bg-warning-surface text-warning"}`}>
           {toast.text}
         </p>
       ) : null}
 
       {notOpenYet ? (
-        <p role="status" className="rounded-xl bg-warning-surface px-3 py-2 text-sm text-warning">
+        <p role="status" className="rounded-xl bg-warning-surface px-3 py-2 text-secondary text-warning">
           el check-in abre 2 h antes del plan: {opensAtLabel}.
         </p>
       ) : null}
       {phase === "check_in" && !notOpenYet ? <Scanner onScanned={handleScannedCode} /> : null}
-      {phase === "marking" ? <p className="text-sm text-text-muted">{NO_SHOW_COPY.markingHint}</p> : null}
-      {phase === "frozen" ? <p className="text-sm text-text-muted">{NO_SHOW_COPY.frozenHint}</p> : null}
+      {phase === "marking" ? <p className="text-secondary text-text-secondary">{NO_SHOW_COPY.markingHint}</p> : null}
+      {phase === "frozen" ? <p className="text-secondary text-text-secondary">{NO_SHOW_COPY.frozenHint}</p> : null}
 
       <div className="space-y-3">
-        <p className="text-sm font-semibold">lista de invitados</p>
+        <p className="text-label">lista de invitados</p>
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="buscar por nombre"
           aria-label="buscar por nombre"
-          className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
+          className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-tertiary"
         />
 
         {filteredGuests.length === 0 ? (
-          <p className="text-text-muted">nadie coincide con esa búsqueda.</p>
+          <p className="text-text-tertiary">nadie coincide con esa búsqueda.</p>
         ) : (
           <div className="space-y-2">
             {filteredGuests.map((guest) => (
               <Card key={guest.rsvpId} className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-medium">{memberLabel(guest.displayName)}</p>
-                  <p className="text-xs text-text-muted">
+                  <p className="text-caption text-text-tertiary">
                     {guest.checkedInAt
                       ? `adentro · ${new Date(guest.checkedInAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`
                       : guest.noShow
@@ -268,7 +268,7 @@ function Scanner({ onScanned }: { onScanned: (code: string) => void }) {
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold">escanear entrada</p>
+        <p className="text-label">escanear entrada</p>
         {active ? (
           <Button variant="secondary" onClick={stopCamera}>
             apagar cámara
@@ -287,10 +287,10 @@ function Scanner({ onScanned }: { onScanned: (code: string) => void }) {
       ) : null}
       <canvas ref={canvasRef} className="hidden" />
 
-      {error ? <p className="text-sm text-warning">{error}</p> : null}
+      {error ? <p className="text-secondary text-warning">{error}</p> : null}
 
       <div className="space-y-2">
-        <p className="text-xs text-text-muted">o pegá el código de la entrada</p>
+        <p className="text-caption text-text-tertiary">o pegá el código de la entrada</p>
         <div className="flex gap-2">
           <input
             type="text"
@@ -298,7 +298,7 @@ function Scanner({ onScanned }: { onScanned: (code: string) => void }) {
             onChange={(e) => setPasted(e.target.value)}
             placeholder="barrio:ci:v1:..."
             aria-label="pegá el código"
-            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
+            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-tertiary"
           />
           <Button variant="primary" className="shrink-0 whitespace-nowrap" onClick={handlePasteSubmit}>
             check-in

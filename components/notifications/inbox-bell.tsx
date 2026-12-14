@@ -23,7 +23,7 @@ export function InboxBell({ unreadCount = 0, className = "" }: { unreadCount?: n
         <span
           aria-hidden="true"
           data-testid="bell-badge"
-          className="absolute -top-1 -right-1 min-w-[18px] rounded-full bg-accent-warm px-1 text-center text-[10px] leading-[18px] font-semibold text-bg-base"
+          className="absolute -top-1 -right-1 min-w-[18px] rounded-full bg-accent-warm px-1 text-center text-tab leading-[18px] font-semibold text-bg-base"
         >
           {badge}
         </span>

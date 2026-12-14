@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { COVER_ACCEPT } from "@/lib/events/cover";
 
 const IMAGE_ICON = (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 text-text-muted" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 text-text-tertiary" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
     <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
     <circle cx="9" cy="10" r="1.6" />
     <path d="m4 17 5-5 4 4 3-3 4 4" />
@@ -67,12 +67,12 @@ export function CoverDropzone({ previewUrl, fileName, busy = false, onFile, onRe
         ) : (
           <>
             {IMAGE_ICON}
-            <span className="text-[15px] font-semibold">elegir imagen</span>
-            <span className="text-xs text-text-muted">JPG, PNG o WebP, hasta 5 MB</span>
+            <span className="text-row">elegir imagen</span>
+            <span className="text-caption text-text-tertiary">JPG, PNG o WebP, hasta 5 MB</span>
           </>
         )}
         {previewUrl ? (
-          <span className="absolute right-3 bottom-3 rounded-full bg-bg-base/75 px-3.5 py-1.5 text-sm font-semibold backdrop-blur">{busy ? "subiendo…" : "cambiar imagen"}</span>
+          <span className="absolute right-3 bottom-3 rounded-full bg-bg-base/75 px-3.5 py-1.5 text-button-sm backdrop-blur">{busy ? "subiendo…" : "cambiar imagen"}</span>
         ) : null}
         <input
           ref={input}
@@ -84,14 +84,14 @@ export function CoverDropzone({ previewUrl, fileName, busy = false, onFile, onRe
           className="sr-only"
         />
       </label>
-      {fileName && previewUrl ? <p className="truncate text-xs text-text-muted">{fileName}</p> : null}
+      {fileName && previewUrl ? <p className="truncate text-caption text-text-tertiary">{fileName}</p> : null}
       {children}
       {onRemove && previewUrl ? (
         <button
           type="button"
           onClick={onRemove}
           disabled={busy}
-          className="inline-flex h-11 items-center rounded-full bg-bg-raised px-5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-raised/80 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none disabled:opacity-50"
+          className="inline-flex h-11 items-center rounded-full bg-bg-raised px-5 text-button-sm text-text-primary transition-colors hover:bg-bg-raised/80 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none disabled:opacity-50"
         >
           {removeLabel}
         </button>

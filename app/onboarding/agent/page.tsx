@@ -45,8 +45,8 @@ export default async function AgentStepPage({ searchParams }: AgentStepPageProps
         <OnboardingForm action={continueAfterAgentAction} cta="listo, seguir">
           {recognized ? (
             <FrostedCard className="space-y-2">
-              <p className="text-headline">lo que tu agente dijo de vos…</p>
-              <p className="text-[17px] leading-[1.7]">
+              <p className="text-heading">lo que tu agente dijo de vos…</p>
+              <p className="text-body">
                 {archetype ? (
                   <>
                     te leímos como <Mark>{archetype.label}</Mark>
@@ -83,12 +83,12 @@ export default async function AgentStepPage({ searchParams }: AgentStepPageProps
               </p>
             </FrostedCard>
           ) : (
-            <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-sub">
+            <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-secondary">
               lo que pegaste no tiene el formato del prompt, así que lo guardamos como texto y no pudimos sacar tu arquetipo.
               si querés, volvé a pegar la respuesta tal cual la dio tu agente.
             </p>
           )}
-          {profilePrivate?.agent_summary ? <p className="text-body text-text-sub">{profilePrivate.agent_summary}</p> : null}
+          {profilePrivate?.agent_summary ? <p className="text-body text-text-secondary">{profilePrivate.agent_summary}</p> : null}
           <ButtonLink href="/onboarding/agent" variant="secondary" size="md">
             volver a pegar
           </ButtonLink>
@@ -107,7 +107,7 @@ export default async function AgentStepPage({ searchParams }: AgentStepPageProps
     >
       <OnboardingForm action={previewAgentPasteAction} cta="ver qué entendimos" secondary={{ label: "seguir sin pegar", action: skipAgentPasteAction }}>
         <PromptCard prompt={AGENT_PROMPT} />
-        <p className="text-meta text-text-muted">
+        <p className="text-caption text-text-tertiary">
           esto es opcional. es un atajo para quien ya le contó todo a su agente: en vez de repetirlo a mano, lo pegás y lo
           sumamos a lo que ya contestaste. si no usás IA, tocá «seguir sin pegar».
         </p>

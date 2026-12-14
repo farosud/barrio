@@ -1,5 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expireWaitlistOffer, joinFaroAndVerify } from "./helpers";
+
+/**
+ * The "no voy" button answers optimistically, so "tu respuesta: no voy" can show before the server has freed the seat.
+ * Reload until the offer card is there instead of trusting a single reload to land after the write.
+ */
+async function expectOfferAfterReload(page: Page) {
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByText("se liberó un lugar en este plan")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
 
 /**
  * Ticket P0G-14: the old instant-promotion waitlist (no e2e spec asserted
@@ -47,8 +58,7 @@ test("a waitlisted member receives and claims an offer when a seat opens", async
   await firstPage.getByRole("button", { name: "no voy" }).click();
   await expect(firstPage.getByText("tu respuesta: no voy")).toBeVisible();
 
-  await secondPage.reload();
-  await expect(secondPage.getByText("se liberó un lugar en este plan")).toBeVisible();
+  await expectOfferAfterReload(secondPage);
   await expect(secondPage.getByText("en espera ✓")).toBeVisible();
 
   await secondPage.getByRole("button", { name: "lo quiero" }).click();
@@ -103,8 +113,7 @@ test("an unclaimed offer expires and moves to the next person on the waitlist", 
   await goingPage.getByRole("button", { name: "no voy" }).click();
   await expect(goingPage.getByText("tu respuesta: no voy")).toBeVisible();
 
-  await firstPage.reload();
-  await expect(firstPage.getByText("se liberó un lugar en este plan")).toBeVisible();
+  await expectOfferAfterReload(firstPage);
   await secondPage.reload();
   await expect(secondPage.getByTestId("waitlist-offer")).toHaveCount(0);
 
@@ -113,8 +122,7 @@ test("an unclaimed offer expires and moves to the next person on the waitlist", 
 
   // Visiting the plan (the on-demand freshness check) resolves the lapsed
   // offer and moves it to the next person - the second waitlisted member.
-  await secondPage.reload();
-  await expect(secondPage.getByText("se liberó un lugar en este plan")).toBeVisible();
+  await expectOfferAfterReload(secondPage);
 
   await firstPage.reload();
   await expect(firstPage.getByTestId("waitlist-offer")).toHaveCount(0);

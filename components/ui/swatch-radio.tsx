@@ -11,7 +11,7 @@ type SwatchRadioProps = {
 /** A color you tap (ring on the chosen one), instead of a swatch with a tiny radio under it. The radio fills the tile, invisible, so the whole 44px+ target works. */
 export function SwatchRadio({ name, value, label, style, defaultChecked }: SwatchRadioProps) {
   return (
-    <label className="group relative flex w-[58px] cursor-pointer flex-col items-center gap-1.5 text-meta text-text-sub has-[:checked]:text-text-primary">
+    <label className="group relative flex w-[58px] cursor-pointer flex-col items-center gap-1.5 text-caption text-text-tertiary has-[:checked]:text-text-primary">
       <span
         className="h-11 w-11 rounded-full ring-offset-2 ring-offset-bg-base transition-shadow group-has-[:checked]:ring-2 group-has-[:checked]:ring-white motion-reduce:transition-none"
         style={style}

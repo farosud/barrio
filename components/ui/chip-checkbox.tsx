@@ -10,7 +10,7 @@ type ChipInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | 
   size?: "md" | "lg";
 };
 
-const SIZES = { md: "h-[34px] px-4 text-sm", lg: "h-11 px-5 text-[15px]" };
+const SIZES = { md: "h-[34px] px-4 text-label", lg: "h-11 px-5 text-row" };
 
 export function ChipInput({ label, type, size = "md", ...props }: ChipInputProps) {
   return (

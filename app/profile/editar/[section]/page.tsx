@@ -198,11 +198,11 @@ export default async function ProfileEditPage({ params, searchParams }: EditPage
           />
         </form>
         <Card className="space-y-2" data-testid="reliability-card">
-          <p className="text-headline">{RELIABILITY_COPY.title}</p>
-          <p className={reliability.visible ? "text-title-2" : "text-body text-text-sub"}>{reliabilityHeadline(reliability)}</p>
-          {reliabilityDetail(reliability) ? <p className="text-body text-text-sub">{reliabilityDetail(reliability)}</p> : null}
-          <p className="text-meta text-text-muted">{RELIABILITY_COPY.howItWorks}</p>
-          <p className="text-meta text-text-muted">{RELIABILITY_COPY.privateNote}</p>
+          <p className="text-heading">{RELIABILITY_COPY.title}</p>
+          <p className={reliability.visible ? "text-title-detail" : "text-body text-text-secondary"}>{reliabilityHeadline(reliability)}</p>
+          {reliabilityDetail(reliability) ? <p className="text-body text-text-secondary">{reliabilityDetail(reliability)}</p> : null}
+          <p className="text-caption text-text-tertiary">{RELIABILITY_COPY.howItWorks}</p>
+          <p className="text-caption text-text-tertiary">{RELIABILITY_COPY.privateNote}</p>
         </Card>
       </div>
     );

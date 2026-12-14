@@ -7,7 +7,7 @@ import type { HTMLAttributes } from "react";
 export function FrostedCard({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`rounded-frost bg-glass p-[18px] text-glass-ink backdrop-blur-[18px] [&_mark]:rounded-[5px] [&_mark]:bg-highlight [&_mark]:px-1 [&_mark]:font-bold [&_mark]:text-glass-ink ${className}`}
+      className={`rounded-frost bg-glass p-[18px] text-glass-ink backdrop-blur-[18px] [&_mark]:rounded-[5px] [&_mark]:bg-highlight [&_mark]:px-1 [&_mark]:font-semibold [&_mark]:text-glass-ink ${className}`}
       {...props}
     />
   );

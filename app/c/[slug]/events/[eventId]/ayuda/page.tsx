@@ -63,7 +63,7 @@ export default async function EventHelpPage({ params, searchParams }: AyudaPageP
       <BackBar href={`/c/${slug}/events/${eventId}`} />
       <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">{event.title}</h1>
+          <h1 className="text-title-detail lowercase">{event.title}</h1>
         </header>
 
         <EmergencyNumbers />
@@ -81,7 +81,7 @@ export default async function EventHelpPage({ params, searchParams }: AyudaPageP
         ) : null}
 
         <Card className="space-y-3" data-testid="help-notify">
-          <p className="text-sm font-semibold lowercase">avisar a quienes organizan</p>
+          <p className="text-label lowercase">avisar a quienes organizan</p>
           {canAskForHelp ? (
             <>
               <p className="text-text-primary">
@@ -107,7 +107,7 @@ export default async function EventHelpPage({ params, searchParams }: AyudaPageP
         <Link href={`/c/${slug}/events/${event.id}`} className="block text-highlight underline">
           volver al plan
         </Link>
-        <Link href="/ayuda" className="block text-sm text-text-muted underline">
+        <Link href="/ayuda" className="block text-secondary text-text-secondary underline">
           más sobre ayuda y emergencias
         </Link>
       </main>

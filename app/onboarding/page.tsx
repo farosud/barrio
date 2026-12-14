@@ -47,7 +47,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   if (!userRow?.email_verified_at) {
     return (
       <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
-        <p className="text-body text-text-sub">
+        <p className="text-body text-text-secondary">
           todavía no confirmaste tu email. confirmalo con el código de 6 dígitos que te mandamos para contarnos quién sos y
           anotarte a planes.
         </p>

@@ -4,8 +4,8 @@ import { Toast } from "./toast";
 // kept as its own small component so onboarding and profile pages don't
 // have to import from the auth feature to show an inline message.
 
-export const ERROR_MESSAGE_CLASS = "rounded-2xl border border-warning-line bg-warning-surface px-4 py-3 text-sm text-warning";
-export const NOTICE_MESSAGE_CLASS = "rounded-2xl bg-success-surface px-4 py-3 text-sm text-success";
+export const ERROR_MESSAGE_CLASS = "rounded-2xl border border-warning-line bg-warning-surface px-4 py-3 text-secondary text-warning";
+export const NOTICE_MESSAGE_CLASS = "rounded-2xl bg-success-surface px-4 py-3 text-secondary text-success";
 
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;

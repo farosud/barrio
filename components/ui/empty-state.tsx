@@ -20,8 +20,8 @@ export function EmptyState({ title, description, icon, action, className = "" }:
       >
         {icon}
       </span>
-      <p className="text-headline">{title}</p>
-      {description ? <p className="max-w-[300px] text-body text-text-sub">{description}</p> : null}
+      <p className="text-heading">{title}</p>
+      {description ? <p className="max-w-[300px] text-secondary text-text-secondary">{description}</p> : null}
       {action ? <div className="pt-2">{action}</div> : null}
     </div>
   );
