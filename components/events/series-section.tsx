@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { FIELD_CLASS } from "@/components/ui/field-styles";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { cancelSeriesFormAction } from "@/lib/events/series-actions";
 import { cancellableSeriesDates, type SeriesDate } from "@/lib/events/series";
@@ -28,17 +29,17 @@ export function SeriesSection({ slug, eventId, timeZone, dates, canManage, now }
 
   return (
     <Card className="space-y-3" data-testid="series">
-      <p className="text-sm font-semibold">parte de una serie semanal · {dates.length} fechas</p>
-      <ul className="space-y-1 text-sm">
+      <p className="text-headline">parte de una serie semanal · {dates.length} fechas</p>
+      <ul className="divide-y divide-line text-[15px]">
         {dates.map((date) => {
           const note = STATUS_NOTES[date.status];
           const label = `${formatDay(date.startAt, timeZone, { weekday: "short", day: "numeric", month: "short" })} · ${formatClock(date.startAt, timeZone)}`;
           return (
-            <li key={date.id} className="flex items-center justify-between gap-2">
+            <li key={date.id} className="flex min-h-11 items-center justify-between gap-2">
               {date.id === eventId ? (
-                <span className="text-text-primary">{label} · esta fecha</span>
+                <span className="font-semibold text-text-primary">{label} · esta fecha</span>
               ) : (
-                <Link href={`/c/${slug}/events/${date.id}`} className="text-highlight underline">
+                <Link href={`/c/${slug}/events/${date.id}`} className="flex min-h-11 flex-1 items-center text-text-sub hover:text-text-primary">
                   {label}
                 </Link>
               )}
@@ -48,9 +49,9 @@ export function SeriesSection({ slug, eventId, timeZone, dates, canManage, now }
         })}
       </ul>
       {canManage && upcoming.length > 0 ? (
-        <details className="rounded-2xl border border-white/10 p-4">
-          <summary className="cursor-pointer text-sm text-warning">cancelar toda la serie</summary>
-          <form action={cancelSeriesFormAction} className="mt-3 space-y-3">
+        <details className="rounded-2xl bg-bg-raised">
+          <summary className="flex min-h-[52px] cursor-pointer list-none items-center px-4 text-[15px] text-warning [&::-webkit-details-marker]:hidden">cancelar toda la serie</summary>
+          <form action={cancelSeriesFormAction} className="space-y-3 px-4 pb-4">
             <input type="hidden" name="event_id" value={eventId} />
             <input type="hidden" name="slug" value={slug} />
             <p className="text-sm text-text-muted">
@@ -59,9 +60,9 @@ export function SeriesSection({ slug, eventId, timeZone, dates, canManage, now }
             <textarea
               name="note"
               placeholder="nota para quienes se anotaron (opcional)"
-              className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60"
+              className={FIELD_CLASS + " h-auto min-h-[88px] py-3"}
             />
-            <SubmitButton variant="secondary" className="w-full">
+            <SubmitButton variant="danger" className="w-full">
               sí, cancelar toda la serie
             </SubmitButton>
           </form>

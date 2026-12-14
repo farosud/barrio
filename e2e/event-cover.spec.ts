@@ -20,7 +20,7 @@ test("a host uploads, sees and removes an event cover", async ({ page }) => {
   await expect(page.getByText("publicado en faro")).toBeVisible();
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/events\//);
-  await expect(page.locator("main img")).toHaveCount(0);
+  await expect(page.getByTestId("plan-hero").locator("img")).toHaveCount(0);
 
   await page.getByRole("link", { name: "editar plan" }).click();
   await page.waitForURL(/\/edit$/);
@@ -37,7 +37,7 @@ test("a host uploads, sees and removes an event cover", async ({ page }) => {
 
   // The detail page now shows it, through a signed URL from the private bucket.
   await page.goto(page.url().replace(/\/edit$/, ""));
-  const cover = page.locator("main img");
+  const cover = page.getByTestId("plan-hero").locator("img");
   await expect(cover).toHaveCount(1);
   expect(await cover.getAttribute("src")).toContain("/storage/v1/object/sign/event-covers/");
 
