@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canManageEvent, canProposeEventType } from "@/lib/policy";
 import { getScoutPreview, submitScoutInvites } from "@/lib/scout/service";
@@ -222,6 +223,9 @@ export async function updatePlanAction(input: UpdatePlanActionInput): Promise<Up
     return { ok: false, errors: {}, message: error instanceof Error ? error.message : "no pudimos guardar los cambios." };
   }
 
+  // The plan page and the feed read the old title/time until they are told to refetch.
+  revalidatePath(`/c/${input.communitySlug}/events/${input.eventId}`);
+  revalidatePath(`/c/${input.communitySlug}`);
   return { ok: true };
 }
 

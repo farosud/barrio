@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { joinFaroAndVerify } from "./helpers";
 
 function ideaCard(page: Page, title: string) {
-  return page.locator('[data-slot="card"]').filter({ hasText: title });
+  return page.locator("li").filter({ hasText: title });
 }
 
 const IDEA_TITLE = "llamada grupal corta para destrabar lo que estás armando";
