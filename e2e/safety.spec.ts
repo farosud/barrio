@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { joinFaroAndVerify } from "./helpers";
+import { createPublishedGoingEvent, joinFaroAndVerify } from "./helpers";
 
 test("block from the attendee list hides the blocked member's plan, then unblocking restores it", async ({ browser }) => {
   const hostContext = await browser.newContext();
   const hostPage = await hostContext.newPage();
-  await joinFaroAndVerify(hostPage, "safety-host");
+  const hostEmail = await joinFaroAndVerify(hostPage, "safety-host");
 
   // A unique title per run - e2e data accumulates across runs in the
   // local stack (no db:reset between specs), so a literal title could
@@ -12,21 +12,10 @@ test("block from the attendee list hides the blocked member's plan, then unblock
   // this run's blocker never blocked.
   const planTitle = `plan de host e2e ${Date.now()}`;
 
-  await hostPage.goto("/c/faro/propose");
-  await hostPage.getByRole("button", { name: "crear sin link" }).click();
-  await hostPage.getByLabel("nombre del plan").fill(planTitle);
-  await hostPage.getByLabel("lugar").fill("plaza independencia");
-  await hostPage.getByText("mandar a todos").click();
-  await hostPage.getByRole("button", { name: "publicar en faro" }).click();
-  await expect(hostPage.getByText("publicado en faro")).toBeVisible();
-  await hostPage.getByRole("link", { name: "ver mi propuesta" }).click();
-  await hostPage.waitForURL(/\/events\//);
-  const eventUrl = hostPage.url();
-
-  // The host RSVPs "voy" to their own plan so they show up in the
-  // attendee list (get_event_attendees() excludes the caller themself).
-  await hostPage.getByRole("button", { name: "voy" }).click();
-  await expect(hostPage.getByText("voy ✓")).toBeVisible();
+  // The plan is created with the host already going, so the host shows up in the attendee list
+  // (get_event_attendees() excludes the caller themself). Hosts no longer RSVP to their own plan in the UI.
+  const eventId = await createPublishedGoingEvent(hostEmail, "faro", planTitle);
+  const eventUrl = `/c/faro/events/${eventId}`;
 
   const blockerContext = await browser.newContext();
   const blockerPage = await blockerContext.newPage();

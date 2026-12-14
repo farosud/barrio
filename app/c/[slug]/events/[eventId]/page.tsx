@@ -36,6 +36,7 @@ import { hideFromFeedAction } from "@/lib/feed/hide-actions";
 import { lessOfTypeAction } from "@/lib/feed/less-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
+import { getHostSummary } from "@/lib/events/host-summary";
 import { SeriesSection } from "@/components/events/series-section";
 import { listSeriesDates } from "@/lib/events/series";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
@@ -191,6 +192,10 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     canEditOrCancel && cohostQuery.trim().length >= 2 ? searchCohostCandidates(ctx.supabase, event.id, cohostQuery) : Promise.resolve([]),
   ]);
   const seriesDates = event.repeatGroupId ? await listSeriesDates(ctx.supabase, ctx.communityId, event.repeatGroupId) : [];
+  // Host and co-hosts see a summary of their guests instead of the member RSVP buttons and the
+  // "por qué te recomendamos" card (organizers/admins keep the member view, they can RSVP too).
+  const organizesThis = isHost || isCohost;
+  const hostSummary = event.status === "published" && Boolean(managesEventResult.data) ? await getHostSummary(ctx.supabase, event.id) : null;
   const renderedAt = new Date();
 
   const feedShape = {
@@ -229,7 +234,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         : "van " + attendeeNames.slice(0, 2).join(", ") + " y " + (attendees.length - 2) + " más";
 
   const rsvp =
-    event.status === "published" ? (
+    event.status === "published" && !organizesThis ? (
       <RsvpButtons
         // P0G-14: a claim/answer form redirects back to this same,
         // still-published page with a freshly-computed myRsvp - without
@@ -475,7 +480,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             <p className="text-sm font-semibold">te invitamos a este plan</p>
             <p>{myScoutInvite.reason}</p>
           </FrostedCard>
-        ) : !isHost ? (
+        ) : !organizesThis ? (
           <FrostedCard className="space-y-1">
             <p className="text-sm font-semibold">por qué te recomendamos este plan</p>
             <p>{reason}</p>
@@ -605,8 +610,37 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               </div>
             ) : null}
 
-            {event.status === "published" && managesEvent ? (
-              <RowLink href={eventPath + "/check-in"} title="check-in" sub="escanear entradas y lista de invitados →" raised />
+            {/* Host summary (feat/host-plan-summary): who's coming at a glance, then check-in and a jump to the avisos form. */}
+            {hostSummary ? (
+              <div data-testid="host-summary" className="space-y-3 rounded-2xl bg-bg-raised px-4 py-4">
+                <p className="text-sm text-text-sub">
+                  <span className="text-title-2 font-bold text-text-primary">
+                    {hostSummary.going} de {event.maxPeople} van
+                  </span>{" "}
+                  · {hostSummary.maybe} quizás · {hostSummary.waitlist} en espera
+                </p>
+                <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-white/8">
+                  <div
+                    className="h-full rounded-full bg-success"
+                    style={{ width: Math.min(100, Math.round((hostSummary.going / Math.max(1, event.maxPeople)) * 100)) + "%" }}
+                  />
+                </div>
+                {hostSummary.guestNames.length > 0 ? (
+                  <p className="text-sm text-text-sub">van: {hostSummary.guestNames.join(", ")}</p>
+                ) : (
+                  <p className="text-sm text-text-muted">todavía no se anotó nadie.</p>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <Link href={eventPath + "/check-in"} className={buttonClassName("primary", "sm", "w-full")}>
+                    check-in y lista
+                  </Link>
+                  {canSendAnnouncement ? (
+                    <a href="#avisos" className={buttonClassName("secondary", "sm", "w-full")}>
+                      mandar un aviso
+                    </a>
+                  ) : null}
+                </div>
+              </div>
             ) : null}
 
             {feedbackAggregate ? (
@@ -659,7 +693,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         )}
 
         {announcements.length > 0 || canSendAnnouncement ? (
-          <Card className="space-y-3" data-testid="announcements">
+          <Card id="avisos" className="scroll-mt-4 space-y-3" data-testid="announcements">
             <p className="text-sm font-semibold">avisos de quien organiza</p>
             {announcements.length > 0 ? (
               <ul className="space-y-3">
