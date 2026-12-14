@@ -5,7 +5,9 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
  * AUTH_SKIP_EMAIL_CONFIRM=1 and never in Vercel production (see
  * skip-email-confirm-flag.ts). This is the one member-facing path that uses
  * the service role key: it creates the auth user already confirmed through
- * the admin API. The key is read from env on the server and never sent to
+ * the admin API. When the key isn't set, sign-up falls back to the normal
+ * signUp() (the project autoconfirms new accounts) and the skip link relies
+ * on the signed-in member marking their own row verified. The key is read from env on the server and never sent to
  * the browser. The Supabase project's auth settings are not changed.
  */
 
@@ -18,6 +20,11 @@ export function createAuthAdminClient(env: Partial<NodeJS.ProcessEnv> = process.
     throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY for the test-only sign-up skip.");
   }
   return createSupabaseClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+/** Whether the service role key is available on this server. */
+export function hasAuthAdminKey(env: Partial<NodeJS.ProcessEnv> = process.env): boolean {
+  return Boolean(env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
 export type CreateConfirmedUserResult = { ok: true; userId: string } | { ok: false; code: "email_in_use" | "invalid_email" | "signup_failed" };

@@ -57,3 +57,12 @@ describe("sessionOwnsEmail", () => {
     expect(sessionOwnsEmail(undefined, "")).toBe(false);
   });
 });
+
+describe("hasAuthAdminKey", () => {
+  it("is true only when both the URL and the service role key are set", async () => {
+    const { hasAuthAdminKey } = await import("./skip-email-confirm");
+    expect(hasAuthAdminKey({ NEXT_PUBLIC_SUPABASE_URL: "http://x", SUPABASE_SERVICE_ROLE_KEY: "k" })).toBe(true);
+    expect(hasAuthAdminKey({ NEXT_PUBLIC_SUPABASE_URL: "http://x" })).toBe(false);
+    expect(hasAuthAdminKey({ SUPABASE_SERVICE_ROLE_KEY: "k" })).toBe(false);
+  });
+});

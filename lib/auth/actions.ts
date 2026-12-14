@@ -7,7 +7,7 @@ import { isGoogleOAuthEnabled } from "@/lib/supabase/env";
 import { CONDUCT_VERSION, isValidPassword, meetsAgeRequirement, meetsConductRequirement } from "@/lib/policy";
 import { completeEmailVerification, inviteFailureLocation, restoreAccountIfPending } from "./service";
 import { isSkipEmailConfirmEnabled } from "./skip-email-confirm-flag";
-import { confirmAuthEmail, createAuthAdminClient, createConfirmedUser, sessionOwnsEmail } from "./skip-email-confirm";
+import { confirmAuthEmail, createAuthAdminClient, createConfirmedUser, hasAuthAdminKey, sessionOwnsEmail } from "./skip-email-confirm";
 
 async function origin(): Promise<string> {
   const h = await headers();
@@ -47,13 +47,29 @@ export async function signUpAction(formData: FormData): Promise<void> {
   // the account already confirmed, sign in, and go straight to onboarding.
   if (isSkipEmailConfirmEnabled()) {
     const metadata = { is_adult_confirmed: true, conduct_accepted: true, conduct_version: CONDUCT_VERSION };
-    const created = await createConfirmedUser(createAuthAdminClient(), { email, password, metadata });
-    if (!created.ok) {
-      redirect(`/sign-up?error=${created.code}${inviteQuery(inviteCode)}`);
+    if (hasAuthAdminKey()) {
+      const created = await createConfirmedUser(createAuthAdminClient(), { email, password, metadata });
+      if (!created.ok) {
+        redirect(`/sign-up?error=${created.code}${inviteQuery(inviteCode)}`);
+      }
+    } else {
+      // No service role key in this environment (the Mac live build has none):
+      // the normal signUp() is enough, because this project's auth autoconfirms
+      // new accounts (mailer_autoconfirm), and the session it returns lets the
+      // member mark their own row verified below. No code email is sent either way.
+      const { error: signUpError } = await supabase.auth.signUp({ email, password, options: { data: metadata } });
+      if (signUpError) {
+        const message = signUpError.message.toLowerCase();
+        const code = message.includes("already registered") ? "email_in_use" : message.includes("email") ? "invalid_email" : "signup_failed";
+        redirect(`/sign-up?error=${code}${inviteQuery(inviteCode)}`);
+      }
     }
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (signInError) {
-      redirect(`/sign-in?email=${encodeURIComponent(email)}`);
+    const { data: sessionData } = await supabase.auth.getUser();
+    if (!sessionData.user) {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) {
+        redirect(`/sign-in?email=${encodeURIComponent(email)}`);
+      }
     }
     const result = await completeEmailVerification(supabase, inviteCode);
     if (result.invite.attempted && !result.invite.joined && inviteCode) {
@@ -121,7 +137,7 @@ export async function skipEmailConfirmAction(formData: FormData): Promise<void> 
     redirect(`${verifyUrl}&error=invalid_code`);
   }
 
-  if (!data.user.email_confirmed_at) {
+  if (!data.user.email_confirmed_at && hasAuthAdminKey()) {
     await confirmAuthEmail(createAuthAdminClient(), data.user.id);
   }
 
