@@ -51,7 +51,7 @@ export default async function ProposePage({ params }: ProposePageProps) {
   return (
     <div className="flex flex-1 flex-col">
       <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <ProposeForm communitySlug={slug} communityName={ctx.communityName} role={ctx.role} timeZone={ctx.communityTimeZone} ideas={ideas} />
+      <ProposeForm communitySlug={slug} communityId={ctx.communityId} communityName={ctx.communityName} role={ctx.role} timeZone={ctx.communityTimeZone} ideas={ideas} />
       <MemberTabBar active="proponer" communitySlug={slug} />
     </div>
   );

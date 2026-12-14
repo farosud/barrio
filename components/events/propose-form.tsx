@@ -32,10 +32,17 @@ import type { SourceSite } from "@/lib/events/link-import";
 import { MAX_PEOPLE_QUICK_PICKS, validateProposeEventForm, type ProposeEventFormErrors } from "@/lib/events/validation";
 import { nextOccurrenceLocal, type ScoredIdea } from "@/lib/scout/ideas";
 import { toZonedLocal } from "@/lib/time/zone";
+import { roleLabel } from "@/lib/communities/role-labels";
+import { defaultStartAt } from "@/lib/events/default-start";
+import { createClient } from "@/lib/supabase/client";
+import { buildCoverPath, COVER_ACCEPT, COVER_BUCKET, validateCoverFile } from "@/lib/events/cover";
+import { setEventCoverAction } from "@/lib/events/cover-actions";
 import type { ScoutCandidate } from "@/lib/scout/types";
 
 type ProposeFormProps = {
   communitySlug: string;
+  /** Needed to build the storage path of a cover picked while proposing. */
+  communityId: string;
   communityName: string;
   role: MemberRole;
   /** The community's IANA zone: the "día y hora" field is wall-clock time there. */
@@ -51,15 +58,23 @@ const AUDIENCE_OPTIONS: { value: EventAudience; label: string; hint: string }[] 
 
 const WEEKDAY_LABELS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
-function defaultStartAt(timeZone: string): string {
-  return toZonedLocal(new Date(Date.now() + 24 * 60 * 60 * 1000), timeZone).slice(0, 13) + ":00";
+const ROLE_ORDER: MemberRole[] = ["member", "trusted_host", "organizer", "admin"];
+
+/** The lowest role that can propose this type of plan (publishing it or sending it to approval). */
+function lowestRoleFor(type: EventType): MemberRole | null {
+  return ROLE_ORDER.find((candidate) => canProposeEventType(candidate, type)) ?? null;
+}
+
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
 }
 
 function ideaMeta(idea: ScoredIdea): string {
   return `${idea.capacity} personas · ${WEEKDAY_LABELS[idea.weekday]} ${idea.time} · ${EVENT_TYPE_LABELS[idea.type]}`;
 }
 
-export function ProposeForm({ communitySlug, communityName, role, timeZone, ideas }: ProposeFormProps) {
+export function ProposeForm({ communitySlug, communityId, communityName, role, timeZone, ideas }: ProposeFormProps) {
   const [linkMode, setLinkMode] = useState<"link" | "none">("link");
   const [linkUrl, setLinkUrl] = useState("");
   const [importing, setImporting] = useState(false);
@@ -80,7 +95,14 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
   const [startAt, setStartAt] = useState(() => defaultStartAt(timeZone));
   const [endAt, setEndAt] = useState("");
   const [maxPeople, setMaxPeople] = useState("12");
-  const [audience, setAudience] = useState<EventAudience>("everyone");
+  // Nothing is preselected: the host picks who the plan reaches (it is checked on submit).
+  const [audience, setAudience] = useState<EventAudience | null>(null);
+  const [audienceError, setAudienceError] = useState<string | null>(null);
+  const [lockedTypeNote, setLockedTypeNote] = useState<string | null>(null);
+  const [ideasOpen, setIdeasOpen] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [coverUploadFailed, setCoverUploadFailed] = useState(false);
   const [repeatWeekly, setRepeatWeekly] = useState(false);
   const [checklistCheckedIds, setChecklistCheckedIds] = useState<string[]>([]);
 
@@ -100,6 +122,26 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
   const scoutRequestId = useRef(0);
   const [ideaNotice, setIdeaNotice] = useState<string | null>(null);
 
+  const needsApproval = EVENT_TYPES.filter((t) => getEventPermission(role, t) === "pending").map((t) => EVENT_TYPE_LABELS[t]);
+  const introText =
+    needsApproval.length > 0
+      ? `en ${communityName}, ${joinList(needsApproval)} necesitan que un organizador los apruebe antes de salir. el resto se publica directo.`
+      : `en ${communityName}, tus planes se publican directo.`;
+  const lockedTypes = EVENT_TYPES.filter((t) => !canProposeEventType(role, t));
+
+  function lockedReason(t: EventType): string {
+    const needed = lowestRoleFor(t);
+    return needed
+      ? `${EVENT_TYPE_LABELS[t]}: para proponerlo necesitás ser ${roleLabel(needed)} (pedíselo a un organizador).`
+      : `${EVENT_TYPE_LABELS[t]}: todavía no se puede proponer.`;
+  }
+
+  function lockedSummary(types: EventType[]): string {
+    const needed = [...new Set(types.map((t) => lowestRoleFor(t)).filter((r): r is MemberRole => r !== null))];
+    return needed.length === 0
+      ? "todavía no se pueden proponer."
+      : `para proponerlos necesitás ser ${joinList(needed.map((r) => roleLabel(r)))} (pedíselo a un organizador).`;
+  }
   const outcome = type ? getEventPermission(role, type) : null;
   const needsChecklist = type ? requiresSafetyChecklist(role, type) : false;
   const submitLabel = outcome === "publish" ? "publicar en faro" : "enviar a revisión";
@@ -161,6 +203,8 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
     setSourceUrl(null);
     setSourceRaw(null);
     setAudience("scout");
+    setAudienceError(null);
+    setIdeasOpen(false);
     setIdeaNotice("idea cargada · editá lo que quieras");
     void refreshScoutPreview(idea.type, ideaStartAt);
   }
@@ -220,16 +264,21 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       startAt,
       endAt,
       maxPeople,
-      audience,
+      audience: audience ?? "everyone",
       repeatWeekly,
       checklistCheckedIds,
     };
 
     const clientErrors = validateProposeEventForm(formInput, role, timeZone);
+    setAudienceError(audience ? null : "elegí a quién le llega el plan.");
     if (type && !canProposeEventType(role, type)) {
       clientErrors.type = "no podés proponer este tipo de plan con tu rol actual.";
     }
     setErrors(clientErrors);
+    if (!audience) {
+      document.getElementById("audiencia")?.scrollIntoView({ block: "center" });
+      return;
+    }
     if (Object.keys(clientErrors).length > 0) return;
 
     const scoutUserIds = scoutCandidates.filter((c) => !scoutRemovedIds.includes(c.userId)).map((c) => c.userId);
@@ -253,7 +302,44 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       if (actionResult.message) setImportMessage({ kind: "error", text: actionResult.message });
       return;
     }
+    setCoverUploadFailed(false);
+    if (coverFile) {
+      // The plan exists now; a cover that fails to upload must not lose it (it can be added from "editar plan").
+      const uploaded = await uploadCoverFor(actionResult.events[0]?.id ?? null, coverFile);
+      setCoverUploadFailed(!uploaded);
+    }
     setResult(actionResult);
+  }
+
+  /** Same browser-side upload as the edit screen's cover section (lib/events/cover-actions.ts re-checks it all). */
+  async function uploadCoverFor(eventId: string | null, file: File): Promise<boolean> {
+    if (!eventId) return false;
+    const path = buildCoverPath(communityId, eventId, file.type);
+    const { error: uploadError } = await createClient()
+      .storage.from(COVER_BUCKET)
+      .upload(path, file, { contentType: file.type, upsert: false, cacheControl: "3600" });
+    if (uploadError) return false;
+    const saved = await setEventCoverAction({ slug: communitySlug, eventId, path });
+    if (!saved.ok) {
+      await createClient().storage.from(COVER_BUCKET).remove([path]);
+      return false;
+    }
+    return true;
+  }
+
+  function onPickCover(file: File | undefined) {
+    setCoverError(null);
+    if (!file) {
+      setCoverFile(null);
+      return;
+    }
+    const problem = validateCoverFile(file);
+    if (problem) {
+      setCoverError(problem);
+      setCoverFile(null);
+      return;
+    }
+    setCoverFile(file);
   }
 
   if (result && result.ok) {
@@ -268,6 +354,12 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
           &quot;{title.toLowerCase()}&quot; {first?.status === "published" ? "ya está en el feed." : "quedó en la cola de los organizadores."}
           {repeatWeekly ? ` se crearon ${result.events.length} fechas semanales, una por semana.` : ""}
         </p>
+        {coverUploadFailed ? (
+          <FormError message="el plan quedó creado, pero no pudimos subir la portada. la podés agregar desde editar plan." />
+        ) : null}
+        {coverFile && !coverUploadFailed && repeatWeekly && result.events.length > 1 ? (
+          <p className="text-sm text-text-muted">la portada quedó en la primera fecha; para las otras, usá editar plan.</p>
+        ) : null}
         <div className="flex flex-col gap-3">
           {first ? (
             <Link href={`/c/${communitySlug}/events/${first.id}`}>
@@ -290,10 +382,44 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
     <main className="flex-1 space-y-5 px-5 pt-6 pb-10">
       <header className="space-y-1">
         <h1 className="text-3xl font-semibold tracking-tight lowercase">proponé un plan</h1>
-        <p className="text-sm text-text-muted">
-          en {communityName}, los talleres y los planes con pago los aprueba un organizador.
-        </p>
+        <p className="text-sm text-text-muted">{introText}</p>
       </header>
+
+      {ideas.length > 0 ? (
+        <details className="rounded-2xl border border-white/10 p-4" open={ideasOpen} onToggle={(e) => setIdeasOpen(e.currentTarget.open)}>
+          <summary className="cursor-pointer text-sm font-semibold">planes recomendados para vos</summary>
+          <div className="mt-4 space-y-4">
+            <p className="text-sm text-text-muted">ideas armadas con lo que te gusta y los planes que ya hiciste en faro.</p>
+          <div className="flex flex-col gap-3">
+                {ideas.map((idea) => (
+                  <Card key={idea.id} className="overflow-hidden p-0">
+                    <img
+                      src={idea.img}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      width={400}
+                      height={225}
+                      className="block h-auto w-full bg-bg-sheet"
+                      style={{ aspectRatio: "16 / 9", objectFit: "cover" }}
+                    />
+                    <div className="space-y-1 p-4">
+                      <p className="text-[11px] tracking-wider text-highlight uppercase">idea · {EVENT_TYPE_LABELS[idea.type]}</p>
+                      <p className="text-lg font-semibold tracking-tight">{idea.title}</p>
+                      <p className="text-sm text-text-primary/80">{idea.line}</p>
+                      <p className="text-xs text-text-muted">{ideaMeta(idea)}</p>
+                      <p className="text-sm text-highlight">{idea.reason}</p>
+                      <p className="text-xs text-text-muted">scout: {idea.scoutNote}</p>
+                      <Button type="button" variant="secondary" className="mt-2 w-full" onClick={() => applyIdea(idea)}>
+                        usar esta idea
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+          </div>
+        </details>
+      ) : null}
 
       <div className="flex gap-2">
         <Chip selected={linkMode === "link"} onClick={() => resetForMode("link")}>
@@ -355,19 +481,30 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
               <Chip
                 key={t}
                 selected={type === t}
-                disabled={!allowed}
-                className={!allowed ? "cursor-not-allowed opacity-40" : undefined}
+                aria-disabled={!allowed}
+                className={!allowed ? "opacity-60" : undefined}
                 onClick={() => {
-                  if (!allowed) return;
+                  if (!allowed) {
+                    setLockedTypeNote(lockedReason(t));
+                    return;
+                  }
+                  setLockedTypeNote(null);
                   setType(t);
                   if (audience === "scout") void refreshScoutPreview(t, startAt);
                 }}
               >
+                {allowed ? "" : "🔒 "}
                 {EVENT_TYPE_LABELS[t]}
               </Chip>
             );
           })}
         </div>
+        {lockedTypeNote ? <p className="text-xs text-warning">{lockedTypeNote}</p> : null}
+        {lockedTypes.length > 0 ? (
+          <p className="text-xs text-text-muted">
+            🔒 {joinList(lockedTypes.map((t) => EVENT_TYPE_LABELS[t]))}: {lockedSummary(lockedTypes)}
+          </p>
+        ) : null}
         <FormError message={errors.type ?? null} />
       </div>
 
@@ -477,7 +614,17 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       />
 
       <div className="space-y-2">
-        <p className="text-sm text-text-muted">¿a quién le llega?</p>
+        <p className="text-sm text-text-muted">portada (opcional)</p>
+        <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-white/10 bg-bg-card px-4 text-sm font-medium text-text-primary">
+          {coverFile ? "cambiar imagen" : "elegir imagen"}
+          <input type="file" accept={COVER_ACCEPT} className="sr-only" onChange={(e) => onPickCover(e.target.files?.[0])} />
+        </label>
+        {coverFile ? <p className="text-xs text-text-muted">{coverFile.name}</p> : <p className="text-xs text-text-muted">JPG, PNG o WebP, hasta 5 MB.</p>}
+        <FormError message={coverError} />
+      </div>
+
+      <div className="space-y-2" id="audiencia">
+        <p className="text-sm text-text-muted">¿a quién le llega? elegí una opción</p>
         <div className="flex flex-col gap-2">
           {AUDIENCE_OPTIONS.map((option) => (
             <Card
@@ -485,6 +632,7 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
               className={`cursor-pointer p-3 ${audience === option.value ? "border border-white" : ""}`}
               onClick={() => {
                 setAudience(option.value);
+                setAudienceError(null);
                 if (option.value === "scout") void refreshScoutPreview(type, startAt);
               }}
             >
@@ -493,6 +641,7 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
             </Card>
           ))}
         </div>
+        <FormError message={audienceError} />
 
         {audience === "scout" ? (
           <div className="space-y-2 pt-1">
@@ -538,42 +687,6 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
         {submitting ? "enviando..." : submitLabel}
       </Button>
-
-      {ideas.length > 0 ? (
-        <div className="space-y-4 border-t border-white/10 pt-6">
-          <header className="space-y-1">
-            <h2 className="text-2xl font-semibold tracking-tight lowercase">planes recomendados para vos</h2>
-            <p className="text-sm text-text-muted">ideas armadas con lo que te gusta y los planes que ya hiciste en faro.</p>
-          </header>
-          <div className="flex flex-col gap-3">
-            {ideas.map((idea) => (
-              <Card key={idea.id} className="overflow-hidden p-0">
-                <img
-                  src={idea.img}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  width={400}
-                  height={225}
-                  className="block h-auto w-full bg-bg-sheet"
-                  style={{ aspectRatio: "16 / 9", objectFit: "cover" }}
-                />
-                <div className="space-y-1 p-4">
-                  <p className="text-[11px] tracking-wider text-highlight uppercase">idea · {EVENT_TYPE_LABELS[idea.type]}</p>
-                  <p className="text-lg font-semibold tracking-tight">{idea.title}</p>
-                  <p className="text-sm text-text-primary/80">{idea.line}</p>
-                  <p className="text-xs text-text-muted">{ideaMeta(idea)}</p>
-                  <p className="text-sm text-highlight">{idea.reason}</p>
-                  <p className="text-xs text-text-muted">scout: {idea.scoutNote}</p>
-                  <Button type="button" variant="secondary" className="mt-2 w-full" onClick={() => applyIdea(idea)}>
-                    usar esta idea
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </main>
   );
 }

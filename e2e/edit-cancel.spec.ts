@@ -20,6 +20,7 @@ test("a host edits a plan, then cancels it", async ({ page }) => {
   const editedTitle = uniqueTitle("asado editado e2e");
   await page.getByLabel("nombre del plan").fill(originalTitle);
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("publicado en faro")).toBeVisible();
 
@@ -67,6 +68,7 @@ test("an RSVP'd member sees cancelado after the host cancels the plan", async ({
   const planTitle = uniqueTitle("juntada para cancelar e2e");
   await hostPage.getByLabel("nombre del plan").fill(planTitle);
   await hostPage.getByLabel("lugar").fill("plaza independencia");
+  await hostPage.getByText("mandar a todos").click();
   await hostPage.getByRole("button", { name: "publicar en faro" }).click();
   await expect(hostPage.getByText("publicado en faro")).toBeVisible();
   await hostPage.getByRole("link", { name: "ver mi propuesta" }).click();

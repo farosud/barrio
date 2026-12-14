@@ -44,6 +44,7 @@ test("mis planes próximos lists an RSVP'd plan with its status, and switches to
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada de navegación e2e");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/c\/faro\/events\//);

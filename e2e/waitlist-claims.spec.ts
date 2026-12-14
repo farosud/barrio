@@ -20,6 +20,7 @@ test("a waitlisted member receives and claims an offer when a seat opens", async
   await hostPage.getByLabel("nombre del plan").fill("plan con un solo lugar e2e");
   await hostPage.getByLabel("lugar").fill("plaza independencia");
   await hostPage.getByLabel("cupo máximo").fill("1");
+  await hostPage.getByText("mandar a todos").click();
   await hostPage.getByRole("button", { name: "publicar en faro" }).click();
   await hostPage.getByRole("link", { name: "ver mi propuesta" }).click();
   await hostPage.waitForURL(/\/events\//);
@@ -69,6 +70,7 @@ test("an unclaimed offer expires and moves to the next person on the waitlist", 
   await hostPage.getByLabel("nombre del plan").fill("plan para que expire la oferta e2e");
   await hostPage.getByLabel("lugar").fill("plaza independencia");
   await hostPage.getByLabel("cupo máximo").fill("1");
+  await hostPage.getByText("mandar a todos").click();
   await hostPage.getByRole("button", { name: "publicar en faro" }).click();
   await hostPage.getByRole("link", { name: "ver mi propuesta" }).click();
   await hostPage.waitForURL(/\/events\//);
