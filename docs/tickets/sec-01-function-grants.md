@@ -78,6 +78,9 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `decide_join_request` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `event_announcements_remaining` | announcements | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_checkin_guest_list` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_community_export_attendance` | communities/csv, panel export route | checks `is_community_admin()` inside |
+| `get_community_export_feedback` | communities/csv, panel export route | checks `is_community_admin()` inside; never selects the feedback author (ticket 009's anonymity rule) |
+| `get_community_export_members` | communities/csv, panel export route | checks `is_community_admin()` inside |
 | `get_community_landing` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_event_attendees` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_event_going_counts` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |

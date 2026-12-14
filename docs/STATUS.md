@@ -205,7 +205,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Invite limits per month (3.5) | missing | Any member can create unlimited invite links. The spec allows 5 per month for members and 20 for trusted hosts. |
 | Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No age minimum or cover upload. |
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
-| Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |
+| Data export (3.5) | built | "Descargar mis datos" built (#57). Full community export (members/attendance/feedback CSVs, admin-only) built on `feat/community-export` (ticket `p0g-12-community-export.md`, not merged, no PR yet). |
 | Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
 | Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
 | Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
@@ -216,7 +216,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Account security (3.1) | missing | No device and session list, no TOTP 2FA, no 5-failure cooldown, no breached-password check. Reset links last 15 minutes instead of 30 (Supabase shares one OTP expiry; open since ticket 003). |
 | Platform admin basics (2, 3.22) | missing | No staff role, health overview or moderation console. |
 | Roles and permissions screen (2, mockup 11) | differs from spec | Permissions are fixed by decision (brief). Roles change from panel > miembros. |
-| Community admin (2) | partial | Ajustes has the description and rules. No cover or accent colour, no integrations, no data export. |
+| Community admin (2) | partial | Ajustes has the description and rules. No cover or accent colour, no integrations. Data export now built (see the "Data export" row above). |
 | Safety: emergency info, "necesito ayuda" (2, 3.16) | missing | No emergency info screen and no help button on the event. |
 | Google sign-in (3.1) | partial | Built but off until Emi provides OAuth keys. |
 

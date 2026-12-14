@@ -21,6 +21,16 @@ export function canEditSettings(role: MemberRole): boolean {
   return role === "admin";
 }
 
+/**
+ * P0 gap (3.5 action matrix, "export data: Admin: Full community export"):
+ * the members/attendance/feedback CSVs are admin-only, organizers excluded
+ * (same rule as canEditSettings). The UI must not even show the download
+ * links to an organizer, and the route re-checks this independently.
+ */
+export function canExportCommunity(role: MemberRole): boolean {
+  return role === "admin";
+}
+
 export function canRemoveMember(actorRole: MemberRole, targetUserId: string, actorUserId: string): boolean {
   return actorRole === "admin" && targetUserId !== actorUserId;
 }
