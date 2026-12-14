@@ -36,8 +36,10 @@ test("block from the attendee list hides the blocked member's plan, then unblock
   // The blocked host's plan disappears from the feed entirely.
   await blockerPage.goto("/c/faro");
   await expect(blockerPage.getByText(planTitle)).toHaveCount(0);
-  const response = await blockerPage.goto(eventUrl);
-  expect(response?.status()).toBe(404);
+  // The loading skeleton (design-09) streams the page, so notFound() shows the 404 screen with a 200 status: assert what the person sees.
+  await blockerPage.goto(eventUrl);
+  await expect(blockerPage.getByRole("heading", { name: "no encontramos esa página" })).toBeVisible();
+  await expect(blockerPage.getByText(planTitle)).toHaveCount(0);
 
   // Unblocking from /profile/blocks restores it.
   await blockerPage.goto("/profile/blocks");

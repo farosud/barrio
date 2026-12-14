@@ -1,6 +1,7 @@
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ProposeForm } from "@/components/events/propose-form";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
+import { BackBar } from "@/components/ui/page-header";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
 import { rankIdeas } from "@/lib/scout/ideas";
@@ -45,9 +46,10 @@ export default async function ProposePage({ params }: ProposePageProps) {
   });
 
   return (
+    // A focused flow: no tab bar, the publish button is pinned to the bottom instead (spec: flows hide the tabs).
     <div className="flex flex-1 flex-col">
+      <BackBar href={`/c/${slug}`} />
       <ProposeForm communitySlug={slug} communityId={ctx.communityId} communityName={ctx.communityName} role={ctx.role} timeZone={ctx.communityTimeZone} ideas={ideas} />
-      <MemberTabBar active="proponer" communitySlug={slug} />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Toast } from "./toast";
+
 // Same styling as components/auth/auth-shell.tsx's AuthError/AuthNotice,
 // kept as its own small component so onboarding and profile pages don't
 // have to import from the auth feature to show an inline message.
@@ -14,11 +16,14 @@ export function FormError({ message }: { message: string | null }) {
   );
 }
 
+/** A success message from the URL (?saved=, ?ok=): shown as a toast that fades after a few seconds. */
 export function FormNotice({ message }: { message: string | null }) {
   if (!message) return null;
-  return (
-    <p role="status" className={NOTICE_MESSAGE_CLASS}>
-      {message}
-    </p>
-  );
+  return <Toast message={message} tone="success" />;
+}
+
+/** The same for a page-level failure that is not about one field (field errors stay inline in FormError). */
+export function FormToastError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return <Toast message={message} tone="error" />;
 }

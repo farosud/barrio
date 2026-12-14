@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { FormError, FormNotice } from "@/components/ui/form-message";
+import { FormNotice, FormToastError } from "@/components/ui/form-message";
 import { BackBar } from "@/components/ui/page-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { CommunityMemberContext } from "@/lib/events/require-community-member";
@@ -56,7 +56,7 @@ export async function PanelShell({ ctx, active, title, ok, error, children }: Pa
           items={panelItems(ctx)}
         />
         <FormNotice message={panelOkText(ok)} />
-        <FormError message={panelErrorText(error)} />
+        <FormToastError message={panelErrorText(error)} />
         {children}
       </main>
       <MemberTabBar communitySlug={ctx.communitySlug} />
