@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { stepNumber, TOTAL_ONBOARDING_STEPS, type OnboardingQuestionStep } from "@/lib/onboarding/steps";
+import { stepNumber, TOTAL_ONBOARDING_STEPS, type OnboardingFlowStep } from "@/lib/onboarding/steps";
 
 type OnboardingShellProps = {
-  step: OnboardingQuestionStep;
+  step: OnboardingFlowStep;
   title: string;
   subtitle?: string;
   backHref: string | null;

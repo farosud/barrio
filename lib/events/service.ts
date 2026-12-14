@@ -87,6 +87,13 @@ export type EventDetail = {
   id: string;
   communityId: string;
   hostId: string;
+  /**
+   * Null when the host's profile can't be read: hidden while pending
+   * deletion (profiles RLS) or gone for good after the hard-delete job
+   * (spec 3.1's "deleted member who had hosted events" edge case) - the
+   * event page falls back to "alguien que ya no está en barrio".
+   */
+  hostDisplayName: string | null;
   type: EventType;
   title: string;
   description: string | null;
@@ -117,7 +124,8 @@ type EventDetailRow = {
   accessibility_notes: string | null;
   id: string;
   community_id: string;
-  host_id: string;
+  /** Nullable since P0G-11: `on delete set null` once a hard-deleted host's account is gone. */
+  host_id: string | null;
   type: EventType;
   title: string;
   description: string | null;
@@ -176,9 +184,10 @@ export async function getEventDetail(
 
   const row = data as EventDetailRow;
 
-  const [{ data: linkRow }, { data: whatsappRow }, resolvedUserId] = await Promise.all([
+  const [{ data: linkRow }, { data: whatsappRow }, { data: hostProfileRow }, resolvedUserId] = await Promise.all([
     supabase.from("event_online_links").select("online_url").eq("event_id", eventId).maybeSingle(),
     supabase.from("event_whatsapp_links").select("whatsapp_url").eq("event_id", eventId).maybeSingle(),
+    row.host_id ? supabase.from("profiles").select("display_name").eq("user_id", row.host_id).maybeSingle() : Promise.resolve({ data: null }),
     callerUserId ? Promise.resolve(callerUserId) : supabase.auth.getUser().then(({ data }) => data.user?.id),
   ]);
 
@@ -201,7 +210,8 @@ export async function getEventDetail(
   return {
     id: row.id,
     communityId: row.community_id,
-    hostId: row.host_id,
+    hostId: row.host_id ?? "",
+    hostDisplayName: (hostProfileRow as { display_name: string | null } | null)?.display_name ?? null,
     type: row.type,
     title: row.title,
     description: row.description,
