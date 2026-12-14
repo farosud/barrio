@@ -10,9 +10,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { FormError } from "@/components/ui/form-message";
+import { StickyCta } from "@/components/ui/sticky-cta";
 import { TextareaField } from "@/components/ui/textarea";
 import { submitFeedbackAction } from "@/lib/feedback/actions";
 import { FEEDBACK_TAGS, RATING_LABELS } from "@/lib/feedback/labels";
@@ -30,36 +31,41 @@ type FeedbackFormProps = {
 };
 
 function RatingRow({
+  label,
   value,
   onChange,
   lowLabel,
   highLabel,
 }: {
+  label: string;
   value: number;
   onChange: (n: number) => void;
   lowLabel: string;
   highLabel: string;
 }) {
   return (
-    <div className="space-y-1">
-    <div className="flex gap-2">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          onClick={() => onChange(n)}
-          className={`flex h-14 flex-1 items-center justify-center rounded-2xl border text-lg font-semibold transition-colors ${
-            value === n ? "border-white bg-white text-bg-base" : "border-white/10 bg-bg-card text-text-muted"
-          }`}
-        >
-          {n}
-        </button>
-      ))}
-    </div>
-    <div className="flex justify-between text-xs text-text-muted">
-      <span>{lowLabel}</span>
-      <span>{highLabel}</span>
-    </div>
+    <div className="space-y-2">
+      <p className="text-headline">{label}</p>
+      <div role="group" aria-label={label} className="flex justify-between gap-2">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={value === n}
+            onClick={() => onChange(n)}
+            className={`flex h-[52px] w-[52px] items-center justify-center rounded-full text-lg font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base focus-visible:outline-none motion-reduce:transition-none ${
+              value === n ? "bg-white text-bg-base" : "bg-bg-card text-text-primary hover:bg-bg-raised"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <div className="flex justify-between text-meta text-text-muted">
+        <span>{lowLabel}</span>
+        <span>{highLabel}</span>
+      </div>
+      <p className="h-4 text-xs text-accent-reason">{RATING_LABELS[value]}</p>
     </div>
   );
 }
@@ -123,87 +129,83 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
   }
 
   return (
-    <main className="flex-1 space-y-5 px-[22px] pt-6 pb-10">
-      <header className="space-y-1">
+    <main className="flex flex-1 flex-col px-[22px] pt-2">
+      <header className="space-y-1.5">
+        <p className="text-meta text-text-sub">{eventTitle}</p>
         <h1 className="text-title-1 lowercase">¿cómo estuvo?</h1>
-        <p className="text-text-muted">{eventTitle}</p>
       </header>
 
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">el plan en general</p>
-        <RatingRow value={rating} onChange={setRating} lowLabel="flojo" highLabel="volvería mañana" />
-        <p className="h-4 text-xs text-highlight">{RATING_LABELS[rating]}</p>
-      </div>
+      <div className="mt-6 space-y-7 pb-8">
+        <RatingRow label="el plan en general" value={rating} onChange={setRating} lowLabel="flojo" highLabel="volvería mañana" />
+        <RatingRow label="¿cómo estuvo el host?" value={hostRating} onChange={setHostRating} lowLabel="flojo" highLabel="excelente" />
 
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">¿cómo estuvo el host?</p>
-        <RatingRow value={hostRating} onChange={setHostRating} lowLabel="flojo" highLabel="excelente" />
-        <p className="h-4 text-xs text-highlight">{RATING_LABELS[hostRating]}</p>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">¿qué destacarías?</p>
-        <div className="flex flex-wrap gap-2">
-          {FEEDBACK_TAGS.map((tag) => (
-            <Chip key={tag} selected={tags.includes(tag)} onClick={() => toggleTag(tag)}>
-              {tag}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      <TextareaField
-        label="comentario (opcional)"
-        placeholder="algo que el host tendría que saber"
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
-      />
-
-      {attendees.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-sm text-text-muted">¿con quién te gustaría cruzarte de nuevo? (privado - solo se lo decimos si es mutuo)</p>
-          <div className="flex flex-col gap-2">
-            {attendees.map((attendee) => {
-              const on = seeAgain.includes(attendee.userId);
-              return (
-                <Card
-                  key={attendee.userId}
-                  className={`flex items-center justify-between gap-3 p-3 ${on ? "border border-white" : ""}`}
-                >
-                  <button
-                    type="button"
-                    className="flex-1 cursor-pointer text-left text-sm font-semibold"
-                    onClick={() => toggleSeeAgain(attendee.userId)}
-                  >
-                    {memberLabel(attendee.firstName)}
-                  </button>
-                  {/* ticket 014/016: report or block this attendee from the member profile page, not inline in this client component. */}
-                  <Link
-                    href={`/c/${communitySlug}/members/${attendee.userId}`}
-                    className="shrink-0 text-xs text-text-muted underline"
-                  >
-                    reportar/bloquear
-                  </Link>
-                  <span
-                    aria-hidden
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-bold ${
-                      on ? "border-success bg-success text-bg-base" : "border-white/20 text-transparent"
-                    }`}
-                  >
-                    ✓
-                  </span>
-                </Card>
-              );
-            })}
+          <p className="text-headline">¿qué destacarías?</p>
+          <div className="flex flex-wrap gap-x-2">
+            {FEEDBACK_TAGS.map((tag) => (
+              <Chip key={tag} selected={tags.includes(tag)} onClick={() => toggleTag(tag)}>
+                {tag}
+              </Chip>
+            ))}
           </div>
         </div>
-      ) : null}
 
-      <FormError message={error} />
+        <TextareaField
+          label="comentario (opcional)"
+          placeholder="algo que el host tendría que saber"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+        <p className="-mt-4 text-xs text-text-muted">el host lo recibe sin tu nombre.</p>
 
-      <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting || rating === 0 || hostRating === 0}>
-        {submitting ? "enviando..." : "enviar"}
-      </Button>
+        {attendees.length > 0 ? (
+          <div className="space-y-1">
+            <p className="text-headline">¿a quién te gustaría volver a ver?</p>
+            <p className="text-meta text-text-muted">privado: solo se lo decimos si es mutuo.</p>
+            <ul className="divide-y divide-line pt-1">
+              {attendees.map((attendee) => {
+                const on = seeAgain.includes(attendee.userId);
+                const name = memberLabel(attendee.firstName);
+                return (
+                  <li key={attendee.userId} className="flex min-h-[64px] items-center gap-3 py-2">
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleSeeAgain(attendee.userId)}
+                      className="flex min-h-[48px] flex-1 items-center gap-3 rounded-2xl text-left focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+                    >
+                      <Avatar name={attendee.firstName} seed={attendee.userId} className={on ? "ring-2 ring-white ring-offset-2 ring-offset-bg-base" : ""} />
+                      <span className="min-w-0 flex-1 text-[16px] font-semibold">{name}</span>
+                      <span
+                        aria-hidden
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold ${
+                          on ? "border-success bg-success text-bg-base" : "border-white/20 text-transparent"
+                        }`}
+                      >
+                        ✓
+                      </span>
+                    </button>
+                    {/* ticket 014/016: report or block this attendee from the member profile page, not inline in this client component. */}
+                    <Link
+                      href={`/c/${communitySlug}/members/${attendee.userId}`}
+                      className="inline-flex min-h-[44px] shrink-0 items-center px-1 text-xs text-text-muted underline"
+                    >
+                      reportar/bloquear
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+
+      <StickyCta>
+        <FormError message={error} />
+        <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting || rating === 0 || hostRating === 0}>
+          {submitting ? "enviando..." : "enviar"}
+        </Button>
+      </StickyCta>
     </main>
   );
 }
