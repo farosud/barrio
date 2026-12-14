@@ -34,6 +34,12 @@ env.WEB_PUSH_VAPID_PUBLIC_KEY = generateVAPIDKeys().publicKey;
 delete env.WEB_PUSH_VAPID_PRIVATE_KEY;
 delete env.WEB_PUSH_SUBJECT;
 
+// "necesito ayuda" is hidden by default (HELP_BUTTON_ENABLED unset). The main
+// e2e server runs with it on so e2e/event-help.spec.ts still covers the flow;
+// the second server (push off) keeps the default, and the same spec checks
+// there that the card is hidden and the screen is a 404.
+env.HELP_BUTTON_ENABLED = "true";
+
 const result = spawnSync("pnpm", ["exec", "playwright", "test", ...process.argv.slice(2)], { stdio: "inherit", env });
 
 process.exit(result.status ?? 1);

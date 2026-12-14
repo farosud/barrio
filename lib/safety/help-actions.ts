@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isHelpButtonEnabled } from "./help-flag";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -26,6 +27,8 @@ export async function requestEventHelpAction(formData: FormData): Promise<void> 
   const slug = String(formData.get("slug") ?? "");
   const eventId = String(formData.get("event_id") ?? "");
   if (!SLUG_PATTERN.test(slug) || !UUID_PATTERN.test(eventId)) redirect("/");
+  // Hidden for now: a posted form cannot send the notice while the flag is off.
+  if (!isHelpButtonEnabled()) redirect(`/c/${slug}/events/${eventId}`);
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();

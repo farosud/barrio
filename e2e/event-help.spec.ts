@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createPublishedGoingEvent, joinFaroAndVerify, openCheckinWindow, setDisplayName } from "./helpers";
+import { PUSH_OFF_BASE_URL } from "./push-off-server";
 
 /**
  * P0 gap (spec 3.16): "necesito ayuda" on a plan that is happening now, and
@@ -41,4 +42,34 @@ test("a going member asks for help during the plan and the host gets an in-app n
   await hostPage.goto("/avisos");
   await expect(hostPage.getByText(/ana ayuda pidió ayuda en/)).toBeVisible();
   await expect(hostPage.getByText(/llamá al 911/)).toBeVisible();
+});
+
+// Hidden for now (Emi, 14 Dec 2026): the second e2e server runs with the
+// default, HELP_BUTTON_ENABLED unset. The session from the main server is
+// valid there too (same host, 127.0.0.1).
+test("with the flag off, the help card is hidden and the help screen is a 404", async ({ browser }) => {
+  const hostContext = await browser.newContext();
+  const hostPage = await hostContext.newPage();
+  const hostEmail = await joinFaroAndVerify(hostPage, "help-off-host");
+  const eventId = await createPublishedGoingEvent(hostEmail, "faro", "plan con ayuda oculta e2e");
+
+  const guestContext = await browser.newContext();
+  const guestPage = await guestContext.newPage();
+  await joinFaroAndVerify(guestPage, "help-off-guest");
+  await guestPage.goto("/c/faro/events/" + eventId);
+  await guestPage.getByRole("button", { name: "voy" }).click();
+  await expect(guestPage.getByText("voy ✓")).toBeVisible();
+  await openCheckinWindow(eventId);
+
+  // Flag on (main server): the card shows while the plan is happening.
+  await guestPage.goto("/c/faro/events/" + eventId);
+  await expect(guestPage.getByTestId("help-button")).toBeVisible();
+
+  // Flag off (second server): same plan, same member, no card.
+  await guestPage.goto(PUSH_OFF_BASE_URL + "/c/faro/events/" + eventId);
+  await expect(guestPage.getByText("voy ✓")).toBeVisible();
+  await expect(guestPage.getByTestId("help-button")).toHaveCount(0);
+
+  const response = await guestPage.goto(PUSH_OFF_BASE_URL + "/c/faro/events/" + eventId + "/ayuda");
+  expect(response?.status()).toBe(404);
 });
