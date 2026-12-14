@@ -17,17 +17,18 @@ const TYPE_COLORS: Record<EventType, string> = {
 };
 
 /**
- * The top of a card. A venue photo when the source gives one (hotlinked, no
- * referrer, never proxied); otherwise, or if it fails to load, a gradient in
- * the venue's colour with its initial. Never a stock photo that could pass
- * for the venue.
+ * The card's full-bleed backdrop (Instagram-style). A venue photo when the
+ * source gives one (hotlinked, no referrer, never proxied); otherwise, or if
+ * it fails to load, a gradient in the venue's colour with its initial. Never
+ * a stock photo that could pass for the venue. A scrim at the top and a
+ * stronger one at the bottom keep the header and caption legible.
  */
 export function IdeaCover({ name, color, photo, type }: { name: string | null; color: string | null; photo: VenuePhoto | null; type: EventType }) {
   const [failed, setFailed] = useState(false);
   const base = color ?? TYPE_COLORS[type];
   const showPhoto = photo && !failed;
   return (
-    <div aria-hidden={showPhoto ? undefined : true} className="absolute inset-x-0 top-0 h-[64%] overflow-hidden" style={{ backgroundColor: base }}>
+    <div aria-hidden={showPhoto ? undefined : true} className="absolute inset-0 overflow-hidden" style={{ backgroundColor: base }}>
       {showPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element -- hotlinked from the source on purpose: no proxy, no optimizer cache
         <img
@@ -49,8 +50,15 @@ export function IdeaCover({ name, color, photo, type }: { name: string | null; c
           <span className="mt-24 text-[120px] leading-none font-semibold text-white/10 select-none">{(name ?? "·").charAt(0)}</span>
         </div>
       )}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.45),transparent)]" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[62%] bg-[linear-gradient(to_bottom,transparent,rgba(13,13,15,0.72)_45%,rgba(13,13,15,0.96))]"
+      />
       {showPhoto && photo.credit ? (
-        <span className="absolute right-3 bottom-[38%] rounded-full bg-black/40 px-2 py-0.5 text-[11px] text-white/70">foto: {photo.credit}</span>
+        <span className="absolute top-[max(18px,env(safe-area-inset-top))] right-3 rounded-full bg-black/35 px-2 py-0.5 text-[10px] text-white/70">
+          foto: {photo.credit}
+        </span>
       ) : null}
     </div>
   );

@@ -39,18 +39,19 @@ export function DividerCard({ card, communitySlug, communityName, formHref }: { 
 export function SkeletonCard() {
   return (
     <div aria-hidden="true" data-testid="idea-skeleton" className="relative h-full w-full overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-[64%] bg-white/5 motion-safe:animate-[skeleton-pulse_1.6s_ease-in-out_infinite]" />
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 px-[22px] pb-4">
+      <div className="absolute inset-0 bg-white/5 motion-safe:animate-[skeleton-pulse_1.6s_ease-in-out_infinite]" />
+      <div className="absolute bottom-4 left-0 flex flex-col gap-3 pr-[84px] pl-[18px]">
         <div className="h-4 w-40 rounded-full bg-white/8" />
-        <div className="h-7 w-full rounded-xl bg-white/8" />
-        <div className="h-7 w-2/3 rounded-xl bg-white/8" />
+        <div className="h-7 w-60 max-w-full rounded-xl bg-white/8" />
+        <div className="h-7 w-44 rounded-xl bg-white/8" />
         <div className="h-4 w-48 rounded-full bg-white/6" />
-        <div className="h-4 w-36 rounded-full bg-white/6" />
-        <div className="mt-1 flex gap-2.5">
-          <div className="h-11 w-11 rounded-full border border-white/10" />
-          <div className="h-11 w-24 rounded-full border border-white/10" />
-          <div className="h-[52px] flex-1 rounded-full border border-white/10" />
-        </div>
+        <div className="h-7 w-24 rounded-full bg-white/6" />
+      </div>
+      <div className="absolute right-1.5 bottom-4 flex w-[68px] flex-col items-center gap-3">
+        <div className="h-12 w-12 rounded-full border border-white/10" />
+        <div className="h-14 w-14 rounded-full border border-white/10" />
+        <div className="h-12 w-12 rounded-full border border-white/10" />
+        <div className="h-12 w-12 rounded-full border border-white/10" />
       </div>
     </div>
   );
