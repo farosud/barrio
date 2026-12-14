@@ -32,7 +32,7 @@ export function CreateCommunityShell({ step, totalSteps, title, subtitle, onBack
           </span>
         </div>
         <header className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">{title}</h1>
+          <h1 className="text-title-2 lowercase">{title}</h1>
           {subtitle ? <p className="text-text-muted">{subtitle}</p> : null}
         </header>
         <Card className="space-y-4">{children}</Card>

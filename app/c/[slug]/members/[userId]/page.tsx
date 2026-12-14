@@ -5,6 +5,7 @@ import { FormNotice, FormError } from "@/components/ui/form-message";
 import { BlockConfirm } from "@/components/safety/block-confirm";
 import { ReportPersonForm } from "@/components/safety/report-person-form";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session and the target member's (RLS-gated) profile per request - never prerendered.
 export const instant = false;
@@ -50,10 +51,10 @@ export default async function MemberProfilePage({ params, searchParams }: Member
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
+      <BackBar href={`/c/${slug}`} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">miembro de faro</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">
+          <h1 className="text-title-2 lowercase">
             {profileRow ? profileRow.display_name || "sin nombre" : "bloqueada"}
           </h1>
         </header>

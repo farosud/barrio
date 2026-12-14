@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { canSubmitFeedback } from "@/lib/policy";
@@ -11,6 +9,7 @@ import { getMyRsvp } from "@/lib/rsvp/service";
 import { getEventAttendees, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { isUuid } from "@/lib/events/ids";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, RSVP and the feedback window per request - never prerendered.
 export const instant = false;
@@ -24,7 +23,7 @@ export default async function FeedbackPage({ params }: FeedbackPageProps) {
   const { slug, eventId } = await params;
   if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
-  const [communities, event] = await Promise.all([getMemberCommunities(ctx.supabase), getEventDetail(ctx.supabase, eventId)]);
+  const [event] = await Promise.all([getEventDetail(ctx.supabase, eventId)]);
 
   if (!event || event.communityId !== ctx.communityId) {
     notFound();
@@ -47,7 +46,7 @@ export default async function FeedbackPage({ params }: FeedbackPageProps) {
           : "no podés dejar feedback ahora.";
     return (
       <div className="flex flex-1 flex-col">
-        <CommunitySwitcher communities={communities} currentSlug={slug} />
+        <BackBar href={`/c/${slug}/events/${eventId}`} />
         <AuthShell title={event.title} subtitle={ctx.communityName}>
           <p className="text-text-primary">{message}</p>
         </AuthShell>
@@ -60,7 +59,7 @@ export default async function FeedbackPage({ params }: FeedbackPageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
+      <BackBar href={`/c/${slug}/events/${eventId}`} />
       <FeedbackForm
         communitySlug={slug}
         eventId={event.id}

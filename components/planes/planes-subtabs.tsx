@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Chip } from "@/components/ui/chip";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 type PlanesSubtab = "proximos" | "pasados";
 
@@ -8,22 +7,16 @@ type PlanesSubtabsProps = {
   active: PlanesSubtab;
 };
 
-const SUBTABS: { key: PlanesSubtab; label: string }[] = [
-  { key: "proximos", label: "próximos" },
-  { key: "pasados", label: "pasados" },
-];
-
 /** The próximos/pasados switch shared by both "mis planes" pages (ticket 015). */
 export function PlanesSubtabs({ communitySlug, active }: PlanesSubtabsProps) {
   return (
-    <div className="flex gap-2">
-      {SUBTABS.map((tab) => (
-        <Link key={tab.key} href={`/c/${communitySlug}/planes/${tab.key}`}>
-          <Chip selected={tab.key === active} aria-current={tab.key === active ? "page" : undefined}>
-            {tab.label}
-          </Chip>
-        </Link>
-      ))}
-    </div>
+    <SegmentedControl
+      label="mis planes"
+      active={active}
+      items={[
+        { key: "proximos", label: "próximos", href: `/c/${communitySlug}/planes/proximos` },
+        { key: "pasados", label: "pasados", href: `/c/${communitySlug}/planes/pasados` },
+      ]}
+    />
   );
 }

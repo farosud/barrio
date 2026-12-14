@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
@@ -9,6 +8,7 @@ import { isAgentTokenActive } from "@/lib/agent-tokens/token";
 import { listMyAgentTokens } from "@/lib/agent-tokens/service";
 import { revokeAgentTokenAction } from "@/lib/agent-tokens/actions";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session and their own tokens per request - never prerendered.
 export const instant = false;
@@ -39,12 +39,10 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-6 px-5 pt-10 pb-6">
+      <BackBar href={"/profile"} />
+      <main className="flex-1 space-y-6 px-[22px] pt-2 pb-6">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">
-            <Link href="/profile">tu perfil</Link> · acceso de agentes
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">tu agente puede leer barrio</h1>
+          <h1 className="text-title-2 lowercase">tu agente puede leer barrio</h1>
           <p className="text-text-muted">
             creá un token para que tu propio asistente (vía MCP) pueda ver tus comunidades, la semana, un evento y tus
             rsvps - nunca puede escribir ni cambiar nada.
