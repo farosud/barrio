@@ -28,15 +28,15 @@ export async function getMemberSignals(supabase: SupabaseServerClient, userId: s
   const [{ data: profileRow }, { data: privateRow }, { data: pastRsvpRows }, lessTypes] = await Promise.all([
     supabase.from("profiles").select("interests").eq("user_id", userId).maybeSingle(),
     supabase.from("profile_private").select("zones, availability, preferences").eq("user_id", userId).maybeSingle(),
-    supabase.from("rsvps").select("event_id").eq("user_id", userId).eq("status", "going"),
+    // The types of the plans they already went to come with the RSVPs, in the same request.
+    supabase.from("rsvps").select("events(type)").eq("user_id", userId).eq("status", "going"),
     getLessTypes(supabase, userId),
   ]);
 
-  const pastEventIds = (pastRsvpRows ?? []).map((row) => row.event_id as string);
-  let pastGoingTypes = new Set<EventType>();
-  if (pastEventIds.length > 0) {
-    const { data: pastEvents } = await supabase.from("events").select("type").in("id", pastEventIds);
-    pastGoingTypes = new Set((pastEvents ?? []).map((row) => row.type as EventType));
+  const pastGoingTypes = new Set<EventType>();
+  for (const row of (pastRsvpRows ?? []) as { events: { type: string } | { type: string }[] | null }[]) {
+    const event = Array.isArray(row.events) ? row.events[0] : row.events;
+    if (event) pastGoingTypes.add(event.type as EventType);
   }
 
   const preferences = (privateRow?.preferences as { modality?: MemberSignals["modality"] } | null) ?? null;
@@ -74,18 +74,22 @@ export async function listWeeklyFeed(
   const now = new Date();
   const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
-  const { data: eventRows, error: eventsError } = await supabase
-    .from("events")
-    .select("id, type, title, start_at, max_people, location_type, zone, host_id, tags")
-    .eq("community_id", communityId)
-    .eq("status", "published")
-    .gte("start_at", now.toISOString())
-    .lte("start_at", weekFromNow.toISOString())
-    .order("start_at", { ascending: true });
+  // The three reads do not depend on each other, so they go out together (they used to run one after the other).
+  const [{ data: eventRows, error: eventsError }, hides, memberSignals] = await Promise.all([
+    supabase
+      .from("events")
+      .select("id, type, title, start_at, max_people, location_type, zone, host_id, tags")
+      .eq("community_id", communityId)
+      .eq("status", "published")
+      .gte("start_at", now.toISOString())
+      .lte("start_at", weekFromNow.toISOString())
+      .order("start_at", { ascending: true }),
+    getFeedHides(supabase, userId),
+    getMemberSignals(supabase, userId),
+  ]);
   if (eventsError) throw new Error(eventsError.message);
   if (!eventRows || eventRows.length === 0) return [];
 
-  const hides = await getFeedHides(supabase, userId);
   const filteredRows = eventRows.filter((row) => {
     if (isHidden(hides, { id: row.id as string, hostId: row.host_id as string })) return false;
     if (!matchesFormatFilter(row.location_type as LocationType, format)) return false;
@@ -97,10 +101,9 @@ export async function listWeeklyFeed(
   const eventIds = filteredRows.map((row) => row.id as string);
   const hostIds = [...new Set(filteredRows.map((row) => row.host_id as string))];
 
-  const [goingCountByEvent, { data: profileRows }, memberSignals] = await Promise.all([
+  const [goingCountByEvent, { data: profileRows }] = await Promise.all([
     getGoingCounts(supabase, eventIds),
     supabase.from("profiles").select("user_id, display_name").in("user_id", hostIds),
-    getMemberSignals(supabase, userId),
   ]);
   const nameByHostId = new Map((profileRows ?? []).map((p) => [p.user_id as string, p.display_name as string | null]));
 

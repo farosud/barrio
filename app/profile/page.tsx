@@ -10,6 +10,7 @@ import { FormError, FormNotice } from "@/components/ui/form-message";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { unreadLabel } from "@/lib/notifications/inbox";
 import { getUnreadCount } from "@/lib/notifications/inbox-service";
@@ -62,22 +63,25 @@ const SAVED_MESSAGE: Record<string, string> = {
 export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (!data.user) {
+  if (!user) {
     redirect("/welcome");
   }
 
-  const profile = await getProfile(supabase, data.user.id);
-  const profilePrivate = await getProfilePrivate(supabase, data.user.id);
+  // Independent reads go out together (they used to run one after the other).
   // The tab bar needs a community to link "semana"/"mis planes"/"proponer"
   // into, but /profile has none in its own URL - use the member's
   // current/first one (communitySlug falls back to "/" when there is none).
-  const communities = await getMemberCommunities(supabase);
+  // The unread count is the same cached read the tab bar below uses (ticket 021).
+  const [profile, profilePrivate, communities, reliability, unreadCount] = await Promise.all([
+    getProfile(supabase, user.id),
+    getProfilePrivate(supabase, user.id),
+    getMemberCommunities(supabase),
+    getMyReliability(supabase),
+    getUnreadCount(),
+  ]);
   const communitySlug = communities[0]?.slug ?? null;
-  const reliability = await getMyReliability(supabase);
-  // Same cached read the tab bar below uses (ticket 021) - one query per request.
-  const unreadCount = await getUnreadCount();
 
   const interests = profile?.interests ?? [];
   const availability = profilePrivate?.availability ?? {};

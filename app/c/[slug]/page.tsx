@@ -55,9 +55,12 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
   const { slug } = await params;
   const { format, day } = await searchParams;
   const ctx = await requireCommunityMember(slug);
-  const communities = await getMemberCommunities(ctx.supabase);
+  // Everything below depends only on who the member is and which community this is, so it is all read
+  // together instead of one request after another (the feed used to wait on seven in a row).
+  const communitiesRequest = getMemberCommunities(ctx.supabase);
 
   if (!ctx.emailVerified) {
+    const communities = await communitiesRequest;
     return (
       <div className="flex flex-1 flex-col">
         <CommunitySwitcher communities={communities} currentSlug={slug} />
@@ -71,20 +74,6 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
     );
   }
 
-  // Same cached read the tab bar below uses (ticket 021) - one query per request.
-  const unreadCount = await getUnreadCount();
-  const profilePrivate = await getProfilePrivate(ctx.supabase, ctx.userId);
-  const communityRules = await getCommunityRules(ctx.supabase, ctx.communityId);
-  const handles: Partial<Record<SocialNetwork, string | null>> = {
-    x: profilePrivate?.x_handle ?? null,
-    github: profilePrivate?.github_handle ?? null,
-    linkedin: profilePrivate?.linkedin_handle ?? null,
-  };
-  const showSocialsNudge = shouldShowSocialsNudge(handles, profilePrivate?.socials_nudge_dismissed_at ?? null);
-  const missingLabels = missingSocialNetworks(handles).map(
-    (network) => SOCIAL_NETWORKS.find((n) => n.id === network)?.label ?? network,
-  );
-
   const formatFilter: FormatFilter = format === "presencial" || format === "online" ? format : "todos";
 
   const today = new Date();
@@ -94,10 +83,23 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
   });
   const dayFilter = day && dayKeys.some((d) => d.key === day) ? day : undefined;
 
-  const events = await listWeeklyFeed(ctx.supabase, ctx.communityId, ctx.userId, ctx.communityTimeZone, {
-    format: formatFilter,
-    dayKey: dayFilter,
-  });
+  // Same cached read the tab bar below uses (ticket 021) - one query per request.
+  const [communities, unreadCount, profilePrivate, communityRules, events] = await Promise.all([
+    communitiesRequest,
+    getUnreadCount(),
+    getProfilePrivate(ctx.supabase, ctx.userId),
+    getCommunityRules(ctx.supabase, ctx.communityId),
+    listWeeklyFeed(ctx.supabase, ctx.communityId, ctx.userId, ctx.communityTimeZone, { format: formatFilter, dayKey: dayFilter }),
+  ]);
+  const handles: Partial<Record<SocialNetwork, string | null>> = {
+    x: profilePrivate?.x_handle ?? null,
+    github: profilePrivate?.github_handle ?? null,
+    linkedin: profilePrivate?.linkedin_handle ?? null,
+  };
+  const showSocialsNudge = shouldShowSocialsNudge(handles, profilePrivate?.socials_nudge_dismissed_at ?? null);
+  const missingLabels = missingSocialNetworks(handles).map(
+    (network) => SOCIAL_NETWORKS.find((n) => n.id === network)?.label ?? network,
+  );
 
   const [hero, ...rest] = events;
 

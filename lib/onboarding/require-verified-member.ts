@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -11,15 +12,15 @@ type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
  */
 export async function requireVerifiedMember(): Promise<{ supabase: SupabaseServerClient; userId: string }> {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) {
+  const user = await getSessionUser(supabase);
+  if (!user) {
     redirect("/welcome");
   }
 
   const { data: userRow } = await supabase
     .from("users")
     .select("email_verified_at, platform_suspended_at")
-    .eq("id", data.user.id)
+    .eq("id", user.id)
     .single();
 
   // Ticket p0g-12: blocked immediately, same as lib/events/require-community-member.ts.
@@ -31,5 +32,5 @@ export async function requireVerifiedMember(): Promise<{ supabase: SupabaseServe
     redirect("/onboarding");
   }
 
-  return { supabase, userId: data.user.id };
+  return { supabase, userId: user.id };
 }

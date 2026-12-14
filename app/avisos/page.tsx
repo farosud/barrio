@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/lib/notifications/actions";
 import { describeNotice, formatNoticeAge, unreadLabel } from "@/lib/notifications/inbox";
@@ -24,8 +25,8 @@ export const instant = false;
  */
 export default async function InboxPage() {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/welcome");
+  const user = await getSessionUser(supabase);
+  if (!user) redirect("/welcome");
 
   const [entries, unreadCount, communities] = await Promise.all([
     listInbox(supabase),

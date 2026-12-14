@@ -1,6 +1,7 @@
 import type { createClient } from "@/lib/supabase/server";
 import { canReadOnlineUrl, type EventAudience, type EventType, type LocationType, type MemberRole, type RsvpStatus } from "@/lib/policy";
 import type { SourceSite } from "./link-import";
+import { getSessionUser } from "@/lib/supabase/session-user";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -184,26 +185,21 @@ export async function getEventDetail(
 
   const row = data as EventDetailRow;
 
-  const [{ data: linkRow }, { data: whatsappRow }, { data: hostProfileRow }, resolvedUserId] = await Promise.all([
+  const userId = callerUserId ?? (await getSessionUser(supabase))?.id;
+
+  // Everything about this plan and this caller is read in one go (the second batch used to wait for the first).
+  const [{ data: linkRow }, { data: whatsappRow }, { data: hostProfileRow }, membershipResult, cohostResult, rsvpResult] = await Promise.all([
     supabase.from("event_online_links").select("online_url").eq("event_id", eventId).maybeSingle(),
     supabase.from("event_whatsapp_links").select("whatsapp_url").eq("event_id", eventId).maybeSingle(),
     row.host_id ? supabase.from("profiles").select("display_name").eq("user_id", row.host_id).maybeSingle() : Promise.resolve({ data: null }),
-    callerUserId ? Promise.resolve(callerUserId) : supabase.auth.getUser().then(({ data }) => data.user?.id),
+    userId ? supabase.from("memberships").select("role").eq("community_id", row.community_id).eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null }),
+    userId ? supabase.from("event_cohosts").select("user_id").eq("event_id", eventId).eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null }),
+    userId ? supabase.from("rsvps").select("status").eq("event_id", eventId).eq("user_id", userId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
-  let managesEvent = false;
-  let rsvpStatus: RsvpStatus | null = null;
-  const userId = resolvedUserId;
-  if (userId) {
-    const [{ data: membershipRow }, { data: cohostRow }, { data: rsvpRow }] = await Promise.all([
-      supabase.from("memberships").select("role").eq("community_id", row.community_id).eq("user_id", userId).maybeSingle(),
-      supabase.from("event_cohosts").select("user_id").eq("event_id", eventId).eq("user_id", userId).maybeSingle(),
-      supabase.from("rsvps").select("status").eq("event_id", eventId).eq("user_id", userId).maybeSingle(),
-    ]);
-    const role = (membershipRow as { role: string } | null)?.role;
-    managesEvent = row.host_id === userId || Boolean(cohostRow) || role === "organizer" || role === "admin";
-    rsvpStatus = (rsvpRow as { status: RsvpStatus } | null)?.status ?? null;
-  }
+  const role = (membershipResult.data as { role: string } | null)?.role;
+  const managesEvent = Boolean(userId) && (row.host_id === userId || Boolean(cohostResult.data) || role === "organizer" || role === "admin");
+  const rsvpStatus: RsvpStatus | null = (rsvpResult.data as { status: RsvpStatus } | null)?.status ?? null;
 
   const canReadAddress = canReadOnlineUrl({ rsvpStatus, managesEvent });
 
