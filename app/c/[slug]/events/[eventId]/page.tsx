@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { AnnouncementForm } from "@/components/events/announcement-form";
+import { LiveGoingCount } from "@/components/events/live-going-count";
 import { RsvpButtons } from "@/components/events/rsvp-buttons";
 import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { getCoverSignedUrl } from "@/lib/events/cover-url";
@@ -438,7 +439,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           <div className="space-y-0.5">
             <dt className="text-meta text-text-muted">cupo</dt>
             <dd className="text-[15px]">
-              {goingCount} de {event.maxPeople}
+              <LiveGoingCount eventId={event.id} serverCount={goingCount} /> de {event.maxPeople}
             </dd>
           </div>
           <div className="space-y-0.5">
