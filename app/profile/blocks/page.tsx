@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { FormNotice } from "@/components/ui/form-message";
@@ -42,7 +43,7 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
         {blocked ? <FormNotice message="listo, bloqueada." /> : null}
 
         {blocks.length === 0 ? (
-          <p className="text-text-muted">no bloqueaste a nadie.</p>
+          <EmptyState title="no bloqueaste a nadie" description="si bloqueás a alguien, deja de ver tus planes y vos los suyos." />
         ) : (
           <div className="space-y-3">
             {blocks.map((block) => (

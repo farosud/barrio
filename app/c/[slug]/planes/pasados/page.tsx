@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
@@ -46,7 +47,7 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
 
         {attended.length === 0 ? (
           hosted.past.length > 0 ? null : (
-            <p className="text-text-muted">todavía no fuiste a ningún plan en {ctx.communityName}.</p>
+            <EmptyState title={`todavía no fuiste a ningún plan en ${ctx.communityName}.`} description="cuando vayas a uno, queda guardado acá para que dejes tu feedback." />
           )
         ) : (
           <div className="space-y-3">

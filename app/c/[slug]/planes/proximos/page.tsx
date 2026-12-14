@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
@@ -64,13 +66,15 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
 
         {upcoming.length === 0 ? (
           hostsAnything ? null : (
-            <p className="text-text-muted">
-              todavía no te anotaste a ningún plan.{" "}
-              <Link href={`/c/${slug}`} className="text-highlight underline">
-                mirá los planes de esta semana
-              </Link>
-              .
-            </p>
+            <EmptyState
+              title="todavía no te anotaste a ningún plan."
+              description="mirá lo que hay esta semana y sumate a uno."
+              action={
+                <ButtonLink href={`/c/${slug}`} variant="secondary" size="md">
+                  mirá los planes de esta semana
+                </ButtonLink>
+              }
+            />
           )
         ) : (
           <div className="space-y-3">
