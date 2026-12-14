@@ -39,6 +39,53 @@ export function parseOpensAt(raw: unknown): { ok: true; value: string | null } |
   return { ok: true, value: date.toISOString() };
 }
 
+/**
+ * The wave date as the two Spanish text fields the admin types: "día" as
+ * dd/mm (or dd/mm/aaaa) and "hora" as 24-hour hh:mm, Argentina time. A
+ * native datetime-local control follows the browser's language (mm/dd and
+ * AM/PM on an English browser), so the form does not use one. Without a year
+ * the next such day from `now` is meant. Both empty is "no date".
+ */
+export function parseOpensOn(dateRaw: unknown, timeRaw: unknown, now: Date = new Date()): { ok: true; value: string | null } | { ok: false } {
+  const dateText = String(dateRaw ?? "").trim();
+  const timeText = String(timeRaw ?? "").trim();
+  if (dateText === "" && timeText === "") return { ok: true, value: null };
+
+  const dateMatch = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(dateText);
+  const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(timeText);
+  if (!dateMatch || !timeMatch) return { ok: false };
+
+  const day = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  if (hour > 23 || minute > 59) return { ok: false };
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const at = (year: number): Date | null => {
+    const date = new Date(`${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00-03:00`);
+    if (Number.isNaN(date.getTime())) return null;
+    const local = new Date(date.getTime() - 3 * 60 * 60 * 1000);
+    return local.getUTCDate() === day && local.getUTCMonth() + 1 === month ? date : null;
+  };
+
+  if (dateMatch[3]) {
+    const exact = at(Number(dateMatch[3]));
+    return exact ? { ok: true, value: exact.toISOString() } : { ok: false };
+  }
+  const thisYear = new Date(now.getTime() - 3 * 60 * 60 * 1000).getUTCFullYear();
+  const candidate = at(thisYear);
+  if (candidate && candidate.getTime() > now.getTime()) return { ok: true, value: candidate.toISOString() };
+  const next = at(thisYear + 1);
+  return next ? { ok: true, value: next.toISOString() } : { ok: false };
+}
+
+/** The date a wave form carries: the day and time fields, or the older single "opens_at" value. */
+export function readOpensAt(formData: FormData, now: Date = new Date()): { ok: true; value: string | null } | { ok: false } {
+  if (formData.has("opens_on") || formData.has("opens_time")) return parseOpensOn(formData.get("opens_on"), formData.get("opens_time"), now);
+  return parseOpensAt(formData.get("opens_at"));
+}
+
 export type CreateWaveInput = {
   name: string;
   cohortTag: string;
@@ -52,7 +99,7 @@ export const WAVE_FORM_ERROR_MESSAGES: Record<WaveFormError, string> = {
   name: "ponele un nombre a la tanda (hasta 60 caracteres).",
   tag: "la etiqueta usa minúsculas, números y guiones (hasta 30 caracteres).",
   size: "el tamaño va de 1 a 5000.",
-  date: "esa fecha no es válida.",
+  date: "esa fecha no es válida. escribí el día como dd/mm y la hora como hh:mm (24 h).",
 };
 
 export function parseCreateWaveForm(formData: FormData): { ok: true; input: CreateWaveInput } | { ok: false; error: WaveFormError } {
@@ -66,7 +113,7 @@ export function parseCreateWaveForm(formData: FormData): { ok: true; input: Crea
   const size = /^\d+$/.test(sizeText) ? Number(sizeText) : Number.NaN;
   if (!Number.isInteger(size) || size < WAVE_SIZE_MIN || size > WAVE_SIZE_MAX) return { ok: false, error: "size" };
 
-  const opensAt = parseOpensAt(formData.get("opens_at"));
+  const opensAt = readOpensAt(formData);
   if (!opensAt.ok) return { ok: false, error: "date" };
 
   return { ok: true, input: { name, cohortTag, size, opensAt: opensAt.value } };

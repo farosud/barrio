@@ -43,11 +43,11 @@ export async function GET(_request: Request, { params }: RouteParams): Promise<R
   }
 
   const now = new Date();
-  const csv = await buildCommunityExportCsv(supabase, kind, community.id);
+  const csv = await buildCommunityExportCsv(supabase, kind, community.id, community.timeZone);
   return new Response(csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="${exportFileName(kind, community.slug, now)}"`,
+      "content-disposition": `attachment; filename="${exportFileName(kind, community.slug, now, community.timeZone)}"`,
       "cache-control": "no-store",
     },
   });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { joinFaroAndVerify } from "./helpers";
+import { createPlanByAnotherMember, joinFaroAndVerify } from "./helpers";
 
 /** Ticket 015: the bottom tab bar actually navigates, and "mis planes · próximos" lists upcoming RSVPs. */
 test("the bottom tabs navigate between semana, proponer and tu perfil, marking the active one", async ({ page }) => {
@@ -33,10 +33,10 @@ test("the tab bar has four tabs, no dead explorar slot, and stays on screen whil
   await expect(tabBar).toBeInViewport();
 });
 
-test("mis planes próximos lists an RSVP'd plan with its status, and switches to pasados", async ({ page }) => {
+test("mis planes próximos lists the plans you host and the ones you RSVP'd, and switches to pasados", async ({ page, browser }) => {
   await joinFaroAndVerify(page, "nav-mis-planes");
 
-  // Nothing RSVP'd yet.
+  // Nothing hosted or RSVP'd yet.
   await page.goto("/c/faro/planes/proximos");
   await expect(page.getByText("todavía no te anotaste a ningún plan.")).toBeVisible();
 
@@ -47,6 +47,7 @@ test("mis planes próximos lists an RSVP'd plan with its status, and switches to
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada de navegación e2e");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/c\/faro\/events\//);
@@ -54,25 +55,34 @@ test("mis planes próximos lists an RSVP'd plan with its status, and switches to
   const eventId = new URL(page.url()).pathname.split("/").pop();
   if (!eventId) throw new Error("could not read the new event id from the URL");
 
-  await page.getByRole("button", { name: "voy" }).click();
-  await expect(page.getByText("voy ✓")).toBeVisible();
-
   // Scoped to the event's own link rather than a bare text search: the
   // same title text also appears on the propose confirmation and event
   // detail pages this test already visited in the same browser tab.
-  const planLink = (p: typeof page) => p.locator(`a[href="/c/faro/events/${eventId}"]:visible`);
+  const planLink = (p: typeof page, id: string) => p.locator(`a[href="/c/faro/events/${id}"]:visible`);
 
+  // The plan you host shows up under "los que organizás", not only plans you RSVP'd to.
   await page.getByRole("link", { name: "planes", exact: true }).click();
   await page.waitForURL(/\/planes\/proximos/);
   await expect(page.getByRole("link", { name: "planes", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(planLink(page)).toBeVisible();
-  await expect(planLink(page).getByText("voy", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "los que organizás" })).toBeVisible();
+  await expect(planLink(page, eventId)).toBeVisible();
+  await expect(planLink(page, eventId).getByText("publicado")).toBeVisible();
 
-  // The próximos/pasados sub-tab switch (ticket 015) - a segmented control link, not part of the bottom tab bar.
+  // A plan somebody else hosts, RSVP'd "voy", shows up under "a los que vas" with its status.
+  const otherEventId = await createPlanByAnotherMember(browser, "faro", "plan de otra persona e2e");
+  await page.goto(`/c/faro/events/${otherEventId}`);
+  await page.getByRole("button", { name: "voy" }).click();
+  await expect(page.getByText("voy ✓")).toBeVisible();
+  await page.goto("/c/faro/planes/proximos");
+  await expect(page.getByRole("heading", { name: "a los que vas" })).toBeVisible();
+  await expect(planLink(page, otherEventId).getByText("voy", { exact: true })).toBeVisible();
+
+  // The próximos/pasados sub-tab switch (ticket 015) - a Chip link, not part of the bottom tab bar.
   await page.locator('a[href="/c/faro/planes/pasados"]').click();
   await page.waitForURL(/\/planes\/pasados/);
   await expect(page.getByRole("heading", { name: "pasados" })).toBeVisible();
-  // The plan hasn't happened yet, so it doesn't show up as a past plan.
-  await expect(planLink(page)).toHaveCount(0);
+  // Neither plan has happened yet, so neither shows up as a past plan.
+  await expect(planLink(page, eventId)).toHaveCount(0);
+  await expect(planLink(page, otherEventId)).toHaveCount(0);
   await expect(page.getByText("todavía no fuiste a ningún plan en Faro.")).toBeVisible();
 });

@@ -94,5 +94,5 @@ test("signing out without a push subscription still works", async ({ page }) => 
   await page.goto("/profile");
   await page.getByRole("button", { name: "cerrar sesión" }).click();
   await page.waitForURL(/\/welcome/);
-  await expect(page.getByRole("heading", { name: "bienvenido a barrio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "tu comunidad, fuera de la pantalla" })).toBeVisible();
 });

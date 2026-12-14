@@ -36,9 +36,16 @@ test("an admin sees and downloads the three export csvs; an organizer sees none 
   const membersCsv = await readFile(membersPath!, "utf8");
   expect(membersCsv.split("\r\n")[0]).toBe("nombre,email,rol,fecha de ingreso,estado");
   expect(membersCsv).toContain("@example.test");
+  // Spanish values and local times, not database values.
+  expect(membersCsv).toMatch(/,(miembro|admin|organizador|host de confianza),\d{2}\/\d{2}\/\d{4} \d{2}:\d{2},/);
+  expect(membersCsv).not.toMatch(/,(member|trusted_host|organizer),/);
+  expect(membersCsv).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:/);
 
   const [attendanceDownload] = await Promise.all([adminPage.waitForEvent("download"), attendanceLink.click()]);
   expect(attendanceDownload.suggestedFilename()).toMatch(/^barrio-faro-attendance-\d{4}-\d{2}-\d{2}\.csv$/);
+  const attendanceCsv = await readFile((await attendanceDownload.path())!, "utf8");
+  expect(attendanceCsv).not.toMatch(/,(going|maybe|not_going|waitlist|cancelled),/);
+  expect(attendanceCsv).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:/);
 
   const [feedbackDownload] = await Promise.all([adminPage.waitForEvent("download"), feedbackLink.click()]);
   expect(feedbackDownload.suggestedFilename()).toMatch(/^barrio-faro-feedback-\d{4}-\d{2}-\d{2}\.csv$/);

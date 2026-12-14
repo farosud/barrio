@@ -1,8 +1,8 @@
-import { AuthNotice, AuthShell } from "@/components/auth/auth-shell";
+import { AuthLink, AuthLinkRow, AuthNotice, AuthShell } from "@/components/auth/auth-shell";
 import { TextField } from "@/components/ui/text-field";
+import { ValidatedForm } from "@/components/ui/form-validation";
 import { requestPasswordResetAction } from "@/lib/auth/actions";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { EMAIL_LINK_LIFETIME_MINUTES } from "@/lib/auth/email-link-lifetime";
 
 // Reads searchParams per request (the "sent" confirmation) - never prerendered.
 export const instant = false;
@@ -15,21 +15,19 @@ export default async function ForgotPasswordPage({ searchParams }: ForgotPasswor
   const params = await searchParams;
 
   return (
-    <AuthShell title="recuperar contraseña" subtitle="te mandamos un link para elegir una nueva">
+    <AuthShell title="recuperá tu contraseña" subtitle="poné tu email y te mandamos un link para elegir una nueva." backHref="/sign-in">
       <AuthNotice
-        message={
-          params.sent
-            ? `si ese email tiene una cuenta, te mandamos un link. vence en ${EMAIL_LINK_LIFETIME_MINUTES} minutos.`
-            : null
-        }
+        message={params.sent ? "si ese email tiene una cuenta, te mandamos un link. vence en 15 minutos." : null}
       />
-
-      <form action={requestPasswordResetAction} className="space-y-4">
+      <ValidatedForm action={requestPasswordResetAction} className="space-y-4">
         <TextField label="email" name="email" type="email" autoComplete="email" required />
-        <SubmitButton variant="primary" className="w-full">
+        <SubmitButton variant="primary" className="w-full" pendingLabel="mandando...">
           mandar link
         </SubmitButton>
-      </form>
+      </ValidatedForm>
+      <AuthLinkRow>
+        <AuthLink href="/sign-in">volver a iniciar sesión</AuthLink>
+      </AuthLinkRow>
     </AuthShell>
   );
 }
