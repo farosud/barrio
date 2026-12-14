@@ -44,6 +44,7 @@ import { LocalTimeHint } from "@/components/ui/local-time-hint";
 import { answerGoingConfirmationFormAction, claimWaitlistOfferFormAction } from "@/lib/waitlist/actions";
 import { getMyGoingConfirmationPrompt, getMyWaitlistOffer, syncEventWaitlist } from "@/lib/waitlist/service";
 import { BackButton } from "@/components/ui/back-button";
+import { Avatar, gradientFor, initialsOf } from "@/components/ui/avatar";
 import { ActionSheet } from "@/components/ui/action-sheet";
 import { SHEET_ROW_CLASS } from "@/components/ui/sheet-styles";
 import { FrostedCard } from "@/components/ui/frosted-card";
@@ -407,9 +408,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         <h1 className="mt-3 text-[32px] leading-[1.05] font-bold tracking-tight text-white lowercase">{event.title}</h1>
         {/* P0G-11: a hard-deleted host (or one still inside the pending-deletion window) falls back here - spec 3.1's "host que ya no está en barrio" edge case. */}
         <p className="mt-3 flex items-center gap-2.5 text-[15px] text-white/85">
-          <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#f472b6] to-[#be185d] text-[11px] font-bold text-white">
-            {initials(isHost ? "vos" : event.hostDisplayName)}
-          </span>
+          <Avatar name={isHost ? "vos" : (event.hostDisplayName ?? "?")} seed={event.hostId} className="!h-7 !w-7 !text-[11px]" />
           <span>
             organiza <span className="font-semibold text-white">{hostName}</span>
           </span>
@@ -452,17 +451,17 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {attendees.length > 0 ? (
           <section aria-label="quién va" className="flex items-center gap-3">
             <div className="flex -space-x-2">
-              {shownAttendees.map((attendee, i) => (
+              {shownAttendees.map((attendee) => (
                 <Link
                   key={attendee.userId}
                   href={"/c/" + slug + "/members/" + attendee.userId}
                   aria-label={attendee.firstName || "sin nombre"}
                   className={
                     "inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br text-xs font-bold text-white ring-2 ring-bg-base focus-visible:ring-accent-warm focus-visible:outline-none " +
-                    AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length]
+                    gradientFor(attendee.userId)
                   }
                 >
-                  {initials(attendee.firstName)}
+                  {initialsOf(attendee.firstName || "?")}
                 </Link>
               ))}
             </div>
@@ -768,22 +767,6 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
       <MemberTabBar communitySlug={slug} />
     </div>
   );
-}
-
-const AVATAR_GRADIENTS = [
-  "from-[#ff8a3d] to-[#c2410c]",
-  "from-[#a78bfa] to-[#6d28d9]",
-  "from-[#34d399] to-[#047857]",
-  "from-[#f472b6] to-[#be185d]",
-  "from-[#60a5fa] to-[#1d4ed8]",
-];
-
-/** "MA" from "Male", "?" for a missing name - avatars only; never shown as text. */
-function initials(name: string | null | undefined): string {
-  const clean = (name ?? "").trim();
-  if (!clean) return "?";
-  const parts = clean.split(/\s+/);
-  return (parts.length > 1 ? parts[0][0] + parts[1][0] : clean.slice(0, 2)).toUpperCase();
 }
 
 /** "luma" from https://lu.ma/..., otherwise the bare host. */
