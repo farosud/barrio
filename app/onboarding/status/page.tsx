@@ -1,6 +1,5 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { ChipInput } from "@/components/ui/chip-checkbox";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingGroup, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveStatusAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { LIFE_STATUS_OPTIONS } from "@/lib/onboarding/taxonomy";
@@ -17,14 +16,15 @@ export default async function StatusStepPage() {
     <OnboardingShell
       step="status"
       title="¿en qué andás hoy?"
-      subtitle="para sugerirte talleres, planes de carrera y gente en una onda parecida."
+      subtitle="para sugerirte talleres, planes de carrera y gente en una onda parecida. elegí una, o seguí si no querés decirlo."
       backHref="/onboarding/name"
     >
-      <form action={saveStatusAction} className="space-y-6">
-        <div className="flex flex-wrap gap-2">
+      <OnboardingForm action={saveStatusAction}>
+        <OnboardingGroup>
           {LIFE_STATUS_OPTIONS.map((status) => (
             <ChipInput
               key={status}
+              size="lg"
               type="radio"
               name="status"
               value={status}
@@ -32,11 +32,8 @@ export default async function StatusStepPage() {
               defaultChecked={profile?.life_status === status}
             />
           ))}
-        </div>
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
+        </OnboardingGroup>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

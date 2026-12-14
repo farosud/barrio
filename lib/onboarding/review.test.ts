@@ -51,7 +51,7 @@ describe("buildReviewSections", () => {
     ]);
     expect(byId.goals.chips).toEqual([{ category: "goal", value: "mi carrera", label: "mi carrera" }]);
     expect(byId.format.chips).toEqual([
-      { category: "group_size", label: "grupos chico" },
+      { category: "group_size", label: "grupos chicos" },
       { category: "energy", label: "tranqui" },
     ]);
     expect(byId.city.chips).toEqual([

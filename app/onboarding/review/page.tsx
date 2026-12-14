@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingPinned, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { ReviewChipButton } from "@/components/onboarding/review-chip";
 import { continueAfterReviewAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
@@ -43,31 +42,33 @@ export default async function ReviewStepPage() {
     handles,
     organizeNote: profilePrivate?.organize_note ?? null,
   });
-
   const visibleSections = sections.filter((section) => section.chips.length > 0);
 
   return (
     <OnboardingShell
       step="review"
       title="esto entendimos de vos"
-      subtitle="revisá y sacá lo que no quieras guardar. 'editar' te lleva de nuevo a esa pregunta."
+      subtitle="tocá una respuesta (×) para sacarla, o «editar» para cambiarla en su pregunta."
       backHref="/onboarding/organize"
     >
-      <div className="space-y-5">
+      <OnboardingPinned action={continueAfterReviewAction} cta="dale, seguir">
         {visibleSections.length === 0 ? (
-          <p className="text-sm text-text-muted">
+          <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-sub">
             no guardamos nada todavía - no hay drama, igual podés seguir y te mostramos planes populares de la comunidad.
           </p>
         ) : (
           visibleSections.map((section) => (
-            <div key={section.id} className="space-y-2">
+            <div key={section.id} className="space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold">{section.title}</p>
-                <Link href={section.editHref} className="text-xs text-highlight underline">
+                <p className="text-headline">{section.title}</p>
+                <Link
+                  href={section.editHref}
+                  className="-mr-2 inline-flex min-h-11 items-center rounded-full px-3 text-[15px] text-text-sub transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+                >
                   editar
                 </Link>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 {section.chips.map((chip) => (
                   <ReviewChipButton key={`${chip.category}:${chip.value ?? chip.label}`} chip={chip} />
                 ))}
@@ -75,13 +76,7 @@ export default async function ReviewStepPage() {
             </div>
           ))
         )}
-
-        <form action={continueAfterReviewAction}>
-          <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-            dale, seguir
-          </SubmitButton>
-        </form>
-      </div>
+      </OnboardingPinned>
     </OnboardingShell>
   );
 }

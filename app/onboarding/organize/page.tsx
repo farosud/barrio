@@ -1,6 +1,5 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { TextareaField } from "@/components/ui/textarea";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveOrganizeAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { getProfilePrivate } from "@/lib/profile/service";
@@ -18,10 +17,11 @@ export default async function OrganizeStepPage() {
     <OnboardingShell
       step="organize"
       title="¿hay algo que te gustaría organizar vos?"
-      subtitle="opcional. contanos la idea, aunque sea una línea."
+      subtitle="opcional. contanos la idea, aunque sea una línea. si no se te ocurre nada, seguí."
       backHref="/onboarding/agent"
+      optional
     >
-      <form action={saveOrganizeAction} className="space-y-6">
+      <OnboardingForm action={saveOrganizeAction}>
         <TextareaField
           label="tu idea (opcional)"
           name="organize"
@@ -30,10 +30,7 @@ export default async function OrganizeStepPage() {
           placeholder="ej. una caminata los sábados por la mañana"
           defaultValue={profilePrivate?.organize_note ?? ""}
         />
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

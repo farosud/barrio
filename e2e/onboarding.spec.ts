@@ -58,7 +58,7 @@ test("completes every onboarding screen end to end and a finished member skips s
   await expect(page.getByText("freelance ×", { exact: true })).toBeVisible();
   await expect(page.getByText("correr ×", { exact: true })).toBeVisible();
   await expect(page.getByText("caminar ×", { exact: true })).toBeVisible();
-  await expect(page.getByText("grupos chico ×", { exact: true })).toBeVisible();
+  await expect(page.getByText("grupos chicos ×", { exact: true })).toBeVisible();
 
   // Removing a chip drops it without leaving the review screen.
   await page.getByText("caminar ×", { exact: true }).click();
