@@ -410,8 +410,11 @@ Emi asked (14 Dec, afternoon) to replace the long propose form with an Instagram
 2. **Database** (migration `20261214230001_proponer_suggestions.sql`, ticket `proponer-02`): `venues`, `plan_suggestions`, `suggestion_interest` (iría), `suggestion_events`, `events.source_suggestion_id`. Own-rows RLS. Three definers on the allowlist: `deal_suggestions`, `get_suggestion_interest_counts`, `get_suggestion_interest_for_host`. pgTAP: `supabase/tests/plan_suggestions_test.sql`. `supabase/seed.sql` loads the demo venues locally. The personal export now includes your iría taps and card events.
 3. **Endpoint** `GET /api/c/[slug]/suggestions?cursor&limit&exclude` (ticket `proponer-03`).
 
-### Not applied to the preview database
-The migration `20261214230001_proponer_suggestions.sql` is **not** on the hosted preview project (`mqkozqheckdstqekhuhl`). CI doesn't push migrations there. Until it's applied (with Emi's OK), the endpoint returns 500 on the preview. The demo venues are only in `supabase/seed.sql`, so the preview also needs those rows loaded, or the deck shows only the venue-less ideas.
+4. **Ideas screen** (PR #142, ticket `proponer-04`): `/c/[slug]/propose` is the snap scroll when `PROPONER_SCROLL_ENABLED` is unset (set it to `false` for the old form). The custom form moved to `/c/[slug]/propose/form`. Five cards stay mounted; it prefetches 3 cards before the end.
+5. **Real venues** (ticket `proponer-05`): migration `20261214240001_venues_rating_photos.sql` (rating, rating_count, photo_urls), `DbVenueSource` (the default; real rows hide the demo ones), and `scripts/load-venues.mjs`. Ranking rules live in one place: `lib/suggestions/venue-rank.ts` + `VENUE_QUALITY` (≥4.3 with ≥50 reviews first) and the category rotation in `deal.ts` `diversify()`. Photos are Google Maps URLs, hotlinked with `referrerpolicy="no-referrer"`, with the category cover on error. Barrio never stores or proxies the bytes. Photo URLs expire, so re-run the loader to refresh them.
+
+### Preview database (`mqkozqheckdstqekhuhl`), 14 Dec
+Applied by the PM through the Management API and recorded in `supabase_migrations.schema_migrations`: `20261214220001_my_removals` (history row only; the schema was already there), `20261214230001_proponer_suggestions` + the 17 demo venues, and `20261214240001_venues_rating_photos`. Loaded 302 real Mendoza venues (source `google`) from `/workspace/barrio-data/venues-mza-treg.json`, which stays out of the repo (`node scripts/load-venues.mjs <json> mqkozqheckdstqekhuhl`). It skipped 3 climbing gyms.
 
 ### Defaults Emi can flip (one place: `lib/suggestions/config.ts` `SUGGESTION_DEFAULTS`)
 - iría replaces "guardar" (D2).
@@ -422,5 +425,5 @@ The migration `20261214230001_proponer_suggestions.sql` is **not** on the hosted
 - No geolocation, so cards show the neighbourhood (D9).
 
 ### Next (spec section 12)
-4. The ideas screen behind `PROPONER_SCROLL_ENABLED`. 5. iría, dismiss and seen. 6. PlanSheet (remix and from scratch), plus setting `source_suggestion_id`. 7. iría notifications. 8. Ranking polish. 9. Agent API and MCP tool (D6). 10. A real venue source (D8).
+4. ~~Ideas screen~~. 5. iría, dismiss and seen. 6. PlanSheet (remix and from scratch), plus setting `source_suggestion_id`. 7. iría notifications. 8. Ranking polish. 9. Agent API and MCP tool (D6). 10. ~~A real venue source (D8)~~ (loader + DB source landed; a scheduled refresh is still open).
 

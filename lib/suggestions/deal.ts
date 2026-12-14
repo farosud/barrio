@@ -10,6 +10,7 @@ import { interestLike } from "@/lib/feed/reason-copy";
 import { getEventPermission, type EventType, type MemberRole } from "@/lib/policy";
 import { DECK, RANKING_WEIGHTS as W, SUGGESTION_DEFAULTS } from "./config";
 import { templateCopy } from "./template-copy";
+import { venueQualityBoost } from "./venue-rank";
 import {
   venueRef,
   type CardAction,
@@ -185,6 +186,7 @@ function buildPool(input: DealInput): Candidate[] {
       if (slot && signals.availability.includes(slot)) score += W.availabilityFit;
       if (template.locationType === "online" && (signals.modality === "online" || signals.modality === "híbrido")) score += W.modalityFit;
       score += Math.min(interestCount, W.socialProofCap) * W.socialProofPerPerson;
+      if (venue) score += venueQualityBoost(venue);
       score -= dismissPenalty({ venue: ref, category, type: template.type, weekday: template.weekday }, signals, input.now);
 
       pool.push({
@@ -247,10 +249,17 @@ function diversify(tiers: Candidate[][]): Candidate[] {
       const prev = out.at(-1);
       const recentVenues = new Set(out.slice(-(DECK.venueWindow - 1)).map((c) => c.venue));
       const recentTemplates = new Set(out.slice(-(DECK.templateWindow - 1)).map((c) => c.card.templateId));
-      const categoryOk = (c: Candidate) => c.category === null || !prev || c.category !== prev.category;
+      const recentCategories = out.slice(-(DECK.categoryWindow - 1)).map((c) => c.category);
+      const categoryOk = (c: Candidate) =>
+        c.category === null ||
+        ((!prev || c.category !== prev.category) && recentCategories.filter((x) => x === c.category).length < DECK.categoryMaxPerWindow);
       const venueOk = (c: Candidate) => c.venue === null || !recentVenues.has(c.venue);
       const templateOk = (c: Candidate) => !recentTemplates.has(c.card.templateId);
-      let idx = remaining.findIndex((c) => categoryOk(c) && venueOk(c) && templateOk(c));
+      const freshCategory = (c: Candidate) => c.category === null || !recentCategories.includes(c.category);
+      const strict = (c: Candidate) => categoryOk(c) && venueOk(c) && templateOk(c);
+      // Rotate categories (café, plaza, bodega, bar...): the best card from a category not in the window goes next.
+      let idx = remaining.findIndex((c) => strict(c) && freshCategory(c));
+      if (idx < 0) idx = remaining.findIndex(strict);
       if (idx < 0) idx = remaining.findIndex((c) => categoryOk(c) && templateOk(c));
       if (idx < 0) idx = remaining.findIndex(categoryOk);
       if (idx < 0) idx = 0;

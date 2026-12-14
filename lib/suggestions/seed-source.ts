@@ -18,6 +18,8 @@ export const SEED_VENUES: readonly VenueInput[] = (seed.venues as SeedVenue[]).m
   photo: null,
   color: v.color,
   capacityHint: v.capacityHint,
+  rating: null,
+  ratingCount: null,
 }));
 
 export class SeedVenueSource implements VenueSource {

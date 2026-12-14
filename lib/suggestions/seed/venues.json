@@ -175,6 +175,26 @@
       ],
       "color": "#3b2e3a",
       "capacityHint": 60
+    },
+    {
+      "ref": "v18",
+      "name": "Bodega Ejemplo del Valle (demo)",
+      "neighborhood": "Luján de Cuyo",
+      "categories": [
+        "bodega"
+      ],
+      "color": "#5b1f2b",
+      "capacityHint": 40
+    },
+    {
+      "ref": "v19",
+      "name": "Plaza del Ensayo (demo)",
+      "neighborhood": "Quinta Sección",
+      "categories": [
+        "plaza"
+      ],
+      "color": "#36503a",
+      "capacityHint": null
     }
   ]
 }

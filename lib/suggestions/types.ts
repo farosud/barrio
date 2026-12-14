@@ -13,7 +13,9 @@ export type VenueCategory =
   | "parque"
   | "cowork"
   | "libreria"
-  | "centro_cultural";
+  | "centro_cultural"
+  | "bodega"
+  | "plaza";
 
 export type VenuePhoto = { src: string; color: string; credit: string | null };
 
@@ -29,6 +31,9 @@ export type VenueInput = {
   /** Fallback colour for the card when there is no photo. */
   color: string;
   capacityHint: number | null;
+  /** Source rating (0-5) and number of reviews, when the source gives them. Used only for ranking, never shown. */
+  rating?: number | null;
+  ratingCount?: number | null;
 };
 
 /** Stable id of a venue across sources: "<source>:<sourceRef>". */
