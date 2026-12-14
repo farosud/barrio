@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Card } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -57,15 +57,16 @@ export default async function EliminarCuentaPage({ searchParams }: EliminarCuent
           <p className="text-sm text-text-muted">esto no se puede deshacer una vez pasados los {ACCOUNT_DELETION_GRACE_DAYS} días.</p>
         </Card>
 
-        <form action={requestAccountDeletionAction}>
-          <SubmitButton variant="secondary" className="w-full" pendingLabel="eliminando...">
-            sí, eliminar mi cuenta
-          </SubmitButton>
-        </form>
-
-        <Link href="/profile" className="block text-center text-sm text-highlight underline">
-          no, mejor no
-        </Link>
+        <div className="space-y-3">
+          <ButtonLink href="/profile" variant="primary" className="w-full">
+            no, mejor no
+          </ButtonLink>
+          <form action={requestAccountDeletionAction}>
+            <SubmitButton variant="danger" className="w-full" pendingLabel="eliminando...">
+              sí, eliminar mi cuenta
+            </SubmitButton>
+          </form>
+        </div>
       </main>
     </div>
   );
