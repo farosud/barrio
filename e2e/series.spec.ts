@@ -17,7 +17,10 @@ test("a host sees the series on a date's plan page and cancels the whole series"
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/events\//);
   const series = page.getByTestId("series");
-  await expect(series.getByText("parte de una serie semanal · 8 fechas")).toBeVisible();
+  await expect(series.getByText("serie semanal · 8 fechas")).toBeVisible();
+  // Closed at first so "tu plan" is not pushed down the page; the summary row opens the list of dates.
+  await expect(series.getByText("esta fecha")).toBeHidden();
+  await series.getByText("serie semanal · 8 fechas").click();
   await expect(series.getByText("esta fecha")).toBeVisible();
 
   await series.getByText("cancelar toda la serie", { exact: true }).click();
