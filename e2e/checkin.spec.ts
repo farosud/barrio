@@ -37,6 +37,11 @@ test("a host checks in a going attendee manually from the guest list", async ({ 
   await attendeePage.waitForURL(/\/ticket$/);
   await expect(attendeePage.getByTestId("checkin-qr").locator("svg")).toBeVisible();
 
+  // Before the window opens the host is told so up front and the buttons wait; no tap-then-error.
+  await hostPage.goto(`${eventUrl}/check-in`);
+  await expect(hostPage.getByText(/el check-in abre 2 h antes del plan:/)).toBeVisible();
+  await expect(hostPage.getByRole("button", { name: "check-in" }).first()).toBeDisabled();
+
   await openCheckinWindow(eventId);
 
   await hostPage.goto(`${eventUrl}/check-in`);

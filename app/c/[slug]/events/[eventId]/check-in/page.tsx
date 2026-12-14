@@ -6,7 +6,9 @@ import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getCheckinGuestList } from "@/lib/checkin/service";
 import { canCheckIn } from "@/lib/policy";
+import { checkinWindowOpensAt, checkinWindowState } from "@/lib/checkin/window";
 import { attendancePhase } from "@/lib/reliability/window";
+import { formatClock, formatDay } from "@/lib/time/zone";
 import { isUuid } from "@/lib/events/ids";
 import { BackBar } from "@/components/ui/page-header";
 
@@ -54,6 +56,11 @@ export default async function CheckInPage({ params }: CheckInPageProps) {
   }
 
   const guestList = await getCheckinGuestList(ctx.supabase, eventId);
+  // Say it up front instead of letting the host tap a button and get an error: the scanner and the check-in buttons wait for the window.
+  const opensAt = checkinWindowState(event) === "not_open_yet" ? checkinWindowOpensAt(event) : null;
+  const opensAtLabel = opensAt
+    ? formatDay(opensAt, ctx.communityTimeZone, { weekday: "short", day: "numeric", month: "short" }) + " a las " + formatClock(opensAt, ctx.communityTimeZone)
+    : null;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -64,6 +71,7 @@ export default async function CheckInPage({ params }: CheckInPageProps) {
         eventTitle={event.title}
         initialGuests={guestList}
         phase={attendancePhase({ startAt: event.startAt, endAt: event.endAt })}
+        opensAtLabel={opensAtLabel}
       />
       <BottomTabBar communitySlug={slug} />
     </div>

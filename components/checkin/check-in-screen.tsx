@@ -26,13 +26,16 @@ type CheckInScreenProps = {
   initialGuests: GuestListRow[];
   /** Ticket 022: check-in still open (scanner + check-in), marking no-shows, or frozen. Decided on the server per request. */
   phase: AttendancePhase;
+  /** Set while the check-in window has not opened yet (e.g. "mar 15 dic a las 18:30"): scanner and check-in buttons wait for it. */
+  opensAtLabel?: string | null;
 };
 
 // Scanning the same code again within this window is ignored, so holding
 // the camera steady on one QR doesn't fire the same check-in repeatedly.
 const SCAN_DEBOUNCE_MS = 4000;
 
-export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuests, phase }: CheckInScreenProps) {
+export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuests, phase, opensAtLabel = null }: CheckInScreenProps) {
+  const notOpenYet = phase === "check_in" && opensAtLabel !== null;
   const [guests, setGuests] = useState(initialGuests);
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState<{ kind: "success" | "error"; text: string } | null>(null);
@@ -111,7 +114,12 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
         </p>
       ) : null}
 
-      {phase === "check_in" ? <Scanner onScanned={handleScannedCode} /> : null}
+      {notOpenYet ? (
+        <p role="status" className="rounded-xl bg-warning-surface px-3 py-2 text-sm text-warning">
+          el check-in abre 2 h antes del plan: {opensAtLabel}.
+        </p>
+      ) : null}
+      {phase === "check_in" && !notOpenYet ? <Scanner onScanned={handleScannedCode} /> : null}
       {phase === "marking" ? <p className="text-sm text-text-muted">{NO_SHOW_COPY.markingHint}</p> : null}
       {phase === "frozen" ? <p className="text-sm text-text-muted">{NO_SHOW_COPY.frozenHint}</p> : null}
 
@@ -151,7 +159,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
                     </Button>
                   )
                 ) : phase === "check_in" ? (
-                  <Button variant="primary" disabled={busyRsvpId === guest.rsvpId} onClick={() => handleManualCheckIn(guest.rsvpId)}>
+                  <Button variant="primary" disabled={notOpenYet || busyRsvpId === guest.rsvpId} onClick={() => handleManualCheckIn(guest.rsvpId)}>
                     check-in
                   </Button>
                 ) : phase === "marking" ? (
