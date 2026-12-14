@@ -70,6 +70,7 @@ test("with the flag off, the help card is hidden and the help screen is a 404", 
   await expect(guestPage.getByText("voy ✓")).toBeVisible();
   await expect(guestPage.getByTestId("help-button")).toHaveCount(0);
 
-  const response = await guestPage.goto(PUSH_OFF_BASE_URL + "/c/faro/events/" + eventId + "/ayuda");
-  expect(response?.status()).toBe(404);
+  // The loading skeleton (design-09) streams the page, so notFound() shows the 404 screen with a 200 status: assert what the person sees.
+  await guestPage.goto(PUSH_OFF_BASE_URL + "/c/faro/events/" + eventId + "/ayuda");
+  await expect(guestPage.getByRole("heading", { name: "no encontramos esa página" })).toBeVisible();
 });

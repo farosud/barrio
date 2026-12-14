@@ -9,6 +9,10 @@
 - **Skeletons** (`components/ui/skeleton.tsx`): `loading.tsx` for the week (`app/c/[slug]`), a plan, the panel, avisos and vos, plus the list-style screens (queue, solicitudes, tandas, planes, invites, member profile). Same column as the real page and a decorative tab bar (hidden from assistive tech and clicks).
 - **Empty states** (`EmptyState`): planes próximos / pasados, agent-access tokens, blocked people, hidden items, my reports and invites.
 
+## Trade-off
+
+A `loading.tsx` streams the page, so a `notFound()` inside it answers HTTP 200 with the "no encontramos esa página" screen instead of status 404 (the person sees the same thing). The two e2e tests that asserted the status (event-help flag off, blocked member's plan) now assert the screen and that the plan title is not shown.
+
 ## Not in this PR
 
 The feed and plan detail pages themselves, the propose form (their own designers / fixers). Success toasts for client-side actions (RSVP etc.): those need a client toast provider.
