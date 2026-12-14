@@ -4,23 +4,28 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ApiSuggestionCard, SuggestionPage } from "@/lib/suggestions/api";
 import { CreateMenu } from "./create-menu";
 import { DividerCard, EmptyDeckCard, ErrorCard, SkeletonCard } from "./deck-states";
-import { IdeaCard, type IdeaCardActions } from "./idea-card";
+import { postEvents, type ClientEvent } from "@/lib/suggestions/events";
+import { IdeaCard } from "./idea-card";
 
 /** Cards mounted around the active one (active -2 ... +2). */
 const MOUNT_RADIUS = 2;
 /** Start fetching the next page when the active card is this close to the end. */
 const PREFETCH_AHEAD = 3;
 const PAGE_SIZE = 10;
+/** A card counts as seen after this long as the active card. */
+const SEEN_AFTER_MS = 600;
+/** Seen events go out in small batches. */
+const SEEN_FLUSH_MS = 2_000;
+/** How long "deshacer" stays up after a dismiss; the dismiss is only sent after it. */
+const UNDO_MS = 5_000;
+
+type PlanCardData = Extract<ApiSuggestionCard, { kind: "plan" }>;
+type PendingDismiss = { card: ApiSuggestionCard; index: number; timer: number };
 
 export type IdeasScreenProps = {
   communitySlug: string;
   communityName: string;
   initialPage: SuggestionPage | null;
-  /** Extra per-card actions (iría, dismiss) layered on by the parent. */
-  cardActions?: (card: Extract<ApiSuggestionCard, { kind: "plan" }>) => IdeaCardActions;
-  onActiveCard?: (card: ApiSuggestionCard) => void;
-  /** Lets the parent remove a card (dismiss) or patch it (iría) in place. */
-  cardsRef?: React.MutableRefObject<{ remove: (id: string) => void; restore: (card: ApiSuggestionCard, index: number) => void; patch: (id: string, fn: (c: ApiSuggestionCard) => ApiSuggestionCard) => void } | null>;
 };
 
 type Status = "idle" | "loading" | "error";
@@ -31,7 +36,7 @@ type Status = "idle" | "loading" | "error";
  * the body. Every slot has the same height, so off-window cards are empty
  * shells and nothing jumps when content mounts.
  */
-export function IdeasScreen({ communitySlug, communityName, initialPage, cardActions, onActiveCard, cardsRef }: IdeasScreenProps) {
+export function IdeasScreen({ communitySlug, communityName, initialPage }: IdeasScreenProps) {
   const [cards, setCards] = useState<ApiSuggestionCard[]>(() => dedupe(initialPage?.cards ?? []));
   const [cursor, setCursor] = useState<number>(initialPage?.nextCursor ?? 0);
   const [empty, setEmpty] = useState<boolean>(initialPage?.empty ?? false);
@@ -41,6 +46,12 @@ export function IdeasScreen({ communitySlug, communityName, initialPage, cardAct
   const [online, setOnline] = useState(true);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const inflight = useRef(false);
+  const [toast, setToast] = useState<{ text: string; undo: boolean } | null>(null);
+  const pendingDismiss = useRef<PendingDismiss | null>(null);
+  const seenQueue = useRef<ClientEvent[]>([]);
+  const seenSent = useRef(new Set<string>());
+  const seenTimer = useRef<number | undefined>(undefined);
+  const flushTimer = useRef<number | undefined>(undefined);
 
   const formHref = `/c/${communitySlug}/propose/form`;
   const remixHref = (id: string) => `/c/${communitySlug}/propose/form?remix=${id}`;
@@ -106,10 +117,102 @@ export function IdeasScreen({ communitySlug, communityName, initialPage, cardAct
     return () => io.disconnect();
   }, [cards.length, status]);
 
+  // Seen: a plan card that stays active for SEEN_AFTER_MS, logged once per visit.
+  const activeId = cards[active]?.kind === "plan" ? cards[active].id : null;
   useEffect(() => {
-    const card = cards[active];
-    if (card && onActiveCard) onActiveCard(card);
-  }, [active, cards, onActiveCard]);
+    window.clearTimeout(seenTimer.current);
+    if (!activeId || seenSent.current.has(activeId)) return;
+    seenTimer.current = window.setTimeout(() => {
+      seenSent.current.add(activeId);
+      seenQueue.current.push({ id: activeId, kind: "seen" });
+      if (flushTimer.current === undefined) {
+        flushTimer.current = window.setTimeout(() => {
+          flushTimer.current = undefined;
+          const batch = seenQueue.current.splice(0);
+          void postEvents(communitySlug, batch);
+        }, SEEN_FLUSH_MS);
+      }
+    }, SEEN_AFTER_MS);
+    return () => window.clearTimeout(seenTimer.current);
+  }, [activeId, communitySlug]);
+
+  // Leaving the page: send what's queued (and a pending dismiss) with a beacon.
+  useEffect(() => {
+    const flush = () => {
+      const batch = seenQueue.current.splice(0);
+      const pending = pendingDismiss.current;
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        pendingDismiss.current = null;
+        batch.push({ id: pending.card.id, kind: "dismiss" });
+      }
+      if (batch.length) void postEvents(communitySlug, batch, true);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [communitySlug]);
+
+  const showToast = useCallback((text: string, undo = false) => setToast({ text, undo }), []);
+  useEffect(() => {
+    if (!toast || toast.undo) return;
+    const timer = window.setTimeout(() => setToast(null), 3_000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const commitDismiss = useCallback(() => {
+    const pending = pendingDismiss.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingDismiss.current = null;
+    void postEvents(communitySlug, [{ id: pending.card.id, kind: "dismiss" }]);
+  }, [communitySlug]);
+
+  const dismiss = useCallback(
+    (card: PlanCardData) => {
+      commitDismiss();
+      const index = cards.findIndex((c) => c.id === card.id);
+      if (index < 0) return;
+      setCards((prev) => prev.filter((c) => c.id !== card.id));
+      const timer = window.setTimeout(() => {
+        commitDismiss();
+        setToast((t) => (t?.undo ? null : t));
+      }, UNDO_MS);
+      pendingDismiss.current = { card, index, timer };
+      showToast("listo, no te la mostramos más", true);
+    },
+    [cards, commitDismiss, showToast],
+  );
+
+  const undoDismiss = useCallback(() => {
+    const pending = pendingDismiss.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingDismiss.current = null;
+    setCards((prev) => (prev.some((c) => c.id === pending.card.id) ? prev : [...prev.slice(0, pending.index), pending.card, ...prev.slice(pending.index)]));
+    setToast(null);
+  }, []);
+
+  const toggleIria = useCallback(
+    async (card: PlanCardData) => {
+      const on = !card.interest.mine;
+      const patch = (mine: boolean, delta: number) =>
+        setCards((prev) =>
+          prev.map((c) => (c.id === card.id && c.kind === "plan" ? { ...c, interest: { mine, count: Math.max(0, c.interest.count + delta) } } : c)),
+        );
+      patch(on, on ? 1 : -1);
+      const ok = await postEvents(communitySlug, [{ id: card.id, kind: on ? "iria_on" : "iria_off" }]);
+      if (!ok) {
+        patch(!on, on ? -1 : 1);
+        showToast(on ? "no pudimos guardar tu iría, probá de nuevo" : "no pudimos sacar tu iría, probá de nuevo");
+      } else if (on) {
+        showToast(card.action === "suggest_to_organizers" ? "listo, les llega a los organizadores" : "listo, te avisamos si alguien la arma");
+      }
+    },
+    [communitySlug, showToast],
+  );
 
   useEffect(() => {
     const goOnline = () => {
@@ -126,16 +229,6 @@ export function IdeasScreen({ communitySlug, communityName, initialPage, cardAct
       window.removeEventListener("offline", goOffline);
     };
   }, []);
-
-  useEffect(() => {
-    if (!cardsRef) return;
-    cardsRef.current = {
-      remove: (id) => setCards((prev) => prev.filter((c) => c.id !== id)),
-      restore: (card, index) =>
-        setCards((prev) => (prev.some((c) => c.id === card.id) ? prev : [...prev.slice(0, index), card, ...prev.slice(index)])),
-      patch: (id, fn) => setCards((prev) => prev.map((c) => (c.id === id ? fn(c) : c))),
-    };
-  }, [cardsRef]);
 
   const goTo = useCallback((index: number) => {
     const el = scrollerRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
@@ -191,7 +284,7 @@ export function IdeasScreen({ communitySlug, communityName, initialPage, cardAct
                 card={card}
                 communityName={communityName}
                 remixHref={remixHref(card.id)}
-                actions={cardActions ? { ...cardActions(card), iriaDisabled: !online } : {}}
+                actions={{ onDismiss: () => dismiss(card), onToggleIria: () => void toggleIria(card), iriaDisabled: !online }}
               />
             ) : (
               <DividerCard card={card} communitySlug={communitySlug} communityName={communityName} formHref={formHref} />
@@ -214,6 +307,19 @@ export function IdeasScreen({ communitySlug, communityName, initialPage, cardAct
           </div>
         ) : null}
       </div>
+      {toast ? (
+        <div
+          role="status"
+          className="absolute inset-x-4 top-[calc(max(20px,env(safe-area-inset-top))+64px)] z-20 flex items-center justify-between gap-3 rounded-2xl bg-bg-raised/95 px-4 py-3 text-body text-text-primary shadow-lg"
+        >
+          <span>{toast.text}</span>
+          {toast.undo ? (
+            <button type="button" onClick={undoDismiss} className="shrink-0 rounded-full px-3 py-1.5 text-label text-accent-warm hover:bg-white/5">
+              deshacer
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
