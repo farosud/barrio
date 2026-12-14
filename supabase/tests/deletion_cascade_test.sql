@@ -26,7 +26,7 @@ values (:'c_id'::uuid, :'admin_id'::uuid, 'casual_meetup', 'plan con historial',
 returning id as event_id \gset
 
 insert into public.approvals (event_id, status, decided_by)
-values (:'event_id'::uuid, 'approved', :'ghost_id'::uuid) returning id as approval_id \gset
+values (:'event_id'::uuid, 'approved', :'ghost_id'::uuid);
 
 insert into public.join_requests (community_id, user_id, status, decided_by)
 values (:'c_id'::uuid, :'guest_id'::uuid, 'approved', :'ghost_id'::uuid) returning id as join_request_id \gset
@@ -37,7 +37,7 @@ insert into public.role_changes (community_id, target_user_id, actor_user_id, ol
 values (:'c_id'::uuid, :'ghost_id'::uuid, :'admin_id'::uuid, 'member', 'organizer', 'the admin promoted the ghost') returning id as rc_of_ghost_id \gset
 
 insert into public.community_removals (community_id, user_id, removed_by, reason)
-values (:'c_id'::uuid, :'guest_id'::uuid, :'ghost_id'::uuid, 'removed by the ghost') returning id as removal_id \gset
+values (:'c_id'::uuid, :'guest_id'::uuid, :'ghost_id'::uuid, 'removed by the ghost');
 
 insert into public.panel_audit_log (community_id, actor_id, target_user_id, action)
 values (:'c_id'::uuid, :'ghost_id'::uuid, :'guest_id'::uuid, 'member_suspend') returning id as panel_by_ghost_id \gset
@@ -75,13 +75,13 @@ select is((select count(*)::int from public.memberships where user_id = :'ghost_
 
 select is((select created_by from public.communities where id = :'c_id'::uuid), null, 'community kept, created_by nulled');
 select is((select count(*)::int from public.invites where id = :'invite_id'::uuid and created_by is null), 1, 'invite kept, created_by nulled');
-select is((select count(*)::int from public.approvals where id = :'approval_id'::uuid and decided_by is null and status = 'approved'), 1, 'approval kept with its status, decided_by nulled');
+select is((select count(*)::int from public.approvals where event_id = :'event_id'::uuid and decided_by is null and status = 'approved'), 1, 'approval kept with its status, decided_by nulled');
 select is((select count(*)::int from public.join_requests where id = :'join_request_id'::uuid and decided_by is null and status = 'approved'), 1, 'join request kept, decided_by nulled');
 
 select is((select count(*)::int from public.role_changes where id = :'rc_by_ghost_id'::uuid and actor_user_id is null and not automatic and reason = 'ghost promoted the guest'), 1, 'role change made by the ghost kept, actor nulled, reason intact');
 select is((select count(*)::int from public.role_changes where id = :'rc_of_ghost_id'::uuid and target_user_id is null and new_role = 'organizer'), 1, 'role change about the ghost kept, target nulled');
 
-select is((select count(*)::int from public.community_removals where id = :'removal_id'::uuid and removed_by is null and reason = 'removed by the ghost'), 1, 'removal record kept, removed_by nulled');
+select is((select count(*)::int from public.community_removals where community_id = :'c_id'::uuid and user_id = :'guest_id'::uuid and removed_by is null and reason = 'removed by the ghost'), 1, 'removal record kept, removed_by nulled');
 
 select is((select count(*)::int from public.panel_audit_log where id = :'panel_by_ghost_id'::uuid and actor_id is null and target_user_id is not null), 1, 'panel audit row by the ghost kept, actor nulled');
 select is((select count(*)::int from public.panel_audit_log where id = :'panel_of_ghost_id'::uuid and actor_id is not null and target_user_id is null), 1, 'panel audit row about the ghost kept, target nulled');
