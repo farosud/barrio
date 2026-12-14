@@ -4,7 +4,7 @@ Emi (14 Dec, evening): "as the creator of the community, I want to describe what
 
 ## What
 - **Purpose text.** `communities.purpose` (up to 600 characters). Admins write it in panel > ajustes, section "de qué va la comunidad". `set_community_purpose()` is admin-only and audited.
-- **Ideas written by a model.** Saving the purpose makes one model call (`lib/suggestions/idea-generator.ts`, Anthropic SDK, `claude-opus-5-5` unless `PLAN_IDEAS_MODEL` says otherwise) that gets the community's name, city and purpose and returns 24 plan ideas as structured output. No categories or themes: the text itself is the context.
+- **Ideas written by a model.** Saving the purpose makes one model call (`lib/suggestions/idea-generator.ts`: OpenRouter when `OPENROUTER_API_KEY` is set, else the Anthropic API; Claude Opus 5.5 unless `PLAN_IDEAS_MODEL` says otherwise) that gets the community's name, city and purpose and returns 24 plan ideas as structured output. No categories or themes: the text itself is the context.
 - **Stored, not generated per view.** The ideas go to `community_plan_ideas` through `replace_community_plan_ideas()` (admin-only, audited). Members read them under RLS. Cost is one call per save.
 - **Deck.** When a community has at least 6 ideas, the proponer deck deals only those, paired with venues by kind of place as before (`getDeckTemplates()` in `community-purpose.ts`). Otherwise it deals the general ideas, exactly as before.
 - **Reason line.** A community idea says `pensada para lo que hace <comunidad>` unless a personal signal applies. Never a score.
@@ -17,7 +17,7 @@ Emi (14 Dec, evening): "as the creator of the community, I want to describe what
 - Members still go through the normal propose flow and permissions to turn an idea into a plan.
 
 ## Rollout
-- Needs `ANTHROPIC_API_KEY` on the server that saves the purpose. Without it the text is saved, the screen says no model is connected, and the deck keeps the general ideas. `PLAN_IDEAS=off` turns it off even with a key.
+- Needs `OPENROUTER_API_KEY` (or `ANTHROPIC_API_KEY`) on the server that saves the purpose. Without it the text is saved, the screen says no model is connected, and the deck keeps the general ideas. `PLAN_IDEAS=off` turns it off even with a key.
 - The reads fail soft, so a database without the new column or table keeps working with the general deck.
 - Migration `20261214260001_community_purpose.sql` has to be applied to the preview database (`mqkozqheckdstqekhuhl`).
 

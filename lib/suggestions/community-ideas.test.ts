@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cleanIdeas, COMMUNITY_IDEAS, ideaId, toTemplate, type IdeaDraft, type PlanIdeaGenerator } from "./community-ideas";
 import { deckTemplates, refreshCommunityIdeas } from "./community-purpose";
 import { deal, deckSeed, whyLine } from "./deal";
-import { selectIdeaGenerator } from "./idea-generator";
+import { OpenRouterIdeaGenerator, parseIdeasReply, selectIdeaGenerator } from "./idea-generator";
 import { SEED_VENUES } from "./seed-source";
 import { SUGGESTION_TEMPLATES } from "./templates";
 import type { PlanCard } from "./types";
@@ -176,5 +176,41 @@ describe("selectIdeaGenerator", () => {
     expect(selectIdeaGenerator({})).toBeNull();
     expect(selectIdeaGenerator({ ANTHROPIC_API_KEY: "test-key", PLAN_IDEAS: "off" })).toBeNull();
     expect(selectIdeaGenerator({ ANTHROPIC_API_KEY: "test-key" })?.id).toBe("anthropic");
+  });
+
+  it("prefers OpenRouter when its key is set", () => {
+    expect(selectIdeaGenerator({ OPENROUTER_API_KEY: "test-key" })?.id).toBe("openrouter");
+    expect(selectIdeaGenerator({ OPENROUTER_API_KEY: "test-key", ANTHROPIC_API_KEY: "other" })?.id).toBe("openrouter");
+    expect(selectIdeaGenerator({ OPENROUTER_API_KEY: "test-key", PLAN_IDEAS: "off" })).toBeNull();
+  });
+});
+
+describe("OpenRouterIdeaGenerator", () => {
+  const input = { communityName: "faro", purpose: "proyectos de ia y cripto en argentina", city: "Mendoza", count: 24 };
+  const reply = (content: unknown, status = 200) =>
+    (async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status })) as unknown as typeof fetch;
+
+  it("sends the purpose as context and reads the ideas back", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ ideas: [draft()] }) } }] }));
+    }) as unknown as typeof fetch;
+    const ideas = await new OpenRouterIdeaGenerator({ apiKey: "test-key", fetchImpl }).generate(input);
+    expect(ideas).toHaveLength(1);
+    expect(calls[0].url).toBe("https://openrouter.ai/api/v1/chat/completions");
+    expect((calls[0].init.headers as Record<string, string>).authorization).toBe("Bearer test-key");
+    const body = JSON.parse(calls[0].init.body as string);
+    expect(body.model).toBe("anthropic/claude-opus-5.5");
+    expect(body.messages[1].content).toContain("<description>\nproyectos de ia y cripto en argentina\n</description>");
+    expect(body.messages[1].content).toContain("<community_name>faro</community_name>");
+    expect(body.response_format.type).toBe("json_schema");
+  });
+
+  it("reads a fenced reply, and fails on a bad status or shape", async () => {
+    expect(parseIdeasReply("```json\n" + JSON.stringify({ ideas: [draft()] }) + "\n```")).toHaveLength(1);
+    await expect(new OpenRouterIdeaGenerator({ apiKey: "k", fetchImpl: reply("{}", 500) }).generate(input)).rejects.toThrow("status 500");
+    await expect(new OpenRouterIdeaGenerator({ apiKey: "k", fetchImpl: reply("no json here") }).generate(input)).rejects.toThrow();
+    await expect(new OpenRouterIdeaGenerator({ apiKey: "k", fetchImpl: reply(JSON.stringify({ ideas: [{ title: 1 }] })) }).generate(input)).rejects.toThrow("wrong shape");
   });
 });

@@ -1,12 +1,16 @@
 // The model behind the community ideas (community-ideas.ts). One call per
-// purpose save, never per page view. Off unless an Anthropic credential is
-// set on the server; with it off, the deck keeps the general ideas.
+// purpose save, never per page view. Uses OpenRouter when OPENROUTER_API_KEY
+// is set, else the Anthropic API when ANTHROPIC_API_KEY is set. With neither,
+// it is off and the deck keeps the general ideas.
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { IDEA_TYPES, IDEA_VENUE_CATEGORIES, type IdeaDraft, type PlanIdeaGenerator } from "./community-ideas";
 
 const DEFAULT_MODEL = "claude-opus-5-5";
+const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-opus-5.5";
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const OPENROUTER_TIMEOUT_MS = 90_000;
 
 const IdeasSchema = z.object({
   ideas: z.array(
@@ -44,6 +48,57 @@ Fields:
 
 Vary the list: mix types, days, formats and kinds of place, cover different sides of what the community does, and never repeat the same plan with small changes. About one idea in six should be online.`;
 
+type GenerateInput = { communityName: string; purpose: string; city: string; count: number };
+
+function userPrompt(input: GenerateInput): string {
+  return `Write ${input.count} plan ideas for this community.\n\n<community_name>${input.communityName}</community_name>\n<city>${input.city}</city>\n<description>\n${input.purpose}\n</description>`;
+}
+
+/** The JSON object in a model reply, with or without a code fence around it. */
+export function parseIdeasReply(content: unknown): IdeaDraft[] {
+  if (typeof content !== "string") throw new Error("the model returned no text");
+  const start = content.indexOf("{");
+  const end = content.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("the model returned no JSON");
+  const parsed = IdeasSchema.safeParse(JSON.parse(content.slice(start, end + 1)));
+  if (!parsed.success) throw new Error("the model returned ideas in the wrong shape");
+  return parsed.data.ideas;
+}
+
+/** OpenRouter's chat completions API with a JSON schema response format. */
+export class OpenRouterIdeaGenerator implements PlanIdeaGenerator {
+  readonly id = "openrouter";
+  private readonly apiKey: string;
+  private readonly model: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(opts: { apiKey: string; model?: string; fetchImpl?: typeof fetch }) {
+    this.apiKey = opts.apiKey;
+    this.model = opts.model || DEFAULT_OPENROUTER_MODEL;
+    this.fetchImpl = opts.fetchImpl ?? fetch;
+  }
+
+  async generate(input: GenerateInput): Promise<IdeaDraft[]> {
+    const response = await this.fetchImpl(OPENROUTER_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.apiKey}`, "content-type": "application/json" },
+      signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
+      body: JSON.stringify({
+        model: this.model,
+        max_tokens: 16000,
+        messages: [
+          { role: "system", content: `${SYSTEM}\n\nReply with one JSON object of the form {"ideas": [...]} and nothing else.` },
+          { role: "user", content: userPrompt(input) },
+        ],
+        response_format: { type: "json_schema", json_schema: { name: "plan_ideas", strict: true, schema: z.toJSONSchema(IdeasSchema) } },
+      }),
+    });
+    if (!response.ok) throw new Error(`the model request failed with status ${response.status}`);
+    const body = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
+    return parseIdeasReply(body.choices?.[0]?.message?.content);
+  }
+}
+
 export class AnthropicIdeaGenerator implements PlanIdeaGenerator {
   readonly id = "anthropic";
   private client: Anthropic | null;
@@ -54,7 +109,7 @@ export class AnthropicIdeaGenerator implements PlanIdeaGenerator {
     this.model = opts.model || DEFAULT_MODEL;
   }
 
-  async generate(input: { communityName: string; purpose: string; city: string; count: number }): Promise<IdeaDraft[]> {
+  async generate(input: GenerateInput): Promise<IdeaDraft[]> {
     // Created on first use, on the server: the credential comes from the environment.
     this.client ??= new Anthropic();
     const response = await this.client.messages.parse({
@@ -64,7 +119,7 @@ export class AnthropicIdeaGenerator implements PlanIdeaGenerator {
       messages: [
         {
           role: "user",
-          content: `Write ${input.count} plan ideas for this community.\n\n<community_name>${input.communityName}</community_name>\n<city>${input.city}</city>\n<description>\n${input.purpose}\n</description>`,
+          content: userPrompt(input),
         },
       ],
       output_config: { format: zodOutputFormat(IdeasSchema) },
@@ -75,9 +130,14 @@ export class AnthropicIdeaGenerator implements PlanIdeaGenerator {
   }
 }
 
-/** The generator for this server, or null when no model is configured (PLAN_IDEAS=off also turns it off). */
+/**
+ * The generator for this server, or null when no model is configured.
+ * OPENROUTER_API_KEY wins over ANTHROPIC_API_KEY; PLAN_IDEAS=off turns it off;
+ * PLAN_IDEAS_MODEL names another model for whichever provider is used.
+ */
 export function selectIdeaGenerator(env: Record<string, string | undefined> = process.env): PlanIdeaGenerator | null {
   if (env.PLAN_IDEAS === "off") return null;
+  if (env.OPENROUTER_API_KEY) return new OpenRouterIdeaGenerator({ apiKey: env.OPENROUTER_API_KEY, model: env.PLAN_IDEAS_MODEL });
   if (!env.ANTHROPIC_API_KEY && !env.ANTHROPIC_AUTH_TOKEN) return null;
   return new AnthropicIdeaGenerator({ model: env.PLAN_IDEAS_MODEL });
 }

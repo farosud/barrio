@@ -438,6 +438,6 @@ The Grok Bot plan ran out around 6:10 PM Mendoza. State found then: main at `940
 ### Community ideas (ticket `proponer-08-community-focus.md`)
 Admins write what the community is about in panel > ajustes ("de qué va la comunidad"). Saving it makes one model call that writes 24 plan ideas for that community from the text (`lib/suggestions/idea-generator.ts`); they are stored in `community_plan_ideas` and the proponer deck deals them instead of the general ideas (`lib/suggestions/community-purpose.ts`). No fixed categories. No purpose, or no model key, means the same general deck as before.
 
-Needs `ANTHROPIC_API_KEY` on the server (name is in `.env.example`) and migration `20261214260001_community_purpose.sql` on the database.
+Needs `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY` on the server (names are in `.env.example`) and migration `20261214260001_community_purpose.sql` on the database.
 
 Emi (14 Dec, evening) gave standing permission to apply database changes to the preview project and to merge PRs once `ci` and `db` are green.
