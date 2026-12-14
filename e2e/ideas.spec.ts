@@ -94,3 +94,33 @@ test("offline shows a chip and keeps the loaded cards", async ({ page, context }
   await context.setOffline(false);
   await expect(page.getByText("sin conexión · estás viendo las que ya cargaste")).toHaveCount(0);
 });
+
+test("✕ hides a card and deshacer brings it back", async ({ page }) => {
+  await joinFaroAndVerify(page, "ideas-dismiss");
+  await openIdeas(page);
+  const first = page.getByTestId("idea-card").first();
+  const title = (await first.locator("h2, h3").first().textContent())?.trim() ?? "";
+  await page.getByRole("button", { name: `no me interesa: ${title}` }).click();
+  await expect(page.getByRole("status").filter({ hasText: "no te la mostramos más" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `no me interesa: ${title}` })).toHaveCount(0);
+  await page.getByRole("button", { name: "deshacer" }).click();
+  await expect(page.getByRole("button", { name: `no me interesa: ${title}` })).toBeVisible();
+});
+
+test("iría toggles on and off and saves each change", async ({ page }) => {
+  await joinFaroAndVerify(page, "ideas-iria");
+  await openIdeas(page);
+  const iria = page.getByTestId("idea-card").first().locator("button[aria-pressed]");
+  await expect(iria).toHaveAttribute("aria-pressed", "false");
+  const posted = (kind: string) =>
+    page.waitForResponse((r) => r.url().includes("/suggestions/events") && r.request().method() === "POST" && r.request().postData()?.includes(kind) === true);
+  const on = posted("iria_on");
+  await iria.click();
+  await expect(iria).toHaveAttribute("aria-pressed", "true");
+  expect((await on).ok()).toBe(true);
+  await expect(iria).toHaveAttribute("aria-pressed", "true");
+  const off = posted("iria_off");
+  await iria.click();
+  expect((await off).ok()).toBe(true);
+  await expect(iria).toHaveAttribute("aria-pressed", "false");
+});

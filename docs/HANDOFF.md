@@ -412,6 +412,7 @@ Emi asked (14 Dec, afternoon) to replace the long propose form with an Instagram
 
 4. **Ideas screen** (PR #142, ticket `proponer-04`): `/c/[slug]/propose` is the snap scroll when `PROPONER_SCROLL_ENABLED` is unset (set it to `false` for the old form). The custom form moved to `/c/[slug]/propose/form`. Five cards stay mounted; it prefetches 3 cards before the end.
 5. **Real venues** (ticket `proponer-05`): migration `20261214240001_venues_rating_photos.sql` (rating, rating_count, photo_urls), `DbVenueSource` (the default; real rows hide the demo ones), and `scripts/load-venues.mjs`. Ranking rules live in one place: `lib/suggestions/venue-rank.ts` + `VENUE_QUALITY` (≥4.3 with ≥50 reviews first) and the category rotation in `deal.ts` `diversify()`. Photos are Google Maps URLs, hotlinked with `referrerpolicy="no-referrer"`, with the category cover on error. Barrio never stores or proxies the bytes. Photo URLs expire, so re-run the loader to refresh them.
+6. **iría, ✕ and seen** (ticket `proponer-06`): `POST /api/c/[slug]/suggestions/events`, own-row RLS, no new definers. Undo is client-side: the dismiss is only sent after the 5 s "deshacer" window.
 
 ### Preview database (`mqkozqheckdstqekhuhl`), 14 Dec
 Applied by the PM through the Management API and recorded in `supabase_migrations.schema_migrations`: `20261214220001_my_removals` (history row only; the schema was already there), `20261214230001_proponer_suggestions` + the 17 demo venues, and `20261214240001_venues_rating_photos`. Loaded 302 real Mendoza venues (source `google`) from `/workspace/barrio-data/venues-mza-treg.json`, which stays out of the repo (`node scripts/load-venues.mjs <json> mqkozqheckdstqekhuhl`). It skipped 3 climbing gyms.
@@ -425,5 +426,5 @@ Applied by the PM through the Management API and recorded in `supabase_migration
 - No geolocation, so cards show the neighbourhood (D9).
 
 ### Next (spec section 12)
-4. ~~Ideas screen~~. 5. iría, dismiss and seen. 6. PlanSheet (remix and from scratch), plus setting `source_suggestion_id`. 7. iría notifications. 8. Ranking polish. 9. Agent API and MCP tool (D6). 10. ~~A real venue source (D8)~~ (loader + DB source landed; a scheduled refresh is still open).
+4. ~~Ideas screen~~. 5. ~~iría, dismiss and seen~~. 6. PlanSheet (remix and from scratch), plus setting `source_suggestion_id`. 7. iría notifications. 8. Ranking polish. 9. Agent API and MCP tool (D6). 10. ~~A real venue source (D8)~~ (loader + DB source landed; a scheduled refresh is still open).
 
