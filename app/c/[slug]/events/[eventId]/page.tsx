@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Chip } from "@/components/ui/chip";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { AnnouncementForm } from "@/components/events/announcement-form";
+import { LiveGoingCount } from "@/components/events/live-going-count";
 import { RsvpButtons } from "@/components/events/rsvp-buttons";
 import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { getCoverSignedUrl } from "@/lib/events/cover-url";
@@ -236,7 +237,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           {event.locationType !== "in_person" ? <Badge tone="accent">{LOCATION_TYPE_LABELS[event.locationType]}</Badge> : null}
           <Badge>{EVENT_TYPE_LABELS[event.type]}</Badge>
           <Badge>
-            {goingCount} de {event.maxPeople}
+            <LiveGoingCount eventId={event.id} serverCount={goingCount} /> de {event.maxPeople}
           </Badge>
           {event.status !== "published" ? <Badge tone="warning">{STATUS_LABELS[event.status] ?? event.status}</Badge> : null}
         </div>
