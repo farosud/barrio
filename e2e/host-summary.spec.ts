@@ -38,6 +38,8 @@ test("a host sees a guest summary instead of the RSVP buttons on their own plan"
   await hostPage.reload();
   await expect(summary.getByText("1 de 12 van · 0 quizás · 0 en espera")).toBeVisible();
   await expect(summary.getByText("van: sin nombre")).toBeVisible();
+  // The host reads who is going in "tu plan"; the guest-only "confirmá para ver quiénes" nudge makes no sense for them.
+  await expect(hostPage.getByText(/confirmá para ver quiénes/)).toHaveCount(0);
 
   await hostContext.close();
   await guestContext.close();

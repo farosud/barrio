@@ -532,7 +532,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               <p className="truncate text-text-primary">{attendeeSummary}</p>
             </div>
           </section>
-        ) : goingCount > 0 ? (
+        ) : goingCount > 0 && !managesEvent ? (
           <p className="text-sm text-text-muted">{goingCount === 1 ? "ya va 1 persona" : "ya van " + goingCount + " personas"} · confirmá para ver quiénes</p>
         ) : null}
 
