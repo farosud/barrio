@@ -123,6 +123,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `search_cohost_candidates` | events/cohosts | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_join_question` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_report_status` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `set_event_cover` | events/cover | checks `auth.uid()`, `manages_event()`, an open event, and that the file exists under this event's own folder |
 | `set_event_extras` | events/extras | checks `auth.uid()` and `manages_event()` inside |
 | `set_invite_limits_enabled` | panel/service | checks `auth.uid()` and `is_community_admin()` inside (P0 gap, invite limits) |
 | `set_rsvp` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |

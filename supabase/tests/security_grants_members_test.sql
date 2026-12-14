@@ -102,6 +102,7 @@ select is(
     'run_trusted_host_promotion',
     'save_push_subscription',
     'search_cohost_candidates',
+    'set_event_cover',
     'set_event_extras',
     'set_invite_limits_enabled',
     'set_join_question',
