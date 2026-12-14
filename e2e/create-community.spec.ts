@@ -52,10 +52,37 @@ test("a verified member creates a community in 5 steps and becomes its admin", a
   await expect(page.getByText("invitación para miembros")).toBeVisible();
   await expect(page.getByText("invitaciones para organizadores")).toBeVisible();
   await expect(page.getByRole("button", { name: "copiar link" })).toHaveCount(3); // 1 member + 2 organizer
+  // The links themselves are on screen, on this app's own host.
+  await expect(page.getByTestId("member-invite-url")).toContainText("/invite/");
+  await expect(page.getByTestId("organizer-invite")).toHaveCount(2);
 
   await page.getByRole("link", { name: "ver mi comunidad" }).click();
   await expect(page.getByRole("heading", { name: `esta semana en ${communityName.toLowerCase()}` })).toBeVisible();
 
   // The switcher now lists the new community alongside faro.
   await expect(page.getByRole("link", { name: communityName })).toBeVisible();
+});
+
+test("the wizard keeps what was typed after a reload, clears a stale error, and previews the real host", async ({ page }) => {
+  await joinFaroAndVerify(page, "create-community-draft");
+  await page.goto("/comunidades/nueva");
+
+  // An empty "seguir" errors; typing a valid name clears it.
+  await page.getByRole("button", { name: "seguir" }).click();
+  await expect(page.getByText("el nombre tiene que tener entre 2 y 60 caracteres")).toBeVisible();
+  const uniqueId = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+  const communityName = `borrador e2e ${uniqueId}`;
+  await page.getByLabel("nombre de tu comunidad").fill(communityName);
+  await expect(page.getByText("el nombre tiene que tener entre 2 y 60 caracteres")).toHaveCount(0);
+  await expect(page.getByText("disponible")).toBeVisible();
+  const host = new URL(page.url()).host;
+  await expect(page.getByText(host + "/c/")).toBeVisible();
+  await expect(page.getByText("barrio.app")).toHaveCount(0);
+
+  // Step 2, then reload: still step 2 with the same answers.
+  await page.getByRole("button", { name: "seguir" }).click();
+  await expect(page.getByRole("heading", { name: "portada y color" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "portada y color" })).toBeVisible();
+  await expect(page.getByText(communityName)).toBeVisible();
 });

@@ -43,10 +43,12 @@ type ProposeFormProps = {
   ideas: ScoredIdea[];
 };
 
-const AUDIENCE_OPTIONS: { value: EventAudience; label: string; hint: string }[] = [
-  { value: "everyone", label: "mandar a todos en Faro", hint: "le llega a todos los miembros de la comunidad" },
-  { value: "scout", label: "scoutear gente a la que le copa esto", hint: "elegimos a pocas personas con gustos parecidos" },
-];
+function audienceOptions(communityName: string): { value: EventAudience; label: string; hint: string }[] {
+  return [
+    { value: "everyone", label: "mandar a todos en " + communityName.toLowerCase(), hint: "le llega a todos los miembros de la comunidad" },
+    { value: "scout", label: "scoutear gente a la que le copa esto", hint: "elegimos a pocas personas con gustos parecidos" },
+  ];
+}
 
 const WEEKDAY_LABELS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
@@ -101,7 +103,8 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
 
   const outcome = type ? getEventPermission(role, type) : null;
   const needsChecklist = type ? requiresSafetyChecklist(role, type) : false;
-  const submitLabel = outcome === "publish" ? "publicar en faro" : "enviar a revisión";
+  const communityLabel = communityName.toLowerCase();
+  const submitLabel = outcome === "publish" ? "publicar en " + communityLabel : "enviar a revisión";
 
   const checklistComplete = useMemo(
     () => SAFETY_CHECKLIST_ITEMS.every((item) => checklistCheckedIds.includes(item.id)),
@@ -261,7 +264,7 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       <main className="flex-1 space-y-4 px-5 pt-6 pb-10">
         <div className="text-3xl text-success">✓</div>
         <h1 className="text-3xl font-semibold tracking-tight lowercase">
-          {first?.status === "published" ? "publicado en faro" : "enviado a revisión"}
+          {first?.status === "published" ? "publicado en " + communityLabel : "enviado a revisión"}
         </h1>
         <p className="text-text-muted">
           &quot;{title.toLowerCase()}&quot; {first?.status === "published" ? "ya está en el feed." : "quedó en la cola de los organizadores."}
@@ -486,7 +489,7 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
       <div className="space-y-2">
         <p className="text-sm text-text-muted">¿a quién le llega?</p>
         <div className="flex flex-col gap-2">
-          {AUDIENCE_OPTIONS.map((option) => (
+          {audienceOptions(communityName).map((option) => (
             <Card
               key={option.value}
               className={`cursor-pointer p-3 ${audience === option.value ? "border border-white" : ""}`}
@@ -550,7 +553,7 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
         <div className="space-y-4 border-t border-white/10 pt-6">
           <header className="space-y-1">
             <h2 className="text-2xl font-semibold tracking-tight lowercase">planes recomendados para vos</h2>
-            <p className="text-sm text-text-muted">ideas armadas con lo que te gusta y los planes que ya hiciste en faro.</p>
+            <p className="text-sm text-text-muted">ideas armadas con lo que te gusta y los planes que ya hiciste en {communityLabel}.</p>
           </header>
           <div className="flex flex-col gap-3">
             {ideas.map((idea) => (

@@ -50,7 +50,7 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
         <header className="space-y-1">
           <p className="font-mono text-xs tracking-widest text-text-muted uppercase">barrio</p>
           <h1 className="text-2xl font-semibold tracking-tight lowercase">código de conducta</h1>
-          <p className="text-text-muted">versión {CONDUCT_VERSION} · comunidad faro</p>
+          <p className="text-text-muted">versión {CONDUCT_VERSION} · vale para todas las comunidades de barrio</p>
         </header>
 
         <section className="space-y-2">
