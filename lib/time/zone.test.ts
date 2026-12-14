@@ -37,4 +37,13 @@ describe("display helpers", () => {
     expect(formatClock("2026-12-22T22:00:00.000Z", DEFAULT_TIME_ZONE)).toBe("19:00");
     expect(formatDay("2026-12-23T02:30:00.000Z", DEFAULT_TIME_ZONE, { day: "numeric", month: "long" })).toBe("22 de diciembre");
   });
+
+  it("uses 24-hour time, never 'a. m.' / 'p. m.'", () => {
+    expect(formatClock("2026-12-18T00:00:00.000Z", DEFAULT_TIME_ZONE)).toBe("21:00");
+    expect(formatClock("2026-12-17T04:13:00.000Z", DEFAULT_TIME_ZONE)).toBe("01:13");
+  });
+
+  it("writes a card's day as 'jue 17'", () => {
+    expect(formatDay("2026-12-18T00:00:00.000Z", DEFAULT_TIME_ZONE, { weekday: "short", day: "numeric" })).toBe("jue 17");
+  });
 });
