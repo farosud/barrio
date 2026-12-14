@@ -126,7 +126,7 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
           <h2 className="text-lg font-semibold lowercase">límite de invitaciones</h2>
           <p className="text-sm text-text-muted">
             con el límite activo, cada miembro puede sumar hasta 5 personas por mes con su link y cada host de
-            confianza hasta 20; organizadores y admins no tienen límite (spec 3.5). apagarlo saca el límite para
+            confianza hasta 20; organizadores y admins no tienen límite. apagarlo saca el límite para
             toda la comunidad.
           </p>
           <form action={setInviteLimitsEnabledAction} className="space-y-2">

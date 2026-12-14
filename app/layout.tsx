@@ -19,8 +19,11 @@ export const metadata: Metadata = {
 
 // Ticket 024: app/manifest.ts is linked by Next on its own; this is the
 // matching browser chrome color (--bg-base in globals.css).
+// viewportFit "cover" is what makes env(safe-area-inset-*) non-zero on iPhone:
+// without it the tab bar and sticky buttons never clear the home indicator.
 export const viewport: Viewport = {
   themeColor: "#0d0d0f",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

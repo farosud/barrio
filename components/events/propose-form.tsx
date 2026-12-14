@@ -159,7 +159,8 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
 
   const outcome = type ? getEventPermission(role, type) : null;
   const needsChecklist = type ? requiresSafetyChecklist(role, type) : false;
-  const submitLabel = outcome === "publish" ? "publicar en faro" : "enviar a revisión";
+  const communityLabel = communityName.toLowerCase();
+  const submitLabel = outcome === "publish" ? "publicar en " + communityLabel : "enviar a revisión";
 
   const checklistComplete = useMemo(
     () => SAFETY_CHECKLIST_ITEMS.every((item) => checklistCheckedIds.includes(item.id)),
@@ -381,7 +382,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
       <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <div className="text-3xl text-success">✓</div>
         <h1 className="text-title-1 lowercase">
-          {first?.status === "published" ? "publicado en faro" : "enviado a revisión"}
+          {first?.status === "published" ? "publicado en " + communityLabel : "enviado a revisión"}
         </h1>
         <p className="text-text-muted">
           &quot;{title.toLowerCase()}&quot; {first?.status === "published" ? "ya está en el feed." : "quedó en la cola de los organizadores."}
