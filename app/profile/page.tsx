@@ -11,6 +11,9 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberCommunities } from "@/lib/communities/service";
+import { CommunityLinks } from "@/components/communities/community-links";
+import { countPendingApprovals } from "@/lib/approvals/pending-count";
+import { canApprove } from "@/lib/policy";
 import { unreadLabel } from "@/lib/notifications/inbox";
 import { getUnreadCount } from "@/lib/notifications/inbox-service";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
@@ -73,9 +76,13 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   // The tab bar needs a community to link "semana"/"mis planes"/"proponer"
   // into, but /profile has none in its own URL - use the member's
   // current/first one (communitySlug falls back to "/" when there is none).
-  const communities = await getMemberCommunities(supabase);
+  const communities = await getMemberCommunities(supabase, data.user.id);
   const communitySlug = communities[0]?.slug ?? null;
   const reliability = await getMyReliability(supabase);
+  const pendingByCommunity = await countPendingApprovals(
+    supabase,
+    communities.filter((c) => canApprove(c.role)).map((c) => c.id),
+  );
   // Same cached read the tab bar below uses (ticket 021) - one query per request.
   const unreadCount = await getUnreadCount();
 
@@ -102,10 +109,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-6 px-5 pt-10 pb-6">
+      <main className="flex-1 space-y-6 px-[22px] pt-10 pb-6">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
-          <h1 className="text-3xl font-semibold tracking-tight lowercase">
+          <h1 className="text-title-1 lowercase">
             {profile?.display_name || "sin nombre todavía"}
           </h1>
           <p className="text-text-muted">
@@ -115,6 +121,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         </header>
 
         <FormNotice message={savedNotice} />
+
+        <CommunityLinks communities={communities} pendingByCommunity={pendingByCommunity} />
 
         <Card className="space-y-3">
           <div className="flex items-baseline justify-between">

@@ -6,6 +6,7 @@ describe("panel errors", () => {
     expect(panelErrorCode(new Error("resolver un reporte requiere una nota"))).toBe("report_note");
     expect(panelErrorCode(new Error("cannot change your own role"))).toBe("role_self");
     expect(panelErrorCode(new Error("cannot demote the last admin of a community"))).toBe("role_last_admin");
+    expect(panelErrorCode(new Error("ya tiene ese rol"))).toBe("role_same");
     expect(panelErrorCode(new Error("connection reset"))).toBe("failed");
   });
 

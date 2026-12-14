@@ -36,8 +36,9 @@ export default async function PicksStepPage() {
       <div className="space-y-4">
         {picks.length === 0 ? (
           <p className="text-sm text-text-muted">
-            todavía no hay planes para mostrarte esta semana - en cuanto se publique alguno te va a aparecer en
-            esta semana.
+            {community
+              ? "todavía no hay planes para mostrarte esta semana - en cuanto se publique alguno te va a aparecer en esta semana."
+              : "todavía no sos parte de ninguna comunidad, así que no hay planes para mostrarte. al terminar vas a poder pegar un link de invitación o crear tu comunidad."}
           </p>
         ) : (
           picks.map((event) => (

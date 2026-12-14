@@ -32,6 +32,7 @@ const PANEL_ERRORS: PanelError[] = [
   { code: "promotion_admin", match: "solo un admin puede revisar las promociones", text: "solo un admin puede revisar las promociones." },
   { code: "promotion_off", match: "la promoción automática está apagada en esta comunidad", text: "la promoción automática está apagada: pasala a automática para revisar." },
   { code: "promotion_mode", match: "modo de promoción inválido", text: "ese modo de promoción no existe." },
+  { code: "role_same", match: "ya tiene ese rol", text: "esa persona ya tiene ese rol." },
   { code: "role_denied", match: "not allowed to", text: "con tu rol no podés hacer ese cambio." },
   { code: "role_self", match: "cannot change your own role", text: "no podés cambiar tu propio rol." },
   { code: "role_last_admin", match: "last admin", text: "no podés dejar a la comunidad sin admin." },

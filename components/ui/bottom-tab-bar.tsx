@@ -1,11 +1,12 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatUnreadBadge, unreadLabel } from "@/lib/notifications/inbox";
 
 /** Everything the tab bar can mark active. Pages that aren't one of these
  * four (event detail, queue, invites, feedback) pass no `active` at all -
  * highlighting the closest guess would just as often be wrong (see
  * docs/STATUS.md, ticket 015). */
-export type BottomTabKey = "semana" | "mis-planes" | "proponer" | "perfil";
+export type BottomTabKey = "semana" | "planes" | "proponer" | "perfil";
 
 export type BottomTabBarProps = {
   active?: BottomTabKey;
@@ -17,71 +18,119 @@ export type BottomTabBarProps = {
    * on "vos". Pages don't pass this themselves: they render
    * components/notifications/member-tab-bar.tsx, which reads it once. */
   unreadCount?: number;
+  /** Plans waiting for this member's approval (organizers and admins), shown as a dot on "vos" when nothing is unread. */
+  pendingApprovals?: number;
   className?: string;
 };
 
-type LinkTab = { key: BottomTabKey; label: string; href: string; unreadCount?: number };
+type LinkTab = { key: BottomTabKey; label: string; href: string; icon: ReactNode };
 
-const TAB_CLASSNAME =
-  "flex flex-1 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-warm";
+const ICON_PROPS = {
+  "aria-hidden": true,
+  viewBox: "0 0 24 24",
+  className: "h-6 w-6",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.8,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+const ICONS = {
+  semana: (
+    <svg {...ICON_PROPS}>
+      <rect x="3.5" y="5" width="17" height="15" rx="3" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  ),
+  planes: (
+    <svg {...ICON_PROPS}>
+      <path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1Z" />
+    </svg>
+  ),
+  proponer: (
+    <svg {...ICON_PROPS} strokeWidth={2.2}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
+  perfil: (
+    <svg {...ICON_PROPS}>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  ),
+};
 
 /**
- * Order: semana, mis planes, proponer, explorar (disabled - P1), vos.
- * explorar has no route yet (search/discovery is explicitly out of scope
- * for ticket 015), so it renders as a disabled, non-focusable label with
- * a "pronto" tag instead of a dead or fake link.
+ * The fixed bottom bar (spec section 2): semana, planes, proponer (center)
+ * and vos. "explorar" comes back as a tab when search ships (P1). Renders
+ * its own spacer so the last bit of every page scrolls clear of the bar.
  */
-export function BottomTabBar({ active, communitySlug = null, unreadCount = 0, className = "" }: BottomTabBarProps) {
+export function BottomTabBar({ active, communitySlug = null, unreadCount = 0, pendingApprovals = 0, className = "" }: BottomTabBarProps) {
   const base = communitySlug ? `/c/${communitySlug}` : "/";
 
   const tabs: LinkTab[] = [
-    { key: "semana", label: "semana", href: base },
-    { key: "mis-planes", label: "mis planes", href: communitySlug ? `${base}/planes/proximos` : "/" },
-    { key: "proponer", label: "proponer", href: communitySlug ? `${base}/propose` : "/" },
-    { key: "perfil", label: "vos", href: "/profile", unreadCount },
+    { key: "semana", label: "semana", href: base, icon: ICONS.semana },
+    { key: "planes", label: "planes", href: communitySlug ? `${base}/planes/proximos` : "/", icon: ICONS.planes },
+    { key: "proponer", label: "proponer", href: communitySlug ? `${base}/propose` : "/", icon: ICONS.proponer },
+    { key: "perfil", label: "vos", href: "/profile", icon: ICONS.perfil },
   ];
 
   return (
-    <nav
-      aria-label="navegación principal"
-      className={`flex items-center justify-between border-t border-white/10 bg-bg-sheet px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] ${className}`}
-    >
-      <TabLink tab={tabs[0]} isActive={active === tabs[0].key} />
-      <TabLink tab={tabs[1]} isActive={active === tabs[1].key} />
-      <span aria-disabled="true" className={`${TAB_CLASSNAME} text-text-muted/50`}>
-        <span>explorar</span>
-        <span className="text-[10px] font-normal text-text-muted/70">pronto</span>
-      </span>
-      <TabLink tab={tabs[2]} isActive={active === tabs[2].key} />
-      <TabLink tab={tabs[3]} isActive={active === tabs[3].key} />
-    </nav>
+    <>
+      <div aria-hidden="true" className="h-[calc(72px+env(safe-area-inset-bottom))] shrink-0" />
+      <nav
+        aria-label="navegación principal"
+        className={`fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] items-stretch justify-around border-t border-line bg-bg-sheet/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl ${className}`}
+      >
+        {tabs.map((tab) => (
+          <TabLink
+            key={tab.key}
+            tab={tab}
+            isActive={active === tab.key}
+            unreadCount={tab.key === "perfil" ? unreadCount : 0}
+            pendingApprovals={tab.key === "perfil" ? pendingApprovals : 0}
+          />
+        ))}
+      </nav>
+    </>
   );
 }
 
-function TabLink({ tab, isActive }: { tab: LinkTab; isActive: boolean }) {
-  const unread = tab.unreadCount ?? 0;
-  const badge = formatUnreadBadge(unread);
+function TabLink({ tab, isActive, unreadCount, pendingApprovals }: { tab: LinkTab; isActive: boolean; unreadCount: number; pendingApprovals: number }) {
+  const badge = formatUnreadBadge(unreadCount);
+  const isCenter = tab.key === "proponer";
+  const extra = [badge ? unreadLabel(unreadCount) : null, pendingApprovals > 0 ? `${pendingApprovals} para aprobar` : null].filter(Boolean);
   return (
     <Link
       href={tab.href}
       aria-current={isActive ? "page" : undefined}
       // With unread notices the accessible name spells the count out
       // ("vos, 3 avisos sin leer"); the visual badge itself is aria-hidden.
-      aria-label={badge ? `${tab.label}, ${unreadLabel(unread)}` : undefined}
-      className={`${TAB_CLASSNAME} ${isActive ? "text-highlight" : "text-text-muted"}`}
+      aria-label={extra.length > 0 ? `${tab.label}, ${extra.join(", ")}` : undefined}
+      className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-warm ${
+        isActive ? "text-text-primary" : "text-text-muted hover:text-text-primary"
+      }`}
     >
-      <span className="relative">
-        {tab.label}
+      <span
+        className={`relative flex items-center justify-center ${
+          isCenter ? `h-8 w-12 rounded-full ${isActive ? "bg-white text-bg-base" : "bg-white/90 text-bg-base"}` : "h-8 w-8"
+        }`}
+      >
+        {tab.icon}
         {badge ? (
           <span
             aria-hidden="true"
             data-testid="unread-badge"
-            className="absolute -top-2 -right-5 min-w-[18px] rounded-full bg-accent-warm px-1 text-center text-[10px] leading-[18px] font-semibold text-bg-base"
+            className="absolute -top-1 -right-2 min-w-[18px] rounded-full bg-accent-warm px-1 text-center text-[10px] leading-[18px] font-semibold text-bg-base"
           >
             {badge}
           </span>
+        ) : pendingApprovals > 0 ? (
+          <span aria-hidden="true" data-testid="approvals-dot" className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-accent-warm ring-2 ring-bg-sheet" />
         ) : null}
       </span>
+      <span>{tab.label}</span>
     </Link>
   );
 }
