@@ -5,7 +5,7 @@ test("a non-staff logged-in member hitting /admin gets a 404", async ({ page }) 
   await joinFaroAndVerify(page, "admin-outsider");
 
   await page.goto("/admin");
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.getByText("no encontramos esa página")).toBeVisible();
 });
 
 test("platform staff can open /admin and suspend a member", async ({ browser }) => {
