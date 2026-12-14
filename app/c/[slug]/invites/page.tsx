@@ -4,6 +4,7 @@ import { CopyButton } from "@/components/invites/copy-button";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getCommunityBySlug } from "@/lib/communities/service";
 import { createInviteAction, revokeInviteAction, rotateInviteAction } from "@/lib/invites/actions";
 import { getMonthlyInviteQuota, inviteStatus, inviteStatusLabel, inviteUrl, listInvites } from "@/lib/invites/service";
@@ -30,8 +31,8 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
   const { error } = await searchParams;
 
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getUser();
-  if (!authData.user) redirect("/welcome");
+  const user = await getSessionUser(supabase);
+  if (!user) redirect("/welcome");
 
   const community = await getCommunityBySlug(supabase, slug);
   if (!community) redirect("/onboarding");

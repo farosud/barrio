@@ -4,6 +4,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { NoCommunityPanel } from "@/components/communities/no-community-panel";
 import { CancelAccountDeletionButton } from "@/components/account/cancel-deletion-button";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { needsOnboarding } from "@/lib/onboarding/steps";
 import { getMemberCommunities } from "@/lib/communities/service";
@@ -24,17 +25,24 @@ export const instant = false;
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (!data.user) {
+  if (!user) {
     redirect("/welcome");
   }
 
-  const { data: userRow } = await supabase
-    .from("users")
-    .select("email_verified_at, conduct_accepted_at, is_adult_confirmed, platform_suspended_at, deletion_requested_at")
-    .eq("id", data.user.id)
-    .single();
+  // Everything this hub decides on is read at once (it used to be five requests in a row); the screens below
+  // still come in the same order.
+  const [{ data: userRow }, suspensions, profilePrivate, communities] = await Promise.all([
+    supabase
+      .from("users")
+      .select("email_verified_at, conduct_accepted_at, is_adult_confirmed, platform_suspended_at, deletion_requested_at")
+      .eq("id", user.id)
+      .single(),
+    getMySuspensions(supabase),
+    getProfilePrivate(supabase, user.id),
+    getMemberCommunities(supabase, user.id),
+  ]);
 
   // Ticket p0g-12: a platform-wide suspension (platform_staff, spec 3.22)
   // comes before even the email-verification message - the clearest
@@ -42,7 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   // suspension already works below.
   if (userRow?.platform_suspended_at) {
     return (
-      <AuthShell title="tu cuenta está suspendida" subtitle={data.user.email ?? undefined}>
+      <AuthShell title="tu cuenta está suspendida" subtitle={user.email ?? undefined}>
         <p className="text-text-primary">
           el equipo de barrio suspendió tu cuenta. si pensás que es un error, escribinos.
         </p>
@@ -60,7 +68,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   // explicit "cancelar eliminación" button are the only way out of it.
   if (userRow?.deletion_requested_at) {
     return (
-      <AuthShell title="tu cuenta se va a borrar" subtitle={data.user.email ?? undefined}>
+      <AuthShell title="tu cuenta se va a borrar" subtitle={user.email ?? undefined}>
         <p className="text-text-primary">
           pediste eliminar tu cuenta. si no hacés nada, la vamos a borrar para siempre en 14 días desde que la
           pediste - podés recuperarla iniciando sesión de nuevo, o cancelarlo directamente acá.
@@ -73,7 +81,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   if (!userRow?.email_verified_at) {
     return (
-      <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
+      <AuthShell title="dale, ya casi" subtitle={user.email ?? undefined}>
         <p className="text-text-primary">
           todavía no confirmaste tu email - podés seguir mirando, pero vas a necesitar confirmarlo para anotarte a planes o
           proponer uno.
@@ -84,12 +92,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   // Ticket 023: a suspended member is outside every community until the
   // suspension ends (RLS), so say why instead of the "no community" screen.
-  const suspensions = await getMySuspensions(supabase);
   const firstSuspension = suspensions[0];
   if (firstSuspension) {
     const until = formatDay(firstSuspension.suspendedUntil, DEFAULT_TIME_ZONE, { day: "numeric", month: "long" });
     return (
-      <AuthShell title="estás suspendido por un tiempo" subtitle={data.user.email ?? undefined}>
+      <AuthShell title="estás suspendido por un tiempo" subtitle={user.email ?? undefined}>
         <p className="text-text-primary">
           tu acceso a {firstSuspension.communityName} está pausado hasta el {until}. si pensás que es un error, hablá con quien organiza la comunidad.
         </p>
@@ -108,12 +115,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     redirect("/conducta?next=%2F");
   }
 
-  const profilePrivate = await getProfilePrivate(supabase, data.user.id);
   if (needsOnboarding({ onboardingCompletedAt: profilePrivate?.onboarding_completed_at ?? null })) {
     redirect("/onboarding");
   }
 
-  const communities = await getMemberCommunities(supabase);
   const firstSlug = communities[0]?.slug;
   if (firstSlug) {
     redirect(`/c/${firstSlug}`);
@@ -125,7 +130,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   // has to be a screen with ways forward, not another redirect: paste an
   // invite link or code, create a community, or go to the profile.
   return (
-    <AuthShell title="todavía no sos parte de ninguna comunidad" subtitle={data.user.email ?? undefined}>
+    <AuthShell title="todavía no sos parte de ninguna comunidad" subtitle={user.email ?? undefined}>
       <NoCommunityPanel error={error === "invite_input"} />
     </AuthShell>
   );

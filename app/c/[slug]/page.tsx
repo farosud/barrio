@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { InboxBell } from "@/components/notifications/inbox-bell";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
@@ -63,9 +64,12 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
   const { slug } = await params;
   const { format, day } = await searchParams;
   const ctx = await requireCommunityMember(slug);
-  const communities = await getMemberCommunities(ctx.supabase, ctx.userId);
+  // Everything below depends only on who the member is and which community this is, so it is all read
+  // together instead of one request after another (the feed used to wait on seven in a row).
+  const communitiesRequest = getMemberCommunities(ctx.supabase, ctx.userId);
 
   if (!ctx.emailVerified) {
+    const communities = await communitiesRequest;
     return (
       <div className="flex flex-1 flex-col">
         <CommunitySwitcher communities={communities} currentSlug={slug} />
@@ -79,10 +83,30 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
     );
   }
 
+  const formatFilter: FormatFilter = format === "presencial" || format === "online" ? format : "todos";
+  const tz = ctx.communityTimeZone;
+
+  const today = new Date();
+  const weekDates = Array.from({ length: 7 }, (_, i) => new Date(today.getTime() + i * 24 * 60 * 60 * 1000));
+  const weekKeys = weekDates.map((d) => localDateKey(d, tz));
+  const dayFilter = day && weekKeys.includes(day) ? day : undefined;
+
   // Same cached read the tab bar below uses (ticket 021) - one query per request.
-  const unreadCount = await getUnreadCount();
-  const profilePrivate = await getProfilePrivate(ctx.supabase, ctx.userId);
-  const communityRules = await getCommunityRules(ctx.supabase, ctx.communityId);
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": ask now, not when the bar renders
+  const weekEventsRequest = listWeeklyFeed(ctx.supabase, ctx.communityId, ctx.userId, tz, { format: formatFilter });
+  // The member's RSVP per plan shown (design-03 pills). It needs the plan ids, so it is chained on the feed read.
+  const rsvpStatusesRequest = weekEventsRequest.then((week) => {
+    const shown = dayFilter ? week.filter((e) => localDateKey(new Date(e.startAt), tz) === dayFilter) : week;
+    return getMyRsvpStatuses(ctx.supabase, shown.map((e) => e.id), ctx.userId);
+  });
+  const [communities, unreadCount, profilePrivate, communityRules, weekEvents, rsvpStatuses] = await Promise.all([
+    communitiesRequest,
+    getUnreadCount(),
+    getProfilePrivate(ctx.supabase, ctx.userId),
+    getCommunityRules(ctx.supabase, ctx.communityId),
+    weekEventsRequest,
+    rsvpStatusesRequest,
+  ]);
   const handles: Partial<Record<SocialNetwork, string | null>> = {
     x: profilePrivate?.x_handle ?? null,
     github: profilePrivate?.github_handle ?? null,
@@ -93,19 +117,8 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
     (network) => SOCIAL_NETWORKS.find((n) => n.id === network)?.label ?? network,
   );
 
-  const formatFilter: FormatFilter = format === "presencial" || format === "online" ? format : "todos";
-  const tz = ctx.communityTimeZone;
-
-  const today = new Date();
-  const weekDates = Array.from({ length: 7 }, (_, i) => new Date(today.getTime() + i * 24 * 60 * 60 * 1000));
-  const weekKeys = weekDates.map((d) => localDateKey(d, tz));
-  const dayFilter = day && weekKeys.includes(day) ? day : undefined;
-
   // The whole week once (ranked), so the strip can show a dot per plan on every day; the day filter narrows it here.
-  const weekEvents = await listWeeklyFeed(ctx.supabase, ctx.communityId, ctx.userId, tz, { format: formatFilter });
   const events = dayFilter ? weekEvents.filter((e) => localDateKey(new Date(e.startAt), tz) === dayFilter) : weekEvents;
-  const rsvpStatuses = await getMyRsvpStatuses(ctx.supabase, events.map((e) => e.id), ctx.userId);
-
   const countByDay = new Map<string, number>();
   for (const e of weekEvents) {
     const key = localDateKey(new Date(e.startAt), tz);

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import Link from "next/link";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { BackBar } from "@/components/ui/page-header";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/lib/notifications/actions";
 import { groupByDay } from "@/lib/notifications/day-groups";
@@ -29,13 +31,14 @@ export const instant = false;
  */
 export default async function InboxPage() {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/welcome");
+  const user = await getSessionUser(supabase);
+  if (!user) redirect("/welcome");
 
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": ask now, not when the bar renders
   const [entries, unreadCount, communities] = await Promise.all([
     listInbox(supabase),
     getUnreadCount(),
-    getMemberCommunities(supabase),
+    getMemberCommunities(supabase, user.id),
   ]);
   // Same fallback as /profile: this page has no community in its URL.
   const communitySlug = communities[0]?.slug ?? null;

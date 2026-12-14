@@ -20,7 +20,7 @@ export const instant = false;
  */
 export default async function PicksStepPage() {
   const { supabase, userId } = await requireVerifiedMember();
-  const memberships = await getMemberCommunities(supabase);
+  const memberships = await getMemberCommunities(supabase, userId);
   const community = memberships[0] ? await getCommunityBySlug(supabase, memberships[0].slug) : null;
   const picks = community ? pickFirstWeek(await listWeeklyFeed(supabase, community.id, userId, community.timeZone)) : [];
 

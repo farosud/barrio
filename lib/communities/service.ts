@@ -21,40 +21,30 @@ export type Community = {
 
 /**
  * Every community the signed-in caller belongs to, for the community
- * switcher (ticket 005, mockup 08). RLS already scopes `memberships` and
- * `communities` to the caller's own rows. Two plain selects (rather than
- * one embedded `communities(...)` select) to keep the result shape simple
- * and avoid guessing the join cardinality without generated DB types.
+ * switcher (ticket 005, mockup 08). RLS already scopes memberships and
+ * communities to the caller's own rows. One request: each membership with
+ * its community embedded (it used to be two requests one after the other).
+ * A membership whose community RLS hides is skipped.
  */
+// Organizers and admins can read every membership in their community (panel). Callers that read the role pass
+// their user id, so another member's row can't be taken for theirs.
 export async function getMemberCommunities(supabase: SupabaseServerClient, userId?: string): Promise<MemberCommunity[]> {
-  // Organizers and admins can read every membership in their community
-  // (panel). Callers that read the role pass their user id, so another
-  // member's row can't overwrite theirs in the map below.
-  let membershipsQuery = supabase.from("memberships").select("community_id, role");
-  if (userId) membershipsQuery = membershipsQuery.eq("user_id", userId);
-  const { data: memberships, error: membershipsError } = await membershipsQuery.order("created_at", { ascending: true });
-  if (membershipsError) throw new Error(membershipsError.message);
-  if (!memberships || memberships.length === 0) return [];
+  let query = supabase.from("memberships").select("role, communities(id, slug, name)");
+  if (userId) query = query.eq("user_id", userId);
+  const { data, error } = await query.order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
 
-  const roleByCommunityId = new Map(memberships.map((m) => [m.community_id as string, m.role as MemberRole]));
-
-  const { data: communities, error: communitiesError } = await supabase
-    .from("communities")
-    .select("id, slug, name")
-    .in("id", [...roleByCommunityId.keys()]);
-  if (communitiesError) throw new Error(communitiesError.message);
-
-  const communityById = new Map((communities ?? []).map((c) => [c.id as string, c]));
-
-  return [...roleByCommunityId.keys()]
-    .map((communityId) => communityById.get(communityId))
-    .filter((community): community is NonNullable<typeof community> => community !== undefined)
-    .map((community) => ({
-      id: community.id,
-      slug: community.slug,
-      name: community.name,
-      role: roleByCommunityId.get(community.id) as MemberRole,
-    }));
+  type CommunityEmbed = { id: string; slug: string; name: string };
+  type Row = { role: string; communities: CommunityEmbed | CommunityEmbed[] | null };
+  const seen = new Set<string>();
+  const result: MemberCommunity[] = [];
+  for (const row of (data ?? []) as Row[]) {
+    const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
+    if (!community || seen.has(community.id)) continue;
+    seen.add(community.id);
+    result.push({ id: community.id, slug: community.slug, name: community.name, role: row.role as MemberRole });
+  }
+  return result;
 }
 
 /** A community by slug, or null if it doesn't exist or the caller isn't a member (RLS). */

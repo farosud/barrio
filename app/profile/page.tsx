@@ -13,8 +13,9 @@ import { FrostedCard } from "@/components/ui/frosted-card";
 import { ListRow } from "@/components/ui/list-row";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 import { getMemberCommunities } from "@/lib/communities/service";
-import { countPendingApprovals } from "@/lib/approvals/pending-count";
+import { countPendingApprovals, getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import { canApprove } from "@/lib/policy";
 import { unreadLabel } from "@/lib/notifications/inbox";
 import { getUnreadCount } from "@/lib/notifications/inbox-service";
@@ -51,27 +52,33 @@ const SAVED_MESSAGE: Record<string, string> = {
 export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (!data.user) {
+  if (!user) {
     redirect("/welcome");
   }
 
-  const [profile, profilePrivate, communities, unreadCount] = await Promise.all([
-    getProfile(supabase, data.user.id),
-    getProfilePrivate(supabase, data.user.id),
-    getMemberCommunities(supabase, data.user.id),
+  // Independent reads go out together. "tus planes" and the pending counts need the member's communities,
+  // so they are chained on that read instead of waiting for it in a second step.
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": ask now, not when the bar renders
+  const communitiesRequest = getMemberCommunities(supabase, user.id);
+  const hostedPlansRequest = communitiesRequest.then((list) => (list[0] ? listHostedPlans(supabase, user.id, list[0].id) : null));
+  const pendingRequest = communitiesRequest.then((list) =>
+    countPendingApprovals(
+      supabase,
+      list.filter((c) => canApprove(c.role)).map((c) => c.id),
+    ),
+  );
+  const [profile, profilePrivate, communities, unreadCount, hostedPlans, pendingByCommunity] = await Promise.all([
+    getProfile(supabase, user.id),
+    getProfilePrivate(supabase, user.id),
+    communitiesRequest,
     getUnreadCount(),
+    hostedPlansRequest,
+    pendingRequest,
   ]);
   const communitySlug = communities[0]?.slug ?? null;
   const hostedCommunity = communities[0] ?? null;
-  const [hostedPlans, pendingByCommunity] = await Promise.all([
-    hostedCommunity ? listHostedPlans(supabase, data.user.id, hostedCommunity.id) : null,
-    countPendingApprovals(
-      supabase,
-      communities.filter((c) => canApprove(c.role)).map((c) => c.id),
-    ),
-  ]);
   const hostedShown = hostedPlans ? [...hostedPlans.pending, ...hostedPlans.upcoming].slice(0, 5) : [];
   const organizerRows = organizerRowsFor(communities, pendingByCommunity);
 
@@ -105,7 +112,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     <div className="flex flex-1 flex-col">
       <main className="flex-1 space-y-8 px-[22px] pt-[max(32px,env(safe-area-inset-top))] pb-8">
         <header className="flex flex-col items-center gap-3 text-center">
-          <Avatar name={name} seed={data.user.id} size={96} />
+          <Avatar name={name} seed={user.id} size={96} />
           <div className="space-y-1">
             <h1 className="text-title-1 lowercase">{name}</h1>
             <p className="text-meta text-text-sub">{where || "sin ciudad todavía"}</p>

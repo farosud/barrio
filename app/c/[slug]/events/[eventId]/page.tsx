@@ -1,3 +1,5 @@
+import { getUnreadCount } from "@/lib/notifications/inbox-service";
+import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
@@ -121,83 +123,136 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     series_skipped: seriesSkipped,
   } = await searchParams;
   const ctx = await requireCommunityMember(slug);
-  const [event] = await Promise.all([
-    getEventDetail(ctx.supabase, eventId),
+  const cohostQuery = (cohostQ ?? "").slice(0, 60);
+
+  // Everything the page shows is started now and awaited once. Reads that need the plan are chained on its
+  // promise, so the page waits for the longest chain (about three requests) instead of for every request in
+  // turn (it used to be eleven in a row). Same data, same rules, only the order of asking changed.
+  //
+  // P0G-14: a cheap, best-effort freshness check for this one plan's waitlist offers - the hourly cron
+  // (run_waitlist_cron) stays the source of truth; see lib/waitlist/service.ts's syncEventWaitlist(). It does
+  // nothing for a plan that is not published and never throws; the reads it can change wait for it.
+  const waitlistSynced = syncEventWaitlist(ctx.supabase, eventId);
+  const eventRequest = getEventDetail(ctx.supabase, eventId, ctx.userId);
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": also asked for now
+  void getUnreadCount(); // the tab bar reads the same cached value; ask for it now instead of when it renders
+
+  const goingCountRequest = waitlistSynced.then(() => getGoingCount(ctx.supabase, eventId));
+  const myRsvpRequest = waitlistSynced.then(() => getMyRsvp(ctx.supabase, eventId, ctx.userId));
+  const memberSignalsRequest = getMemberSignals(ctx.supabase, ctx.userId);
+  const feedbackSubmittedRequest = hasSubmittedFeedback(ctx.supabase, eventId, ctx.userId);
+  const managesEventRequest = Promise.resolve(ctx.supabase.rpc("manages_event", { event_id: eventId, user_id: ctx.userId }));
+  // "avisar a los invitados" (ticket 025). The list is a plain RLS read: it comes back empty for anyone who is
+  // neither a going/maybe guest nor someone who manages the plan, and never includes an author the reader has a
+  // block with. The compose form is only for host, co-hosts, organizers and admins (lib/policy's canAnnounce) on a
+  // published plan that has not ended - post_event_announcement() re-checks all of it.
+  const announcementsRequest = listEventAnnouncements(ctx.supabase, eventId);
+  const isCohostRequest = isEventCohost(ctx.supabase, eventId, ctx.userId);
+  const cohostsRequest = listCohosts(ctx.supabase, eventId);
+
+  const approvalRequest = eventRequest.then((plan) =>
+    plan && plan.hostId === ctx.userId && plan.status !== "published" ? getApprovalStatus(ctx.supabase, plan.id) : null,
+  );
+  const scoutSummaryRequest = eventRequest.then((plan) =>
+    plan && plan.hostId === ctx.userId && plan.audience === "scout" ? getScoutInviteSummary(ctx.supabase, plan.id) : null,
+  );
+  const myScoutInviteRequest = eventRequest.then((plan) =>
+    plan && plan.hostId !== ctx.userId && plan.audience === "scout" ? getMyScoutInvite(ctx.supabase, plan.id, ctx.userId) : null,
+  );
+  const waitlistOfferRequest = Promise.all([eventRequest, myRsvpRequest]).then(([plan, rsvp]) =>
+    plan?.status === "published" && rsvp === "waitlist" ? getMyWaitlistOffer(ctx.supabase, plan.id, ctx.userId) : null,
+  );
+  const goingPromptRequest = Promise.all([eventRequest, myRsvpRequest]).then(([plan, rsvp]) =>
+    plan?.status === "published" && rsvp === "going" ? getMyGoingConfirmationPrompt(ctx.supabase, plan.id, ctx.userId) : null,
+  );
+  // "quién va" (ticket 014): block/report entry points on the attendee list, not just the host line. Reuses
+  // ticket 009's attendee RPC (already excludes blocked people and self), gated the same way its only existing
+  // caller (the feedback form's see-again picker) is.
+  const attendeesRequest = myRsvpRequest.then((rsvp) => (canSeeAttendeeList(rsvp) ? getEventAttendees(ctx.supabase, eventId) : []));
+  const feedbackAggregateRequest = managesEventRequest.then((result) =>
+    canViewFeedbackAggregate({ managesEvent: Boolean(result.data) }) ? getFeedbackAggregate(ctx.supabase, eventId) : null,
+  );
+  const announcementsRemainingRequest = Promise.all([eventRequest, isCohostRequest]).then(([plan, cohost]) =>
+    plan &&
+    canAnnounce({ role: ctx.role, isHost: plan.hostId === ctx.userId, isCohost: plan.hostId === ctx.userId ? false : cohost }) &&
+    announcementClosedReason({ status: plan.status, startAt: plan.startAt, endAt: plan.endAt }) === null
+      ? getAnnouncementsRemaining(ctx.supabase, plan.id)
+      : 0,
+  );
+  // "editar plan" / "cancelar plan" (ticket 013): host, co-hosts, organizers and admins - manages_event() is the
+  // exact same set lib/policy's canManageEvent() mirrors, so there's no need to re-derive it here.
+  const hostSummaryRequest = Promise.all([eventRequest, managesEventRequest]).then(([plan, result]) =>
+    plan && plan.status === "published" && Boolean(result.data) ? getHostSummary(ctx.supabase, plan.id) : null,
+  );
+  const seriesDatesRequest = eventRequest.then((plan) =>
+    plan && plan.repeatGroupId ? listSeriesDates(ctx.supabase, ctx.communityId, plan.repeatGroupId) : [],
+  );
+  const cohostCandidatesRequest = Promise.all([eventRequest, managesEventRequest]).then(([plan, result]) =>
+    plan && Boolean(result.data) && EDITABLE_STATUSES.has(plan.status) && cohostQuery.trim().length >= 2
+      ? searchCohostCandidates(ctx.supabase, plan.id, cohostQuery)
+      : [],
+  );
+
+  const [
+    event,
+    approval,
+    goingCount,
+    myRsvp,
+    memberSignals,
+    scoutSummary,
+    myScoutInvite,
+    submittedFeedback,
+    managesEventResult,
+    myWaitlistOffer,
+    myGoingConfirmationPrompt,
+    attendees,
+    feedbackAggregate,
+    announcements,
+    cohostRow,
+    announcementsRemaining,
+    cohosts,
+    cohostCandidates,
+    seriesDates,
+    hostSummary,
+  ] = await Promise.all([
+    eventRequest,
+    approvalRequest,
+    goingCountRequest,
+    myRsvpRequest,
+    memberSignalsRequest,
+    scoutSummaryRequest,
+    myScoutInviteRequest,
+    feedbackSubmittedRequest,
+    managesEventRequest,
+    waitlistOfferRequest,
+    goingPromptRequest,
+    attendeesRequest,
+    feedbackAggregateRequest,
+    announcementsRequest,
+    isCohostRequest,
+    announcementsRemainingRequest,
+    cohostsRequest,
+    cohostCandidatesRequest,
+    seriesDatesRequest,
+    hostSummaryRequest,
   ]);
 
   if (!event || event.communityId !== ctx.communityId) {
     notFound();
   }
 
-  // P0G-14: a cheap, best-effort freshness check for this one plan's
-  // waitlist offers before reading myWaitlistOffer below - the hourly
-  // cron (run_waitlist_cron) stays the source of truth; see
-  // lib/waitlist/service.ts's syncEventWaitlist().
-  if (event.status === "published") {
-    await syncEventWaitlist(ctx.supabase, event.id);
-  }
-
   const isHost = event.hostId === ctx.userId;
-  const approval = isHost && event.status !== "published" ? await getApprovalStatus(ctx.supabase, event.id) : null;
   const isScouted = event.audience === "scout";
-
-  const [goingCount, myRsvp, memberSignals, scoutSummary, myScoutInvite] = await Promise.all([
-    getGoingCount(ctx.supabase, event.id),
-    getMyRsvp(ctx.supabase, event.id, ctx.userId),
-    getMemberSignals(ctx.supabase, ctx.userId),
-    isHost && isScouted ? getScoutInviteSummary(ctx.supabase, event.id) : Promise.resolve(null),
-    !isHost && isScouted ? getMyScoutInvite(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
-  ]);
-
-  const [feedbackAlreadySubmitted, managesEventResult, myWaitlistOffer, myGoingConfirmationPrompt] = await Promise.all([
-    event.status === "published" ? hasSubmittedFeedback(ctx.supabase, event.id, ctx.userId) : Promise.resolve(false),
-    ctx.supabase.rpc("manages_event", { event_id: event.id, user_id: ctx.userId }),
-    event.status === "published" && myRsvp === "waitlist" ? getMyWaitlistOffer(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
-    event.status === "published" && myRsvp === "going" ? getMyGoingConfirmationPrompt(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
-  ]);
+  const isCohost = isHost ? false : cohostRow;
+  const feedbackAlreadySubmitted = event.status === "published" ? submittedFeedback : false;
   const feedbackWindowOpen = isFeedbackWindowOpen({ startAt: event.startAt, endAt: event.endAt });
   const canLeaveFeedback = canSubmitFeedback({ rsvpStatus: myRsvp, alreadySubmitted: feedbackAlreadySubmitted, windowOpen: feedbackWindowOpen });
-
-  const feedbackAggregate = canViewFeedbackAggregate({ managesEvent: Boolean(managesEventResult.data) })
-    ? await getFeedbackAggregate(ctx.supabase, event.id)
-    : null;
-
-  // "quién va" (ticket 014): block/report entry points on the attendee
-  // list, not just the host line. Reuses ticket 009's attendee RPC
-  // (already excludes blocked people and self), gated the same way its
-  // only existing caller (the feedback form's see-again picker) is.
-  const attendees = canSeeAttendeeList(myRsvp) ? await getEventAttendees(ctx.supabase, event.id) : [];
-
-  // "editar plan" / "cancelar plan" (ticket 013): host, co-hosts,
-  // organizers and admins - manages_event() (already called above for the
-  // feedback-aggregate gate) is the exact same set lib/policy's
-  // canManageEvent() mirrors, so there's no need to re-derive it here.
   const canEditOrCancel = Boolean(managesEventResult.data) && EDITABLE_STATUSES.has(event.status);
-
-  // "avisar a los invitados" (ticket 025). The list is a plain RLS read:
-  // it comes back empty for anyone who is neither a going/maybe guest nor
-  // someone who manages the plan, and never includes an author the reader
-  // has a block with. The compose form is only for host, co-hosts,
-  // organizers and admins (lib/policy's canAnnounce) on a published plan
-  // that has not ended - post_event_announcement() re-checks all of it.
-  const [announcements, isCohost] = await Promise.all([
-    listEventAnnouncements(ctx.supabase, event.id),
-    isHost ? Promise.resolve(false) : isEventCohost(ctx.supabase, event.id, ctx.userId),
-  ]);
   const canSendAnnouncement =
     canAnnounce({ role: ctx.role, isHost, isCohost }) &&
     announcementClosedReason({ status: event.status, startAt: event.startAt, endAt: event.endAt }) === null;
-  const announcementsRemaining = canSendAnnouncement ? await getAnnouncementsRemaining(ctx.supabase, event.id) : 0;
-  const cohostQuery = (cohostQ ?? "").slice(0, 60);
-  const [cohosts, cohostCandidates] = await Promise.all([
-    listCohosts(ctx.supabase, event.id),
-    canEditOrCancel && cohostQuery.trim().length >= 2 ? searchCohostCandidates(ctx.supabase, event.id, cohostQuery) : Promise.resolve([]),
-  ]);
-  const seriesDates = event.repeatGroupId ? await listSeriesDates(ctx.supabase, ctx.communityId, event.repeatGroupId) : [];
   // Host and co-hosts see a summary of their guests instead of the member RSVP buttons and the
-  // "por qué te recomendamos" card (organizers/admins keep the member view, they can RSVP too).
   const organizesThis = isHost || isCohost;
-  const hostSummary = event.status === "published" && Boolean(managesEventResult.data) ? await getHostSummary(ctx.supabase, event.id) : null;
   const renderedAt = new Date();
 
   const feedShape = {
