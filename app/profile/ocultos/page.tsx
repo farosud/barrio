@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
@@ -9,6 +8,7 @@ import { unhideFromFeedAction } from "@/lib/feed/hide-actions";
 import { getLessTypes } from "@/lib/feed/less";
 import { restoreTypeAction } from "@/lib/feed/less-actions";
 import { EVENT_TYPE_LABELS } from "@/lib/events/labels";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's own hides per request - never prerendered.
 export const instant = false;
@@ -24,12 +24,11 @@ export default async function HiddenPage({ searchParams }: HiddenPageProps) {
   const [items, lessTypes] = await Promise.all([listHiddenItems(supabase, data.user.id), getLessTypes(supabase, data.user.id)]);
 
   return (
-    <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
+    <>
+    <BackBar href={"/profile"} />
+    <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
       <header className="space-y-1">
-        <p className="font-mono text-xs tracking-widest text-text-muted uppercase">
-          <Link href="/profile">tu perfil</Link> · ocultos
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight lowercase">lo que ocultaste del feed</h1>
+        <h1 className="text-title-2 lowercase">lo que ocultaste del feed</h1>
         <p className="text-text-muted">planes y anfitriones que no querés ver en tu semana. podés volver a mostrarlos cuando quieras.</p>
       </header>
       {restored ? <FormNotice message="listo, vuelve a aparecer en tu feed." /> : null}
@@ -55,5 +54,6 @@ export default async function HiddenPage({ searchParams }: HiddenPageProps) {
         </Card>
       ))}
     </main>
+    </>
   );
 }

@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Chip } from "@/components/ui/chip";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { AnnouncementForm } from "@/components/events/announcement-form";
 import { RsvpButtons } from "@/components/events/rsvp-buttons";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail, isEventCohost } from "@/lib/events/service";
 import { getCoverSignedUrl } from "@/lib/events/cover-url";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
@@ -44,6 +43,7 @@ import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
 import { LocalTimeHint } from "@/components/ui/local-time-hint";
 import { answerGoingConfirmationFormAction, claimWaitlistOfferFormAction } from "@/lib/waitlist/actions";
 import { getMyGoingConfirmationPrompt, getMyWaitlistOffer, syncEventWaitlist } from "@/lib/waitlist/service";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -120,7 +120,6 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   // nothing for a plan that is not published and never throws; the reads it can change wait for it.
   const waitlistSynced = syncEventWaitlist(ctx.supabase, eventId);
   const eventRequest = getEventDetail(ctx.supabase, eventId, ctx.userId);
-  const communitiesRequest = getMemberCommunities(ctx.supabase);
   void getUnreadCount(); // the tab bar reads the same cached value; ask for it now instead of when it renders
 
   const goingCountRequest = waitlistSynced.then(() => getGoingCount(ctx.supabase, eventId));
@@ -174,7 +173,6 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   );
 
   const [
-    communities,
     event,
     approval,
     goingCount,
@@ -194,7 +192,6 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     cohosts,
     cohostCandidates,
   ] = await Promise.all([
-    communitiesRequest,
     eventRequest,
     approvalRequest,
     goingCountRequest,
@@ -252,15 +249,14 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+      <BackBar href={`/c/${slug}`} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed URL from a private bucket, nothing for next/image to optimize
           <img src={coverUrl} alt="" className="aspect-[16/9] w-full rounded-2xl object-cover" />
         ) : null}
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">{EVENT_TYPE_LABELS[event.type]}</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">{event.title}</h1>
+          <h1 className="text-title-2 lowercase">{event.title}</h1>
           <p className="text-text-muted">
             {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
             {formatClock(startDate, ctx.communityTimeZone)}
@@ -271,11 +267,12 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         </header>
 
         <div className="flex flex-wrap gap-2">
-          {event.locationType !== "in_person" ? <Chip selected>{LOCATION_TYPE_LABELS[event.locationType]}</Chip> : null}
-          <Chip>
+          {event.locationType !== "in_person" ? <Badge tone="accent">{LOCATION_TYPE_LABELS[event.locationType]}</Badge> : null}
+          <Badge>{EVENT_TYPE_LABELS[event.type]}</Badge>
+          <Badge>
             {goingCount} de {event.maxPeople}
-          </Chip>
-          {event.status !== "published" ? <Chip>{STATUS_LABELS[event.status] ?? event.status}</Chip> : null}
+          </Badge>
+          {event.status !== "published" ? <Badge tone="warning">{STATUS_LABELS[event.status] ?? event.status}</Badge> : null}
         </div>
 
         {event.description ? <p className="text-text-primary">{event.description}</p> : null}

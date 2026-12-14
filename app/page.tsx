@@ -41,7 +41,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       .single(),
     getMySuspensions(supabase),
     getProfilePrivate(supabase, user.id),
-    getMemberCommunities(supabase),
+    getMemberCommunities(supabase, user.id),
   ]);
 
   // Ticket p0g-12: a platform-wide suspension (platform_staff, spec 3.22)

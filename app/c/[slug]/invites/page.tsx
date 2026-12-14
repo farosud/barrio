@@ -1,16 +1,16 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CopyButton } from "@/components/invites/copy-button";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
-import { getCommunityBySlug, getMemberCommunities } from "@/lib/communities/service";
+import { getCommunityBySlug } from "@/lib/communities/service";
 import { createInviteAction, revokeInviteAction, rotateInviteAction } from "@/lib/invites/actions";
 import { getMonthlyInviteQuota, inviteStatus, inviteStatusLabel, inviteUrl, listInvites } from "@/lib/invites/service";
 import { inviteQuotaMessage } from "@/lib/policy";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, community and invites per request - never prerendered.
 export const instant = false;
@@ -37,8 +37,7 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
   const community = await getCommunityBySlug(supabase, slug);
   if (!community) redirect("/onboarding");
 
-  const [communities, invites, quota] = await Promise.all([
-    getMemberCommunities(supabase),
+  const [invites, quota] = await Promise.all([
     listInvites(supabase, community.id),
     getMonthlyInviteQuota(supabase, community.id),
   ]);
@@ -49,11 +48,10 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+      <BackBar href={"/profile"} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">barrio</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">invitaciones a {community.name}</h1>
+          <h1 className="text-title-2 lowercase">invitaciones a {community.name}</h1>
           <p className="text-text-muted">compartí tu link para sumar gente a {community.name}.</p>
         </header>
 

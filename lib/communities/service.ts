@@ -26,11 +26,12 @@ export type Community = {
  * its community embedded (it used to be two requests one after the other).
  * A membership whose community RLS hides is skipped.
  */
-export async function getMemberCommunities(supabase: SupabaseServerClient): Promise<MemberCommunity[]> {
-  const { data, error } = await supabase
-    .from("memberships")
-    .select("role, communities(id, slug, name)")
-    .order("created_at", { ascending: true });
+// Organizers and admins can read every membership in their community (panel). Callers that read the role pass
+// their user id, so another member's row can't be taken for theirs.
+export async function getMemberCommunities(supabase: SupabaseServerClient, userId?: string): Promise<MemberCommunity[]> {
+  let query = supabase.from("memberships").select("role, communities(id, slug, name)");
+  if (userId) query = query.eq("user_id", userId);
+  const { data, error } = await query.order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
 
   type CommunityEmbed = { id: string; slug: string; name: string };

@@ -103,6 +103,8 @@ test("an organizer resolves a report with a note and changes a member's role", a
   // The history on the panel home shows what happened.
   await organizerPage.goto("/c/faro/panel");
   await expect(organizerPage.getByText("suspensión", { exact: false }).first()).toBeVisible();
+  await expect(organizerPage.getByText("cambió el rol de " + targetName + ": miembro → host de confianza")).toBeVisible();
+  await expect(organizerPage.getByText("miembro → miembro")).toHaveCount(0);
 
   await Promise.all([targetContext.close(), reporterContext.close(), organizerContext.close()]);
 });

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCalendarFeedStatus } from "@/lib/calendar/feed-service";
 import { revokeCalendarFeedTokenAction } from "@/lib/calendar/actions";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session and token status per request - never prerendered.
 export const instant = false;
@@ -31,10 +32,10 @@ export default async function CalendarFeedPage({ searchParams }: CalendarPagePro
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
+      <BackBar href={"/profile"} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">tu calendario</h1>
+          <h1 className="text-title-2 lowercase">tu calendario</h1>
           <p className="text-text-muted">
             un link privado con los planes a los que vas o quizás vayas - lo podés sumar a Google, Apple o cualquier app de
             calendario que soporte links de suscripción.

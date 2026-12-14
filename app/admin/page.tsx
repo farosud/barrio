@@ -91,10 +91,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const userResults = query ? await searchAdminUsers(ctx.supabase, query) : [];
 
   return (
-    <main className="flex-1 space-y-6 px-5 pt-6 pb-10">
+    <main className="flex-1 space-y-6 px-[22px] pt-6 pb-10">
       <header className="space-y-1">
-        <p className="font-mono text-xs tracking-widest text-text-muted uppercase">equipo de barrio</p>
-        <h1 className="text-2xl font-semibold tracking-tight lowercase">panel de administración</h1>
+        <h1 className="text-title-2 lowercase">panel de administración</h1>
       </header>
 
       <FormNotice message={adminOkText(ok)} />

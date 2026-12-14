@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listUpcomingRsvps } from "@/lib/rsvp/service";
 import type { RsvpStatus } from "@/lib/policy";
@@ -28,18 +26,15 @@ const STATUS_LABELS: Record<RsvpStatus, string> = {
 export default async function UpcomingPlansPage({ params }: UpcomingPlansPageProps) {
   const { slug } = await params;
   const ctx = await requireCommunityMember(slug);
-  const [communities, upcoming] = await Promise.all([
-    getMemberCommunities(ctx.supabase),
+  const [upcoming] = await Promise.all([
     listUpcomingRsvps(ctx.supabase, ctx.userId, ctx.communityId),
   ]);
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-6 pb-10">
+      <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">mis planes</p>
-          <h1 className="text-3xl font-semibold tracking-tight lowercase">próximos</h1>
+          <h1 className="text-title-1 lowercase">próximos</h1>
         </header>
 
         <PlanesSubtabs communitySlug={slug} active="proximos" />
@@ -85,7 +80,7 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
         )}
       </main>
 
-      <MemberTabBar active="mis-planes" communitySlug={slug} />
+      <MemberTabBar active="planes" communitySlug={slug} />
     </div>
   );
 }

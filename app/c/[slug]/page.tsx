@@ -4,17 +4,16 @@ import { InboxBell } from "@/components/notifications/inbox-bell";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Chip } from "@/components/ui/chip";
 import { FrostedCard } from "@/components/ui/frosted-card";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CommunityRules } from "@/components/communities/community-rules";
 import { getCommunityRules } from "@/lib/communities/join";
 import { getMemberCommunities } from "@/lib/communities/service";
-import { canApprove } from "@/lib/policy";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listWeeklyFeed, localDateKey, type FormatFilter } from "@/lib/feed/service";
-import { canOpenPanel } from "@/lib/policy";
 import { getUnreadCount } from "@/lib/notifications/inbox-service";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { dismissSocialsNudgeAction } from "@/lib/profile/actions";
@@ -57,7 +56,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
   const ctx = await requireCommunityMember(slug);
   // Everything below depends only on who the member is and which community this is, so it is all read
   // together instead of one request after another (the feed used to wait on seven in a row).
-  const communitiesRequest = getMemberCommunities(ctx.supabase);
+  const communitiesRequest = getMemberCommunities(ctx.supabase, ctx.userId);
 
   if (!ctx.emailVerified) {
     const communities = await communitiesRequest;
@@ -116,39 +115,24 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
   return (
     <div className="flex flex-1 flex-col">
       <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-6 px-5 pt-2 pb-6">
+      <main className="flex-1 space-y-6 px-[22px] pt-2 pb-6">
         <header className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <p className="font-mono text-xs tracking-widest text-text-muted uppercase">{ctx.communityName}</p>
-            <h1 className="text-3xl font-semibold tracking-tight lowercase">esta semana en {ctx.communityName.toLowerCase()}</h1>
+            <h1 className="text-title-1 lowercase">esta semana en {ctx.communityName.toLowerCase()}</h1>
             <p className="text-text-muted">proponé un plan, sumate a uno o avisá que vas.</p>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-1 text-sm">
-            <InboxBell unreadCount={unreadCount} className="mb-1" />
-            <Link href="/profile" className="text-highlight underline">
-              tu perfil
+          <div className="flex shrink-0 items-center gap-2">
+            <InboxBell unreadCount={unreadCount} />
+            <Link
+              href="/profile"
+              aria-label="tu perfil"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#ff8a3d] to-[#c2410c] text-white focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <circle cx="12" cy="8.5" r="3.5" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
             </Link>
-            <Link href={`/c/${slug}/invites`} className="text-highlight underline">
-              invitar gente
-            </Link>
-            {canOpenPanel(ctx.role) ? (
-              <Link href={`/c/${slug}/panel`} className="text-highlight underline">
-                panel
-              </Link>
-            ) : null}
-            <Link href={`/c/${slug}/planes/pasados`} className="text-highlight underline">
-              mis planes · pasados
-            </Link>
-            {canApprove(ctx.role) ? (
-              <Link href={`/c/${slug}/solicitudes`} className="text-highlight underline">
-                solicitudes
-              </Link>
-            ) : null}
-            {ctx.role === "admin" ? (
-              <Link href={`/c/${slug}/tandas`} className="text-highlight underline">
-                tandas
-              </Link>
-            ) : null}
           </div>
         </header>
 
@@ -203,8 +187,8 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
               <Link href={`/c/${slug}/events/${hero.id}`}>
                 <Card className="space-y-3">
                   <div className="flex flex-wrap gap-2">
-                    {hero.locationType !== "in_person" ? <Chip selected>{LOCATION_TYPE_LABELS[hero.locationType]}</Chip> : null}
-                    <Chip>{EVENT_TYPE_LABELS[hero.type]}</Chip>
+                    {hero.locationType !== "in_person" ? <Badge tone="accent">{LOCATION_TYPE_LABELS[hero.locationType]}</Badge> : null}
+                    <Badge>{EVENT_TYPE_LABELS[hero.type]}</Badge>
                   </div>
                   <p className="text-sm text-text-muted">próximo plan</p>
                   <p className="text-lg font-medium">{hero.title}</p>
@@ -233,7 +217,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                   <Card className="space-y-2">
                     <div className="flex flex-wrap gap-2">
                       {event.locationType !== "in_person" ? (
-                        <Chip selected>{LOCATION_TYPE_LABELS[event.locationType]}</Chip>
+                        <Badge tone="accent">{LOCATION_TYPE_LABELS[event.locationType]}</Badge>
                       ) : null}
                     </div>
                     <p className="text-lg font-medium">{event.title}</p>

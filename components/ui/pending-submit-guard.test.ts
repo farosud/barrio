@@ -10,6 +10,8 @@ const ALLOWED = new Set([
   "components/ui/pending-submit.tsx",
   "components/agent-tokens/create-token-form.tsx",
   "components/events/announcement-form.tsx",
+  // Its "unirme" form only navigates to /invite/<code> on the client - no server action to double-submit.
+  "components/communities/community-switcher.tsx",
 ]);
 
 function walk(dir: string): string[] {
