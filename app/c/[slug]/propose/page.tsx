@@ -1,8 +1,6 @@
 import { AuthShell } from "@/components/auth/auth-shell";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { ProposeForm } from "@/components/events/propose-form";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
 import { rankIdeas } from "@/lib/scout/ideas";
@@ -23,12 +21,10 @@ type ProposePageProps = {
 export default async function ProposePage({ params }: ProposePageProps) {
   const { slug } = await params;
   const ctx = await requireCommunityMember(slug);
-  const communities = await getMemberCommunities(ctx.supabase);
 
   if (!ctx.emailVerified) {
     return (
       <div className="flex flex-1 flex-col">
-        <CommunitySwitcher communities={communities} currentSlug={slug} />
         <AuthShell title="confirmá tu email" subtitle={ctx.communityName}>
           <p className="text-text-primary">para proponer un plan en {ctx.communityName} necesitás confirmar tu email primero.</p>
         </AuthShell>
@@ -50,7 +46,6 @@ export default async function ProposePage({ params }: ProposePageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
       <ProposeForm communitySlug={slug} communityName={ctx.communityName} role={ctx.role} timeZone={ctx.communityTimeZone} ideas={ideas} />
       <MemberTabBar active="proponer" communitySlug={slug} />
     </div>

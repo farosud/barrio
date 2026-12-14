@@ -22,12 +22,15 @@ test("the bottom tabs navigate between semana, proponer and tu perfil, marking t
   await page.waitForURL(/\/c\/faro$/);
 });
 
-test("explorar shows as disabled with a pronto label, not as a link", async ({ page }) => {
+test("the tab bar has four tabs, no dead explorar slot, and stays on screen while scrolling", async ({ page }) => {
   await joinFaroAndVerify(page, "nav-explorar");
   await page.goto("/c/faro");
 
-  await expect(page.getByText("pronto")).toBeVisible();
-  await expect(page.getByRole("link", { name: /explorar/ })).toHaveCount(0);
+  const tabBar = page.getByRole("navigation", { name: "navegación principal" });
+  await expect(tabBar.getByRole("link")).toHaveCount(4);
+  await expect(page.getByText("explorar")).toHaveCount(0);
+  await page.mouse.wheel(0, 4000);
+  await expect(tabBar).toBeInViewport();
 });
 
 test("mis planes próximos lists an RSVP'd plan with its status, and switches to pasados", async ({ page }) => {
@@ -59,13 +62,13 @@ test("mis planes próximos lists an RSVP'd plan with its status, and switches to
   // detail pages this test already visited in the same browser tab.
   const planLink = (p: typeof page) => p.locator(`a[href="/c/faro/events/${eventId}"]:visible`);
 
-  await page.getByRole("link", { name: "mis planes" }).click();
+  await page.getByRole("link", { name: "planes", exact: true }).click();
   await page.waitForURL(/\/planes\/proximos/);
-  await expect(page.getByRole("link", { name: "mis planes" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "planes", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(planLink(page)).toBeVisible();
   await expect(planLink(page).getByText("voy", { exact: true })).toBeVisible();
 
-  // The próximos/pasados sub-tab switch (ticket 015) - a Chip link, not part of the bottom tab bar.
+  // The próximos/pasados sub-tab switch (ticket 015) - a segmented control link, not part of the bottom tab bar.
   await page.locator('a[href="/c/faro/planes/pasados"]').click();
   await page.waitForURL(/\/planes\/pasados/);
   await expect(page.getByRole("heading", { name: "pasados" })).toBeVisible();

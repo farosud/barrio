@@ -30,7 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg-base text-text-primary font-sans">
-        {children}
+        {/* design-02: every screen is a phone-width column (480px), centered on desktop. */}
+        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col">{children}</div>
       </body>
     </html>
   );

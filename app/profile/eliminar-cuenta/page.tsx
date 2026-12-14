@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@/lib/policy";
 import { requestAccountDeletionAction } from "@/lib/account/actions";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session per request - never prerendered.
 export const instant = false;
@@ -33,10 +34,10 @@ export default async function EliminarCuentaPage({ searchParams }: EliminarCuent
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-6 px-5 pt-10 pb-6">
+      <BackBar href={"/profile"} />
+      <main className="flex-1 space-y-6 px-[22px] pt-2 pb-6">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
-          <h1 className="text-3xl font-semibold tracking-tight lowercase">eliminar mi cuenta</h1>
+          <h1 className="text-title-1 lowercase">eliminar mi cuenta</h1>
         </header>
 
         <FormError message={params.error ? "no pudimos pedir la eliminación. probá de nuevo." : null} />

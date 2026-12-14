@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { listJoinRequests } from "@/lib/communities/join";
 import { approveJoinRequestAction, declineJoinRequestAction, setJoinQuestionAction } from "@/lib/communities/join-actions";
 import { roleLabel } from "@/lib/communities/role-labels";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { canApprove } from "@/lib/policy";
 import { formatDay } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, role and the pending requests per request - never prerendered.
 export const instant = false;
@@ -30,14 +29,13 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
   const { slug } = await params;
   const { decided, error, question } = await searchParams;
   const ctx = await requireCommunityMember(slug);
-  const communities = await getMemberCommunities(ctx.supabase);
 
   if (!canApprove(ctx.role)) {
     return (
       <div className="flex flex-1 flex-col">
-        <CommunitySwitcher communities={communities} currentSlug={slug} />
-        <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">solicitudes</h1>
+        <BackBar href={`/c/${slug}/panel`} />
+        <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
+          <h1 className="text-title-2 lowercase">solicitudes</h1>
           <Card>
             <p className="text-text-primary">
               las solicitudes son solo para organizadores y admins. ahora sos {roleLabel(ctx.role)}.
@@ -58,10 +56,10 @@ export default async function JoinRequestsPage({ params, searchParams }: JoinReq
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+      <BackBar href={`/c/${slug}/panel`} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <div className="flex items-baseline justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">solicitudes</h1>
+          <h1 className="text-title-2 lowercase">solicitudes</h1>
           <p className="text-text-muted">{requests.length}</p>
         </div>
 

@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { EmergencyNumbers } from "@/components/safety/emergency-numbers";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { isCheckinWindowOpen } from "@/lib/checkin/window";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { isUuid } from "@/lib/events/ids";
 import { isHelpButtonEnabled } from "@/lib/safety/help-flag";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getEventDetail } from "@/lib/events/service";
 import { getMyRsvp } from "@/lib/rsvp/service";
 import { requestEventHelpAction } from "@/lib/safety/help-actions";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, plan and own RSVP per request - never prerendered.
 export const instant = false;
@@ -45,8 +44,7 @@ export default async function EventHelpPage({ params, searchParams }: AyudaPageP
   if (!isHelpButtonEnabled()) notFound();
   if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
-  const [communities, event] = await Promise.all([
-    getMemberCommunities(ctx.supabase),
+  const [event] = await Promise.all([
     getEventDetail(ctx.supabase, eventId),
   ]);
   if (!event || event.communityId !== ctx.communityId) notFound();
@@ -62,11 +60,10 @@ export default async function EventHelpPage({ params, searchParams }: AyudaPageP
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-6 pb-10">
+      <BackBar href={`/c/${slug}/events/${eventId}`} />
+      <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">necesito ayuda</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">{event.title}</h1>
+          <h1 className="text-title-2 lowercase">{event.title}</h1>
         </header>
 
         <EmergencyNumbers />

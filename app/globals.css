@@ -118,9 +118,71 @@
   h3 {
     text-wrap: balance;
   }
-  /* Native radios and checkboxes that aren't chips yet match the white-on-dark controls. */
+  /*
+   * Radios and checkboxes that aren't chips (ajustes, sign-up, reportes):
+   * 22px, white when checked, dark check/dot - instead of the browser's 13-16px default.
+   */
   input[type="radio"],
   input[type="checkbox"] {
-    accent-color: #ffffff;
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  }
+  input[type="radio"] {
+    border-radius: 999px;
+  }
+  input[type="radio"]:checked,
+  input[type="checkbox"]:checked {
+    background: #ffffff;
+    border-color: #ffffff;
+  }
+  input[type="radio"]:checked::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--bg-base);
+  }
+  input[type="checkbox"]:checked::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    background: var(--bg-base);
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  }
+  input[type="radio"]:focus-visible,
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--accent-warm);
+    outline-offset: 2px;
+  }
+  input[type="radio"]:disabled,
+  input[type="checkbox"]:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    input[type="radio"],
+    input[type="checkbox"] {
+      transition: none;
+    }
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
   }
 }

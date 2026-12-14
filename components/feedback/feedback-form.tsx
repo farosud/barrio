@@ -111,9 +111,9 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
 
   if (done) {
     return (
-      <main className="flex flex-1 flex-col justify-center space-y-4 px-5 pb-10">
+      <main className="flex flex-1 flex-col justify-center space-y-4 px-[22px] pb-10">
         <div className="text-3xl text-success">✓</div>
-        <h1 className="text-3xl font-semibold tracking-tight lowercase">gracias, ya lo anotamos</h1>
+        <h1 className="text-title-1 lowercase">gracias, ya lo anotamos</h1>
         <p className="text-text-muted">le llega al host como comentario, sin tu nombre.</p>
         <Button variant="primary" className="w-full" onClick={() => router.push(`/c/${communitySlug}`)}>
           volver al feed
@@ -123,9 +123,9 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
   }
 
   return (
-    <main className="flex-1 space-y-5 px-5 pt-6 pb-10">
+    <main className="flex-1 space-y-5 px-[22px] pt-6 pb-10">
       <header className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight lowercase">¿cómo estuvo?</h1>
+        <h1 className="text-title-1 lowercase">¿cómo estuvo?</h1>
         <p className="text-text-muted">{eventTitle}</p>
       </header>
 
