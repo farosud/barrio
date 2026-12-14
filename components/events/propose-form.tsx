@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { SwitchCard } from "@/components/ui/switch-card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { TextareaField } from "@/components/ui/textarea";
 import { TextField } from "@/components/ui/text-field";
@@ -468,20 +469,12 @@ export function ProposeForm({ communitySlug, communityName, role, timeZone, idea
         </Card>
       ) : null}
 
-      <Card
-        className="flex cursor-pointer items-center justify-between gap-3 p-4"
-        onClick={() => setRepeatWeekly((v) => !v)}
-      >
-        <div>
-          <p className="text-sm font-semibold">repetir semanal</p>
-          <p className="text-xs text-text-muted">
-            {repeatWeekly ? "se crean 8 fechas, una por semana; después editás cada una" : "un solo día"}
-          </p>
-        </div>
-        <Chip selected={repeatWeekly} onClick={() => setRepeatWeekly((v) => !v)}>
-          {repeatWeekly ? "activado" : "desactivado"}
-        </Chip>
-      </Card>
+      <SwitchCard
+        title="repetir semanal"
+        hint={repeatWeekly ? "se crean 8 fechas, una por semana; después editás cada una" : "un solo día"}
+        checked={repeatWeekly}
+        onChange={setRepeatWeekly}
+      />
 
       <div className="space-y-2">
         <p className="text-sm text-text-muted">¿a quién le llega?</p>
