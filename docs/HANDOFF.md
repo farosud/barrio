@@ -26,6 +26,16 @@ Anything marked **(unverified)** could not be checked while writing this. Check 
 7. Pick the next item from the ordered queue in section 7. One ticket, one branch, one small PR.
 8. Don't deploy, publish, buy anything, create accounts, or contact anyone. See section 11.
 
+### Update 14 Dec 2026, afternoon: test-only sign-up skip
+
+- Emi asked (14 Dec, about 1:55 PM Mendoza) for a way to skip the email confirmation on sign-up while he tests creating new users, because the codes never arrive (no email provider yet).
+- New server-only flag **\`AUTH_SKIP_EMAIL_CONFIRM\`**, off unless exactly \`1\`, and **always ignored when \`VERCEL_ENV\` is \`production\`**. On startup the server logs a warning when it is set.
+- When on: email+password sign-up creates the account already confirmed through the Supabase admin API (service role key, server only), signs the person in, sets \`users.email_verified_at\` and redeems the invite the same way the code screen does, then goes straight to \`/onboarding\`. \`/verify\` also shows a small "saltar verificación (modo prueba)" link for accounts made earlier; it only confirms the signed-in account that owns that email.
+- If \`SUPABASE_SERVICE_ROLE_KEY\` isn't set on that server (the Mac live build's \`.env.local\` has no service role key), sign-up falls back to the normal \`signUp()\`, which already creates a confirmed account because the preview project's auth autoconfirms new users (\`mailer_autoconfirm: true\`), and the signed-in member marks their own row verified. When off: sign-up behaves exactly as before. The Supabase project's auth settings are unchanged.
+- Code: \`lib/auth/skip-email-confirm-flag.ts\`, \`lib/auth/skip-email-confirm.ts\`, \`lib/auth/actions.ts\`, \`app/verify/page.tsx\`, \`instrumentation.ts\`. Tests: unit tests for the flag (on, off, production guard) and the helpers, plus \`e2e/skip-email-confirm.spec.ts\` (flag off).
+- Intended for the Mac live build only. Do not set it on the Vercel preview or any production deployment. Turn it off and remove it once a real email sender exists.
+- Also in flight on 14 Dec afternoon: PR #137 (feed todos/presencial/online filter runs on the phone, no server round trip).
+
 ---
 
 ## 2. What Barrio is
@@ -163,7 +173,7 @@ Runs on every PR and on pushes to main.
 ### Environment variable names (never values)
 
 From \`.env.example\`:
-\`NEXT_PUBLIC_SUPABASE_URL\`, \`NEXT_PUBLIC_SUPABASE_ANON_KEY\`, \`SUPABASE_SERVICE_ROLE_KEY\`, \`SUPABASE_JWT_SECRET\`, \`GOOGLE_OAUTH_CLIENT_ID\`, \`GOOGLE_OAUTH_CLIENT_SECRET\`, \`EMAIL_TO_LOCAL_MAILPIT\`, \`MAILPIT_SMTP_HOST\`, \`MAILPIT_SMTP_PORT\`, \`UNSUBSCRIBE_TOKEN_SECRET\`, \`APP_BASE_URL\`, \`WEB_PUSH_ENABLED\`, \`WEB_PUSH_VAPID_PUBLIC_KEY\`, \`WEB_PUSH_VAPID_PRIVATE_KEY\`, \`WEB_PUSH_SUBJECT\`, \`HELP_BUTTON_ENABLED\`.
+\`NEXT_PUBLIC_SUPABASE_URL\`, \`NEXT_PUBLIC_SUPABASE_ANON_KEY\`, \`SUPABASE_SERVICE_ROLE_KEY\`, \`SUPABASE_JWT_SECRET\`, \`GOOGLE_OAUTH_CLIENT_ID\`, \`GOOGLE_OAUTH_CLIENT_SECRET\`, \`EMAIL_TO_LOCAL_MAILPIT\`, \`MAILPIT_SMTP_HOST\`, \`MAILPIT_SMTP_PORT\`, \`UNSUBSCRIBE_TOKEN_SECRET\`, \`APP_BASE_URL\`, \`WEB_PUSH_ENABLED\`, \`WEB_PUSH_VAPID_PUBLIC_KEY\`, \`WEB_PUSH_VAPID_PRIVATE_KEY\`, \`WEB_PUSH_SUBJECT\`, \`HELP_BUTTON_ENABLED\`, \`AUTH_SKIP_EMAIL_CONFIRM\` (test-only sign-up skip, see the update near the top).
 
 Also used: \`CRON_SECRET\` (cron routes), \`VERCEL_AUTOMATION_BYPASS_SECRET\` (GitHub Actions to reach the protected preview), \`NEXT_DIST_DIR\` (e2e second server), and in tests \`SUPABASE_API_URL\`, \`SUPABASE_DB_URL\`, \`SUPABASE_ANON_KEY\`, \`SUPABASE_MAILPIT_URL\`.
 
