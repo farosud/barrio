@@ -8,6 +8,7 @@
 // Every check here is repeated inside post_event_announcement(): this
 // layer gives a clear message without a round trip, the SQL function is
 // what actually enforces it.
+import { revalidatePath } from "next/cache";
 import { canAnnounce } from "@/lib/policy";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getEventDetail, isEventCohost } from "@/lib/events/service";
@@ -61,6 +62,8 @@ export async function postAnnouncementAction(
 
   try {
     const result = await postEventAnnouncement(ctx.supabase, event.id, validated.body);
+    // The announcements list on the plan page is server-rendered: refresh it with this response.
+    revalidatePath(`/c/${communitySlug}/events/${event.id}`);
     return { ok: true, message: announcementSentMessage(result.recipientCount), remaining: result.remaining };
   } catch (error) {
     return { ok: false, message: announcementErrorMessage(error instanceof Error ? error.message : null) };

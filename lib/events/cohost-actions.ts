@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCommunityMember } from "./require-community-member";
 import { isUuid } from "./ids";
@@ -23,6 +24,8 @@ export async function addCohostAction(formData: FormData): Promise<void> {
   } catch {
     redirect(back + "?cohost=error#coanfitriones");
   }
+  // Without this the plan page keeps showing the old co-host list until a reload.
+  revalidatePath(back);
   redirect(back + "?cohost=added#coanfitriones");
 }
 
@@ -36,5 +39,6 @@ export async function removeCohostAction(formData: FormData): Promise<void> {
   } catch {
     redirect(back + "?cohost=error#coanfitriones");
   }
+  revalidatePath(back);
   redirect(back + (userId === ctx.userId ? "?cohost=left" : "?cohost=removed#coanfitriones"));
 }
