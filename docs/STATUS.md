@@ -206,7 +206,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No age minimum or cover upload. |
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
 | Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |
-| Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
+| Account deletion with 14-day grace (3.1) | built (`feat/account-deletion`, ticket p0g-11) | "eliminar mi cuenta" (perfil → confirm screen) sets a 14-day grace, hidden from other members meanwhile; signing back in restores it automatically ("¡ey! recuperamos tu cuenta"), or an explicit "cancelar eliminación" button; an hourly job hard-deletes profile/onboarding/agent/social/token/push data after 14 days, keeping RSVPs and hosted events anonymized. Known gap: a few other FKs into `users` (role changes, invites, approvals, reports...) have no delete action yet, so an account with that kind of history would fail to hard-delete - see the ticket. |
 | Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
 | Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
 | Waitlist and confirmations (3.6, 3.9) | partial | The waitlist auto-promotes right away. No 6-hour claim window, no 24-hour "¿seguís yendo?" ask, no reserved seats for new members, no overbooking. |

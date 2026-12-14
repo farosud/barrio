@@ -83,6 +83,23 @@ export async function completeEmailVerification(
   };
 }
 
+/**
+ * Spec 3.1 / P0G-11: "signing in restores the account" - called right
+ * after a session exists (the same moment completeEmailVerification
+ * above runs), from both the password sign-in action and the magic-link/
+ * OAuth callback. Calls cancel_account_deletion(), which is a no-op
+ * (returns false) for the overwhelming majority of sign-ins, where
+ * deletion_requested_at was never set. Emi wants the restore itself
+ * silent and automatic, never a confirmation step - the caller shows a
+ * screen (/account-restored) afterward only when this returns true, so
+ * the member still finds out, just not as a "are you sure" gate.
+ */
+export async function restoreAccountIfPending(supabase: SupabaseServerClient): Promise<boolean> {
+  const { data, error } = await supabase.rpc("cancel_account_deletion");
+  if (error) return false;
+  return data === true;
+}
+
 /** "pedile un link nuevo a quien te invitó" - the one copy for every invalid/expired/revoked/maxed-out invite code. */
 export const INVITE_INVALID_MESSAGE = "pedile un link nuevo a quien te invitó";
 

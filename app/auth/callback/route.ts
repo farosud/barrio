@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { completeEmailVerification, inviteFailureLocation } from "@/lib/auth/service";
+import { completeEmailVerification, inviteFailureLocation, restoreAccountIfPending } from "@/lib/auth/service";
 
 // Handles every Supabase Auth redirect that lands here with a PKCE `code`:
 // the magic-link alternative to the 6-digit code (ticket 003), Google
@@ -24,6 +24,14 @@ export async function GET(request: NextRequest) {
 
   if (next === "/reset-password") {
     return NextResponse.redirect(new URL("/reset-password", url.origin));
+  }
+
+  // P0G-11: covers the Google OAuth sign-in for a returning member. A
+  // brand-new sign-up's own verification link reaches here too, but
+  // deletion_requested_at can never be set on an account that was just
+  // created, so this is a harmless no-op for that path.
+  if (await restoreAccountIfPending(supabase)) {
+    return NextResponse.redirect(new URL("/account-restored", url.origin));
   }
 
   const result = await completeEmailVerification(supabase, invite);
