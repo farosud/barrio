@@ -64,6 +64,12 @@ export type InboxNotificationType =
   | "plan_changes_requested"
   // P0 gap: someone made the member a co-host of a plan (no switch: always shown).
   | "cohost_added"
+  // Ticket P0G-14: a seat opened on the waitlist (6h to claim it); the
+  // 24h-before "¿seguís yendo?" ask (4h to answer); or its silent timeout,
+  // which moved "going" to "quizás". None has a switch - always shown.
+  | "waitlist_offer"
+  | "going_confirmation_prompt"
+  | "going_confirmation_expired"
   | "join_request_approved"
   | "join_request_declined"
   // Ticket 025: a host's announcement to the guests of a plan.

@@ -58,6 +58,7 @@ The preview (https://barrio-seven.vercel.app) runs the jobs on a schedule, free,
 | `/api/cron/reminders` | in-app reminders (24 h, 2 h), feedback requests, email send (off) | GitHub Actions `scheduled-jobs` | hourly, minute 07 |
 | `/api/cron/push` | web push send (off on the preview, answers `enabled: false`) | GitHub Actions | hourly |
 | `/api/cron/link-resync` | re-reads the public page of upcoming imported plans and pulls in a changed start or end time (at most 20 per run, each plan about every 6 hours) | GitHub Actions `scheduled-jobs` | hourly |
+| `/api/cron/waitlist` | expires waitlist offers and "¿seguís yendo?" prompts past their 6h/4h window (advancing the waitlist / demoting to "maybe" as needed) and sends any new offer or prompt that just became due (`run_waitlist_cron`) | GitHub Actions | hourly |
 | `/api/cron/digest` | the weekly digest (`job:digest`) - sends to whoever's local time is currently Monday 09:00 | GitHub Actions | hourly |
 | `/api/cron/account-deletion` | permanently deletes any account whose 14-day deletion grace has passed (profile, onboarding answers, agent summary/preferences, social links, agent tokens, push subscriptions, and finally the auth user itself); RSVPs, past hosted events and feedback ratings stay, anonymized | GitHub Actions `scheduled-jobs` | hourly |
 | `/api/cron/waves` and `/api/cron/no-shows` | same as the daily ones, so a wave or a no-show does not wait for the next morning | GitHub Actions | hourly |

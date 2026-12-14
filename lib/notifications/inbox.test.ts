@@ -33,6 +33,9 @@ describe("describeNotice copy per type", () => {
     ["plan_declined", 'no aprobaron tu plan "asado en el parque"'],
     ["plan_changes_requested", 'te pidieron cambios en tu plan "asado en el parque"'],
     ["cohost_added", 'te sumaron como coanfitrión de "asado en el parque"'],
+    ["waitlist_offer", 'se liberó un lugar en "asado en el parque"'],
+    ["going_confirmation_prompt", '¿seguís yendo a "asado en el parque"?'],
+    ["going_confirmation_expired", 'te pasamos a "quizás" en "asado en el parque"'],
   ])("%s", (type, title) => {
     expect(describeNotice(notice(type), event).title).toBe(title);
   });
@@ -51,6 +54,9 @@ describe("describeNotice copy per type", () => {
       "plan_declined",
       "plan_changes_requested",
       "cohost_added",
+      "waitlist_offer",
+      "going_confirmation_prompt",
+      "going_confirmation_expired",
     ]) {
       const view = describeNotice(notice(type, { reason: "falta el cupo", note: "llueve" }), lowerEvent);
       const text = `${view.title} ${view.detail ?? ""} ${view.linkLabel}`;

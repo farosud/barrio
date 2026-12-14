@@ -557,3 +557,30 @@ export async function addPlatformStaff(email: string): Promise<void> {
     await client.end();
   }
 }
+
+/**
+ * Ticket P0G-14: waiting a real 6 hours for a waitlist offer to expire
+ * isn't practical in e2e - same direct-Postgres approach as backdateEvent.
+ * Moves every still-pending offer for the plan 7h into the past (both
+ * offered_at and expires_at), so the next page view's on-demand sync
+ * resolves it as expired and moves to the next waitlisted member.
+ */
+export async function expireWaitlistOffer(eventId: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.waitlist_offers
+          set offered_at = offered_at - interval '7 hours',
+              expires_at = expires_at - interval '7 hours'
+        where event_id = $1 and status = 'pending'`,
+      [eventId],
+    );
+  } finally {
+    await client.end();
+  }
+}

@@ -61,6 +61,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 |---|---|---|
 | `add_event_cohost` | events/cohosts | checks `auth.uid()` (and the role/membership it needs) inside |
 | `accept_conduct` | safety/conduct-actions | checks `auth.uid()` (and the role/membership it needs) inside |
+| `answer_going_confirmation` | waitlist (P0G-14) | checks `auth.uid()` owns the prompt inside |
 | `attach_invite_to_wave` | waves | checks admin of the wave's community inside (`wave_for_admin` uses `auth.uid()`) |
 | `block_user` | safety/blocks, safety/reports | checks `auth.uid()` (and the role/membership it needs) inside |
 | `cancel_account_deletion` | account (profile "cancelar eliminación", and the sign-in auto-restore path) | checks `auth.uid()` inside; idempotent |
@@ -68,6 +69,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `change_member_role` | communities/roles | checks `auth.uid()` (and the role/membership it needs) inside |
 | `check_in_by_token` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
 | `check_in_rsvp` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
+| `claim_waitlist_offer` | waitlist (P0G-14) | checks `auth.uid()` owns the offer inside, and that it is still pending and unexpired |
 | `clear_no_show` | reliability | checks `auth.uid()` (and the role/membership it needs) inside |
 | `close_wave` | waves | checks admin of the wave's community inside (`wave_for_admin` uses `auth.uid()`) |
 | `community_slug_available` | communities/create-community | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -127,6 +129,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `set_trusted_host_promotion` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `submit_feedback` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `suspend_member` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `sync_event_waitlist` | waitlist (P0G-14), event detail page's on-demand freshness check | checks membership in the plan's own community inside - resolves only objective queue state, nothing private |
 | `undo_check_in` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
 | `update_community_settings` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `update_plan` | events | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -153,7 +156,9 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 
 Internal helpers and the background jobs; already revoked from `public`, `anon`, `authenticated`, and the catalog test keeps it that way.
 
-`_scout_signal_row`, `claim_push_delivery`, `complete_push_delivery`, `count_monthly_invite_joins`, `enqueue_due_reminders`, `get_pending_notification_emails`, `get_pending_push_deliveries`, `hard_delete_due_accounts`, `invite_wave_reason`, `mark_due_no_shows`, `open_due_waves`, `open_wave_with_opener`, `promote_trusted_hosts`, `promote_trusted_hosts_for`, `push_can_read_event`, `recent_no_show_tier`, `release_member_rsvps`, `reliability_outcomes`, `report_is_admin_only`, `report_subject_user`, `trusted_host_eligible`, `trusted_host_stats`, `wave_for_admin`.
+`_apply_rsvp`, `_scout_signal_row`, `claim_push_delivery`, `complete_push_delivery`, `count_monthly_invite_joins`, `enqueue_due_reminders`, `get_pending_notification_emails`, `get_pending_push_deliveries`, `hard_delete_due_accounts`, `invite_wave_reason`, `mark_due_no_shows`, `open_due_waves`, `open_wave_with_opener`, `promote_trusted_hosts`, `promote_trusted_hosts_for`, `push_can_read_event`, `recent_no_show_tier`, `release_member_rsvps`, `reliability_outcomes`, `report_is_admin_only`, `report_subject_user`, `run_waitlist_cron`, `trusted_host_eligible`, `trusted_host_stats`, `wave_for_admin`.
+
+`_apply_rsvp` (P0G-14) is the shared RSVP state machine `set_rsvp()` and `claim_waitlist_offer()` both call internally - never exposed on its own, since it takes the caller's id as a plain argument rather than reading `auth.uid()` itself. `run_waitlist_cron` (P0G-14) is also explicitly granted to `service_role` (the hourly job), unlike the rest of this list which has no grant at all.
 
 ## What is left in the advisor, and why
 

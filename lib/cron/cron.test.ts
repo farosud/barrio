@@ -19,6 +19,7 @@ const jobs = vi.hoisted(() => ({
     skippedNoCommunity: 0,
   })),
   hardDeleteDueAccounts: vi.fn(async () => ({ due: 2, deleted: 2, failed: 0 })),
+  runWaitlistCron: vi.fn(async () => ({ offersCreated: 1, offersExpired: 1, promptsCreated: 2, promptsExpiredToMaybe: 1, promptsExpiredKept: 1 })),
   createClient: vi.fn(() => ({ fake: "service-role-client" })),
 }));
 vi.mock("@/lib/waves/job", () => ({ openDueWaves: jobs.openDueWaves }));
@@ -29,6 +30,7 @@ vi.mock("@/lib/promotion/job", () => ({ promoteTrustedHosts: jobs.promoteTrusted
 vi.mock("@/lib/push/job", () => ({ sendPendingPushes: jobs.sendPendingPushes }));
 vi.mock("@/lib/notifications/job", () => ({ enqueueDueReminders: jobs.enqueueDueReminders, sendPendingEmails: jobs.sendPendingEmails }));
 vi.mock("@/lib/digest/job", () => ({ sendWeeklyDigests: jobs.sendWeeklyDigests }));
+vi.mock("@/lib/waitlist/job", () => ({ runWaitlistCron: jobs.runWaitlistCron }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: jobs.createClient }));
 
 import { isAuthorizedCronRequest } from "./auth";
@@ -41,6 +43,7 @@ import { GET as accountDeletionGet } from "@/app/api/cron/account-deletion/route
 import { GET as pushGet } from "@/app/api/cron/push/route";
 import { GET as remindersGet } from "@/app/api/cron/reminders/route";
 import { GET as digestGet } from "@/app/api/cron/digest/route";
+import { GET as waitlistGet } from "@/app/api/cron/waitlist/route";
 
 // A made-up value, not a real secret.
 const SECRET = "test-cron-secret-not-real";
@@ -52,6 +55,7 @@ const routes = {
   push: { get: pushGet, job: jobs.sendPendingPushes, result: { enabled: false, sent: 0, removedSubscriptions: 0, retryLater: 0, failed: 0, skipped: 0 } },
   "link-resync": { get: linkResyncGet, job: jobs.resyncImportedEvents, result: { checked: 2, changed: 1, unchanged: 1, failed: 0 } },
   "account-deletion": { get: accountDeletionGet, job: jobs.hardDeleteDueAccounts, result: { due: 2, deleted: 2, failed: 0 } },
+  waitlist: { get: waitlistGet, job: jobs.runWaitlistCron, result: { offersCreated: 1, offersExpired: 1, promptsCreated: 2, promptsExpiredToMaybe: 1, promptsExpiredKept: 1 } },
   reminders: { get: remindersGet, job: jobs.enqueueDueReminders, result: undefined },
   digest: {
     get: digestGet,

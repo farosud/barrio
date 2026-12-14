@@ -38,6 +38,8 @@ import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
 import { LocalTimeHint } from "@/components/ui/local-time-hint";
+import { answerGoingConfirmationFormAction, claimWaitlistOfferFormAction } from "@/lib/waitlist/actions";
+import { getMyGoingConfirmationPrompt, getMyWaitlistOffer, syncEventWaitlist } from "@/lib/waitlist/service";
 
 // Reads the member's session, community and event per request - never prerendered.
 export const instant = false;
@@ -53,6 +55,8 @@ type EventDetailPageProps = {
     hidden?: string;
     cohost?: string;
     cohost_q?: string;
+    claimed?: string;
+    answered?: string;
   }>;
 };
 
@@ -88,7 +92,18 @@ const APPROVAL_NOTE_LABELS: Record<string, string> = {
 export default async function EventDetailPage({ params, searchParams }: EventDetailPageProps) {
   const { slug, eventId } = await params;
   if (!isUuid(eventId)) notFound();
-  const { reported, reported_user: reportedUser, blocked, cancelled, error, hidden, cohost: cohostOutcome, cohost_q: cohostQ } = await searchParams;
+  const {
+    reported,
+    reported_user: reportedUser,
+    blocked,
+    cancelled,
+    error,
+    hidden,
+    cohost: cohostOutcome,
+    cohost_q: cohostQ,
+    claimed,
+    answered,
+  } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([
     getMemberCommunities(ctx.supabase),
@@ -97,6 +112,14 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
   if (!event || event.communityId !== ctx.communityId) {
     notFound();
+  }
+
+  // P0G-14: a cheap, best-effort freshness check for this one plan's
+  // waitlist offers before reading myWaitlistOffer below - the hourly
+  // cron (run_waitlist_cron) stays the source of truth; see
+  // lib/waitlist/service.ts's syncEventWaitlist().
+  if (event.status === "published") {
+    await syncEventWaitlist(ctx.supabase, event.id);
   }
 
   const isHost = event.hostId === ctx.userId;
@@ -111,9 +134,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     !isHost && isScouted ? getMyScoutInvite(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
   ]);
 
-  const [feedbackAlreadySubmitted, managesEventResult] = await Promise.all([
+  const [feedbackAlreadySubmitted, managesEventResult, myWaitlistOffer, myGoingConfirmationPrompt] = await Promise.all([
     event.status === "published" ? hasSubmittedFeedback(ctx.supabase, event.id, ctx.userId) : Promise.resolve(false),
     ctx.supabase.rpc("manages_event", { event_id: event.id, user_id: ctx.userId }),
+    event.status === "published" && myRsvp === "waitlist" ? getMyWaitlistOffer(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
+    event.status === "published" && myRsvp === "going" ? getMyGoingConfirmationPrompt(ctx.supabase, event.id, ctx.userId) : Promise.resolve(null),
   ]);
   const feedbackWindowOpen = isFeedbackWindowOpen({ startAt: event.startAt, endAt: event.endAt });
   const canLeaveFeedback = canSubmitFeedback({ rsvpStatus: myRsvp, alreadySubmitted: feedbackAlreadySubmitted, windowOpen: feedbackWindowOpen });
@@ -222,12 +247,65 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
         {event.status === "published" ? (
           <RsvpButtons
+            // P0G-14: a claim/answer form redirects back to this same,
+            // still-published page with a freshly-computed myRsvp - without
+            // a key tied to it, this client component's own useState would
+            // keep showing whatever status it last rendered (React does not
+            // re-run useState's initializer just because a prop changed).
+            key={myRsvp ?? "none"}
             eventId={event.id}
             initialStatus={myRsvp}
             maxPeople={event.maxPeople}
             initialGoingCount={goingCount}
             emailVerified={ctx.emailVerified}
           />
+        ) : null}
+
+        {/* P0G-14: "se liberó un lugar" - a 6h claim window for the next waitlisted member. */}
+        {myWaitlistOffer ? (
+          <Card className="space-y-2" data-testid="waitlist-offer">
+            <p className="text-sm font-semibold">se liberó un lugar en este plan</p>
+            <p className="text-text-muted">
+              tenés hasta las {formatClock(new Date(myWaitlistOffer.expiresAt), ctx.communityTimeZone)} del{" "}
+              {formatDay(new Date(myWaitlistOffer.expiresAt), ctx.communityTimeZone, { day: "numeric", month: "long" })} para decirnos. si no
+              contestás, pasa a la próxima persona en espera.
+            </p>
+            <form action={claimWaitlistOfferFormAction}>
+              <input type="hidden" name="offer_id" value={myWaitlistOffer.id} />
+              <input type="hidden" name="event_id" value={event.id} />
+              <input type="hidden" name="slug" value={slug} />
+              <SubmitButton className="w-full">lo quiero</SubmitButton>
+            </form>
+          </Card>
+        ) : null}
+
+        {/* P0G-14: "¿seguís yendo?" - only ever shown when the plan has a waitlist. */}
+        {myGoingConfirmationPrompt ? (
+          <Card className="space-y-2" data-testid="going-confirmation-prompt">
+            <p className="text-sm font-semibold">¿seguís yendo a este plan?</p>
+            <p className="text-text-muted">
+              hay gente en espera. contestá antes de las{" "}
+              {formatClock(new Date(myGoingConfirmationPrompt.expiresAt), ctx.communityTimeZone)} o le damos tu lugar a la próxima persona.
+            </p>
+            <div className="flex gap-2">
+              <form action={answerGoingConfirmationFormAction} className="flex-1">
+                <input type="hidden" name="prompt_id" value={myGoingConfirmationPrompt.id} />
+                <input type="hidden" name="event_id" value={event.id} />
+                <input type="hidden" name="slug" value={slug} />
+                <input type="hidden" name="answer" value="yes" />
+                <SubmitButton className="w-full">sí, sigo yendo</SubmitButton>
+              </form>
+              <form action={answerGoingConfirmationFormAction} className="flex-1">
+                <input type="hidden" name="prompt_id" value={myGoingConfirmationPrompt.id} />
+                <input type="hidden" name="event_id" value={event.id} />
+                <input type="hidden" name="slug" value={slug} />
+                <input type="hidden" name="answer" value="no" />
+                <SubmitButton variant="secondary" className="w-full">
+                  no, bajo mi lugar
+                </SubmitButton>
+              </form>
+            </div>
+          </Card>
         ) : null}
 
         {event.status === "published" && myRsvp === "going" ? (
@@ -400,13 +478,19 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         {reported ? <FormNotice message="gracias, lo revisamos." /> : null}
         {reportedUser ? <FormNotice message="gracias, lo revisamos." /> : null}
         {blocked ? <FormNotice message="listo, bloqueada. no va a ver tus planes ni rsvps, y vos no vas a ver los suyos." /> : null}
-        {error && error !== "cancel_denied" && error !== "cancel_failed" ? (
+        {error && !["cancel_denied", "cancel_failed", "offer_failed", "prompt_failed"].includes(error) ? (
           <FormNotice message="no pudimos completar esa acción. probá de nuevo." />
         ) : null}
 
         {cancelled ? <FormNotice message="cancelaste el plan." /> : null}
         {error === "cancel_denied" ? <FormError message="no podés cancelar este plan." /> : null}
         {error === "cancel_failed" ? <FormError message="no pudimos cancelar el plan. probá de nuevo." /> : null}
+
+        {claimed ? <FormNotice message="listo, confirmamos tu lugar." /> : null}
+        {error === "offer_failed" ? <FormError message="no pudimos confirmar tu lugar. puede que ya haya expirado - fijate si tenés uno nuevo." /> : null}
+        {answered === "yes" ? <FormNotice message="gracias, te esperamos." /> : null}
+        {answered === "no" ? <FormNotice message="listo, bajaste tu lugar. le avisamos a la próxima persona en espera." /> : null}
+        {error === "prompt_failed" ? <FormError message="no pudimos guardar tu respuesta. probá de nuevo." /> : null}
 
         <CohostsSection
           slug={slug}
