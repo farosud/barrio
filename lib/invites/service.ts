@@ -1,4 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
+import type { InviteQuota } from "@/lib/policy";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -112,4 +113,24 @@ export function inviteStatusLabel(invite: Invite, now: Date = new Date()): strin
   const status = inviteStatus(invite, now);
   const usage = invite.maxUses !== null ? ` · ${invite.useCount}/${invite.maxUses} usos` : "";
   return `${STATUS_LABELS[status]}${usage}`;
+}
+
+/**
+ * P0 gap (spec 3.5): the signed-in member's own invite quota for this
+ * calendar month - "te quedan N invitaciones este mes" on their own
+ * invites page. Calls get_monthly_invite_quota() (ticket p0g-11's
+ * migration), which does the counting in the community's own time zone
+ * and already applies the community's invite_limits_enabled toggle, so
+ * this is a thin read, not a policy decision.
+ */
+export async function getMonthlyInviteQuota(supabase: SupabaseServerClient, communityId: string): Promise<InviteQuota> {
+  const { data, error } = await supabase.rpc("get_monthly_invite_quota", { p_community_id: communityId }).single();
+  if (error || !data) throw new Error(error?.message ?? "no pudimos calcular tu límite de invitaciones");
+  const row = data as { enabled: boolean; monthly_limit: number | null; used: number; remaining: number | null };
+  return {
+    enabled: row.enabled,
+    monthlyLimit: row.monthly_limit,
+    used: row.used,
+    remaining: row.remaining,
+  };
 }
