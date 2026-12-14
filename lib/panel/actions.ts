@@ -5,6 +5,7 @@ import { changeMemberRole } from "@/lib/communities/roles";
 import { revokeInvite, rotateInviteLink } from "@/lib/invites/service";
 import { isPaletteKey } from "@/lib/communities/palette";
 import type { MemberRole } from "@/lib/policy";
+import { setCommunityPurpose } from "@/lib/suggestions/community-purpose";
 import { requirePanelAccess } from "./access";
 import { panelErrorCode, reinstatedOkCode } from "./errors";
 import {
@@ -199,4 +200,13 @@ export async function runTrustedHostPromotionAction(formData: FormData): Promise
       promoted = await runTrustedHostPromotion(ctx.supabase, ctx.communityId);
     },
   );
+}
+
+/** Admin-only: what the community is about. The proponer ideas follow the themes this text names. */
+export async function setCommunityPurposeAction(formData: FormData): Promise<void> {
+  const slug = text(formData, "slug");
+  const ctx = await requirePanelAccess(slug);
+  await run(slug, "/ajustes", "purpose", async () => {
+    await setCommunityPurpose(ctx.supabase, ctx.communityId, String(formData.get("purpose") ?? ""));
+  });
 }

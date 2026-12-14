@@ -428,3 +428,14 @@ Applied by the PM through the Management API and recorded in `supabase_migration
 ### Next (spec section 12)
 4. ~~Ideas screen~~. 5. ~~iría, dismiss and seen~~. 6. PlanSheet (remix and from scratch), plus setting `source_suggestion_id`. 7. iría notifications. 8. Ranking polish. 9. Agent API and MCP tool (D6). 10. ~~A real venue source (D8)~~ (loader + DB source landed; a scheduled refresh is still open).
 
+
+---
+
+## 15. Claude Code took over (14 Dec, evening)
+
+The Grok Bot plan ran out around 6:10 PM Mendoza. State found then: main at `9405810` (#144), and four PRs it opened but never merged: #145, #147 and #148 (interests from public X, parts 1 to 3 of 6; parts 4 to 6 were never started) and #146 (proponer right-edge rail). #134 and #130 are still open as in section 6. `design/type-case` (type pass 3/3) never reached origin. The Mac live build was rebuilt from `9405810` at 5:44 PM.
+
+### Community focus (ticket `proponer-08-community-focus.md`)
+Admins write what the community is about in panel > ajustes ("de qué va la comunidad"). The proponer deck then deals only ideas about the themes that text names (`lib/suggestions/community-focus.ts`, `templatesForFocus()` in `deal.ts`), using 17 new focus-only ideas in `templates.ts`. No purpose means the same general deck as before.
+
+To turn it on for Faro: apply migration `20261214260001_community_purpose.sql` to the preview database (needs Emi's OK), then save Faro's purpose in panel > ajustes.

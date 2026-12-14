@@ -9,6 +9,7 @@ import { PALETTE, PALETTE_KEYS, paletteGradientStyle } from "@/lib/communities/p
 import { requirePanelAccess } from "@/lib/panel/access";
 import {
   runTrustedHostPromotionAction,
+  setCommunityPurposeAction,
   setInviteLimitsEnabledAction,
   setTrustedHostPromotionAction,
   updateSettingsAction,
@@ -16,6 +17,8 @@ import {
 import { getCommunitySettings, type AccessMode } from "@/lib/panel/service";
 import { canEditSettings, canExportCommunity } from "@/lib/policy";
 import { TRUSTED_HOST_RULES } from "@/lib/promotion/rules";
+import { detectFocus, FOCUS_THEME_LABELS, PURPOSE_MAX_LENGTH } from "@/lib/suggestions/community-focus";
+import { getCommunityPurpose } from "@/lib/suggestions/community-purpose";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and the community's settings per request - never prerendered.
@@ -44,6 +47,8 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
   const ctx = await requirePanelAccess(slug);
   const settings = await getCommunitySettings(ctx.supabase, ctx.communityId);
   const editable = canEditSettings(ctx.role);
+  const purpose = editable ? await getCommunityPurpose(ctx.supabase, ctx.communityId) : null;
+  const focus = detectFocus(purpose);
 
   return (
     <PanelShell ctx={ctx} active="ajustes" title="ajustes" ok={ok} error={error}>
@@ -97,6 +102,46 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
           </SubmitButton>
         </form>
       )}
+
+      {settings && editable ? (
+        <section className="mt-8 space-y-3" data-testid="purpose-settings">
+          <h2 className="text-headline lowercase">de qué va la comunidad</h2>
+          <p className="text-sm text-text-muted">
+            contá qué hace la comunidad y qué busca. las ideas de planes que ve la gente en proponer van a ser sobre eso.
+          </p>
+          <form action={setCommunityPurposeAction} className="space-y-2">
+            <input type="hidden" name="slug" value={slug} />
+            <TextareaField
+              label="qué hacen y qué buscan"
+              name="purpose"
+              rows={4}
+              defaultValue={purpose ?? ""}
+              maxLength={PURPOSE_MAX_LENGTH}
+              placeholder="por ejemplo: hacemos crecer los proyectos de ia y cripto que se arman en argentina y acompañamos a quienes emprenden."
+            />
+            <SubmitButton variant="secondary">
+              guardar
+            </SubmitButton>
+          </form>
+          {focus.length > 0 ? (
+            <div className="space-y-2" data-testid="purpose-focus">
+              <p className="text-sm text-text-muted">las ideas van a ser sobre:</p>
+              <ul className="flex flex-wrap gap-2">
+                {focus.map((theme) => (
+                  <li key={theme} className="rounded-full border border-line px-3 py-1 text-sm text-text-primary">
+                    {FOCUS_THEME_LABELS[theme]}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : purpose ? (
+            <p className="text-sm text-text-muted" data-testid="purpose-no-focus">
+              no reconocimos un tema en ese texto, así que las ideas siguen siendo generales. probá nombrar los temas, por ejemplo: ia, cripto,
+              emprender, correr, libros.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {settings && editable ? (
         <section className="mt-8 space-y-3" data-testid="promotion-settings">

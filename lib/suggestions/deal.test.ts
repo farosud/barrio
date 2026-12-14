@@ -271,3 +271,35 @@ describe("availabilitySlot", () => {
     expect(availabilitySlot(0, "17:30")).toBe("domingos a la tarde");
   });
 });
+
+describe("community focus", () => {
+  const focus = ["ia", "cripto", "emprender"] as const;
+
+  it("deals only ideas about the community's focus", () => {
+    const byId = new Map(SUGGESTION_TEMPLATES.map((t) => [t.id, t]));
+    const cards = plans(deal(input({ communityFocus: focus, limit: 30 })).cards);
+    expect(cards.length).toBeGreaterThan(15);
+    for (const card of cards) {
+      expect(byId.get(card.templateId)!.themes.some((theme) => (focus as readonly string[]).includes(theme)), card.templateId).toBe(true);
+    }
+    expect(new Set(cards.map((c) => c.templateId)).size).toBeGreaterThanOrEqual(6);
+  });
+
+  it("says the idea goes with the community's focus, after a personal interest", () => {
+    const template = SUGGESTION_TEMPLATES.find((t) => t.id === "cena-cripto")!;
+    expect(whyLine(template, signals(), "faro", focus)).toBe("va con el foco de faro: cripto");
+    expect(whyLine(template, signals({ interests: ["cenas con gente nueva"] }), "faro", focus)).toBe("porque te gustan las cenas con gente nueva");
+    expect(whyLine(template, signals(), "faro")).toBe("una idea para probar en faro");
+  });
+
+  it("a community without a focus gets the same deck as before the focus-only ideas existed", () => {
+    const general = SUGGESTION_TEMPLATES.filter((t) => !t.focusOnly);
+    expect(deal(input())).toEqual(deal(input({ templates: general })));
+    expect(deal(input({ communityFocus: [] }))).toEqual(deal(input()));
+  });
+
+  it("falls back to the general deck when no idea matches the focus", () => {
+    const general = SUGGESTION_TEMPLATES.filter((t) => !t.focusOnly && !t.themes.includes("juegos"));
+    expect(deal(input({ templates: general, communityFocus: ["juegos"] }))).toEqual(deal(input({ templates: general })));
+  });
+});
