@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { PendingSubmit } from "@/components/ui/pending-submit";
@@ -33,7 +34,7 @@ export default async function HiddenPage({ searchParams }: HiddenPageProps) {
       </header>
       {restored ? <FormNotice message="listo, vuelve a aparecer en tu feed." /> : null}
       {error ? <FormError message="no pudimos hacer ese cambio. probá de nuevo." /> : null}
-      {items.length === 0 && lessTypes.size === 0 ? <p className="text-text-muted">no ocultaste nada.</p> : null}
+      {items.length === 0 && lessTypes.size === 0 ? <EmptyState title="no ocultaste nada" description="lo que ocultes de tu semana aparece acá, por si querés volver a mostrarlo." /> : null}
       {[...lessTypes].map((type) => (
         <Card key={"less-" + type} className="flex items-center justify-between gap-3">
           <p className="text-sm">menos planes de tipo {EVENT_TYPE_LABELS[type]}</p>

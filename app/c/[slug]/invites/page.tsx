@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { EmptyState } from "@/components/ui/empty-state";
 import { redirect } from "next/navigation";
 import { CopyButton } from "@/components/invites/copy-button";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
@@ -73,7 +74,7 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
 
         <div className="space-y-3">
           {invites.length === 0 ? (
-            <p className="text-text-muted">todavía no generaste ninguna invitación.</p>
+            <EmptyState title="todavía no generaste ninguna invitación" description="generá un link arriba para sumar a alguien a la comunidad." className="py-6" />
           ) : null}
           {invites.map((invite) => {
             const status = inviteStatus(invite, now);

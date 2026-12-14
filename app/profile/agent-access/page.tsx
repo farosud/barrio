@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/ui/empty-state";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { CreateTokenForm } from "@/components/agent-tokens/create-token-form";
@@ -59,7 +60,7 @@ export default async function AgentAccessPage({ searchParams }: AgentAccessPageP
 
         <div className="space-y-3">
           <p className="text-sm font-semibold">tus tokens</p>
-          {tokens.length === 0 ? <p className="text-text-muted">todavía no creaste ningún token.</p> : null}
+          {tokens.length === 0 ? <EmptyState title="todavía no creaste ningún token." description="un token deja que tu agente lea tus planes. creá uno arriba cuando lo necesites." className="py-6" /> : null}
           {tokens.map((token) => {
             const status = tokenStatusLabel(token);
             return (

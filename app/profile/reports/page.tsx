@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ export default async function MyReportsPage() {
         </header>
 
         {reports.length === 0 ? (
-          <p className="text-text-muted">todavía no reportaste nada.</p>
+          <EmptyState title="todavía no reportaste nada" description="si algo no está bien, reportalo desde el plan o el perfil. los reportes son confidenciales." />
         ) : (
           <div className="space-y-3">
             {reports.map((report) => (

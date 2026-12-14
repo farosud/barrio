@@ -197,3 +197,53 @@
     transform: translateY(0);
   }
 }
+
+/* Toast (components/ui/toast.tsx): slides in, stays ~5s, fades out and stops existing for the eye and for clicks. */
+@keyframes toast-life {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  6% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  90% {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+    visibility: hidden;
+  }
+}
+
+@keyframes toast-life-static {
+  0%,
+  90% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.toast-life {
+  animation: toast-life 5s ease forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-life {
+    animation-name: toast-life-static;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
