@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -27,6 +28,8 @@ import { LocalTimeHint } from "@/components/ui/local-time-hint";
 
 // Reads the member's session, community and the week's events per request - never prerendered.
 export const instant = false;
+
+export const metadata: Metadata = { title: "esta semana" };
 
 type CommunityFeedPageProps = {
   params: Promise<{ slug: string }>;
@@ -183,30 +186,6 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
           ))}
         </nav>
 
-        {showSocialsNudge ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg-card py-2 pr-1 pl-4">
-            <p className="min-w-0 flex-1 text-[13px] leading-snug">
-              <span className="font-semibold">sumá tus redes para que te conozcamos mejor</span>
-              <span className="block truncate text-text-muted">falta {missingLabels.join(", ")}</span>
-            </p>
-            <Link
-              href="/profile"
-              className="inline-flex h-9 shrink-0 items-center rounded-full bg-white px-4 text-[13px] font-semibold text-bg-base focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
-            >
-              sumar
-            </Link>
-            <form action={dismissSocialsNudgeAction}>
-              <input type="hidden" name="redirect_to" value={"/c/" + slug} />
-              <PendingSubmit
-                aria-label="cerrar"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-lg text-text-muted hover:text-text-primary"
-              >
-                ×
-              </PendingSubmit>
-            </form>
-          </div>
-        ) : null}
-
         {events.length === 0 ? (
           <div className="space-y-3 rounded-card border border-dashed border-line-strong px-5 py-8 text-center">
             <p className="text-text-sub">{dayFilter ? "no hay planes ese día todavía." : "no hay planes esta semana todavía."}</p>
@@ -223,9 +202,9 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                 style={{ background: heroCoverBackground(hero.type) }}
               >
                 <div className="absolute top-4 left-4 flex gap-2">
-                  <span className="rounded-full bg-black/35 px-3 py-1.5 text-[13px] text-white backdrop-blur">para vos</span>
+                  <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">para vos</span>
                   {hero.locationType !== "in_person" ? (
-                    <span className="rounded-full bg-black/35 px-3 py-1.5 text-[13px] text-white backdrop-blur">
+                    <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">
                       {LOCATION_TYPE_LABELS[hero.locationType]}
                     </span>
                   ) : null}
@@ -260,6 +239,30 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                 </div>
               </article>
             ) : null}
+
+        {showSocialsNudge ? (
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg-card py-2 pr-1 pl-4">
+            <p className="min-w-0 flex-1 text-[13px] leading-snug">
+              <span className="font-semibold">sumá tus redes para que te conozcamos mejor</span>
+              <span className="block truncate text-text-muted">falta {missingLabels.join(", ")}</span>
+            </p>
+            <Link
+              href="/profile"
+              className="inline-flex h-9 shrink-0 items-center rounded-full bg-white px-4 text-[13px] font-semibold text-bg-base focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+            >
+              sumar
+            </Link>
+            <form action={dismissSocialsNudgeAction}>
+              <input type="hidden" name="redirect_to" value={"/c/" + slug} />
+              <PendingSubmit
+                aria-label="cerrar"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-lg text-text-muted hover:text-text-primary"
+              >
+                ×
+              </PendingSubmit>
+            </form>
+          </div>
+        ) : null}
 
             {rest.length > 0 ? (
               <ul className="divide-y divide-line">

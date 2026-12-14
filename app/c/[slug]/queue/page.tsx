@@ -160,6 +160,7 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                     <input type="hidden" name="event_id" value={item.eventId} />
                     <textarea
                       name="reason"
+                      aria-label="nota para quien propuso"
                       placeholder="nota para quien propuso"
                       className="field-sizing-content min-h-11 w-full resize-none rounded-field border border-line-strong bg-bg-base px-4 py-2.5 text-body text-text-primary placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
                       rows={1}
