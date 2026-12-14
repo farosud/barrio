@@ -324,7 +324,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         ) : null}
         <div className="absolute top-[max(12px,env(safe-area-inset-top))] right-[22px] left-[22px] flex items-center justify-between">
           <BackButton href={"/c/" + slug} />
-          <ActionSheet title="más opciones" triggerClassName="bg-black/35 backdrop-blur">
+          <ActionSheet title="más opciones" triggerClassName="bg-black/45 backdrop-blur">
             <div className="space-y-2">
               {event.status === "published" ? (
                 <>
@@ -380,7 +380,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                       esto cancela el plan para todos.{" "}
                       {goingCount > 0 ? "ya hay " + goingCount + " " + (goingCount === 1 ? "persona anotada" : "personas anotadas") + " - les avisamos." : ""}
                     </p>
-                    <textarea name="note" placeholder="nota para quienes se anotaron (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
+                    <textarea name="note" aria-label="nota para quienes se anotaron" placeholder="nota para quienes se anotaron (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
                     <SubmitButton variant="danger" className="w-full">
                       sí, cancelar plan
                     </SubmitButton>
@@ -402,7 +402,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                       </label>
                     ))}
                   </div>
-                  <textarea name="details" placeholder="contanos más (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
+                  <textarea name="details" aria-label="contanos más sobre el reporte" placeholder="contanos más (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
                   <SubmitButton variant="secondary" className="w-full">
                     enviar reporte
                   </SubmitButton>
@@ -426,7 +426,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                         </label>
                       ))}
                     </div>
-                    <textarea name="details" placeholder="contanos más (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
+                    <textarea name="details" aria-label="contanos más sobre el reporte" placeholder="contanos más (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
                     <SubmitButton variant="secondary" className="w-full">
                       reportar a quien organiza
                     </SubmitButton>
@@ -450,12 +450,12 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-black/35 px-3 py-1.5 text-[13px] text-white backdrop-blur">{EVENT_TYPE_LABELS[event.type]}</span>
+          <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">{EVENT_TYPE_LABELS[event.type]}</span>
           {event.locationType !== "in_person" ? (
-            <span className="rounded-full bg-black/35 px-3 py-1.5 text-[13px] text-white backdrop-blur">{LOCATION_TYPE_LABELS[event.locationType]}</span>
+            <span className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">{LOCATION_TYPE_LABELS[event.locationType]}</span>
           ) : null}
           {event.sourceUrl ? (
-            <a href={event.sourceUrl} rel="noopener noreferrer" className="rounded-full bg-black/35 px-3 py-1.5 text-[13px] text-white backdrop-blur">
+            <a href={event.sourceUrl} rel="noopener noreferrer" className="rounded-full bg-black/45 px-3 py-1.5 text-[13px] text-white backdrop-blur">
               también en {sourceHost(event.sourceUrl)} ↗
             </a>
           ) : null}
@@ -487,7 +487,13 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               {whereLabel}
               {event.locationType !== "online" && event.address && event.zone ? <span className="block text-xs text-text-muted">{event.zone}</span> : null}
               {event.locationType !== "online" && !event.address ? (
-                <span className="block text-xs text-text-muted">la dirección se muestra cuando confirmás que vas.</span>
+                <span className="mt-1 flex items-center gap-1.5 text-[12px] leading-4 text-text-muted">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="5" y="11" width="14" height="9" rx="2" />
+                    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  la dirección aparece cuando confirmás
+                </span>
               ) : null}
             </dd>
           </div>
@@ -642,7 +648,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-headline">tu plan</h2>
               {canEditOrCancel ? (
-                <Link href={eventPath + "/edit"} className={buttonClassName("secondary", "sm")}>
+                <Link href={eventPath + "/edit"} className={buttonClassName("secondary", "sm", "min-h-11")}>
                   editar plan
                 </Link>
               ) : null}
@@ -686,11 +692,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                   <p className="text-sm text-text-muted">todavía no se anotó nadie.</p>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                  <Link href={eventPath + "/check-in"} className={buttonClassName("primary", "sm", "w-full whitespace-nowrap")}>
+                  <Link href={eventPath + "/check-in"} className={buttonClassName("primary", "sm", "min-h-11 w-full whitespace-nowrap")}>
                     check-in
                   </Link>
                   {canSendAnnouncement ? (
-                    <a href="#avisos" className={buttonClassName("secondary", "sm", "w-full whitespace-nowrap border border-line-strong bg-white/8")}>
+                    <a href="#avisos" className={buttonClassName("secondary", "sm", "min-h-11 w-full whitespace-nowrap border border-line-strong bg-white/8")}>
                       mandar un aviso
                     </a>
                   ) : null}
@@ -767,7 +773,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             )}
             {canSendAnnouncement ? (
               <details className="rounded-2xl border border-line p-4">
-                <summary className="cursor-pointer text-sm text-highlight">avisar a los invitados</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm text-highlight">avisar a los invitados</summary>
                 <div className="mt-3">
                   <AnnouncementForm communitySlug={slug} eventId={event.id} initialRemaining={announcementsRemaining} />
                 </div>
@@ -814,7 +820,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
 
         {/* One primary action (mockup 05): until the member answers, quizás / voy stay pinned above the tab bar. */}
         {!hasAnswered && rsvp ? (
-          <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 -mx-[22px] bg-gradient-to-t from-bg-base from-75% to-transparent px-[22px] pt-8 pb-2">
+          <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 lg:bottom-4 -mx-[22px] bg-gradient-to-t from-bg-base from-75% to-transparent px-[22px] pt-8 pb-2">
             {rsvp}
           </div>
         ) : null}

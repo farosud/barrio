@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./polish.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -13,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "barrio",
+  title: { default: "barrio", template: "%s · barrio" },
   description: "el calendario semanal de tu comunidad",
 };
 
@@ -33,8 +34,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg-base text-text-primary font-sans">
-        {/* design-02: every screen is a phone-width column (480px), centered on desktop. */}
-        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col">{children}</div>
+        {/* design-02: every screen is a phone-width column (480px), centered; app/polish.css widens it and adds the sidebar at >= 1024px. */}
+        <div data-app-column className="mx-auto flex w-full max-w-[480px] flex-1 flex-col">{children}</div>
       </body>
     </html>
   );
