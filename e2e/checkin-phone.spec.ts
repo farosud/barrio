@@ -27,7 +27,7 @@ test("on a phone, an unnamed guest reads sin nombre and the paste button stays i
   await openCheckinWindow(eventId);
   await hostPage.goto(eventUrl + "/check-in");
 
-  await expect(hostPage.locator(".rounded-2xl.bg-bg-card").filter({ hasText: "sin nombre" })).toBeVisible();
+  await expect(hostPage.locator('[data-slot="card"]').filter({ hasText: "sin nombre" })).toBeVisible();
 
   const pasteRow = hostPage.getByLabel("pegá el código").locator("xpath=..");
   const card = pasteRow.locator("xpath=ancestor::div[contains(@class,'bg-bg-card')][1]");

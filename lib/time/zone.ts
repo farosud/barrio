@@ -60,7 +60,7 @@ export function formatDay(value: string | Date, timeZone: string, options: Intl.
   return new Intl.DateTimeFormat("es-AR", { ...options, timeZone }).format(new Date(value));
 }
 
-/** "07:00 p. m." in the community's zone. */
+/** "19:00" (24h, es-AR) in the community's zone. */
 export function formatClock(value: string | Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(value));
+  return new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(new Date(value));
 }

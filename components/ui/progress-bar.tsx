@@ -13,10 +13,10 @@ export function ProgressBar({ value, max = 100, className = "" }: ProgressBarPro
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={max}
-      className={`h-1.5 w-full overflow-hidden rounded-full bg-bg-card ${className}`}
+      className={`h-[3px] w-full overflow-hidden rounded-full bg-[#2c2c30] ${className}`}
     >
       <div
-        className="h-full rounded-full bg-accent-warm transition-[width] motion-reduce:transition-none"
+        className="h-full rounded-full bg-white transition-[width] motion-reduce:transition-none"
         style={{ width: `${pct}%` }}
       />
     </div>

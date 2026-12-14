@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
+import { ERROR_MESSAGE_CLASS, NOTICE_MESSAGE_CLASS } from "@/components/ui/form-message";
 
 type AuthShellProps = {
   title: string;
@@ -25,7 +26,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
 export function AuthError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-xl bg-warning-surface px-3 py-2 text-sm text-warning">
+    <p role="alert" className={ERROR_MESSAGE_CLASS}>
       {message}
     </p>
   );
@@ -34,7 +35,7 @@ export function AuthError({ message }: { message: string | null }) {
 export function AuthNotice({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="status" className="rounded-xl bg-success-surface px-3 py-2 text-sm text-success">
+    <p role="status" className={NOTICE_MESSAGE_CLASS}>
       {message}
     </p>
   );

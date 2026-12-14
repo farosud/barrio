@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { SELECT_CLASS } from "@/components/ui/select";
 import Link from "next/link";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { CopyButton } from "@/components/invites/copy-button";
@@ -38,8 +39,7 @@ const DONE_MESSAGES: Record<string, string> = {
   attached: "listo, el link quedó en la tanda.",
 };
 
-const inputClass =
-  "h-12 w-full rounded-xl border border-white/10 bg-bg-sheet px-4 text-text-primary placeholder:text-text-muted/60";
+const inputClass = SELECT_CLASS;
 
 function formatDate(iso: string | null): string {
   if (!iso) return "sin fecha";
@@ -49,6 +49,7 @@ function formatDate(iso: string | null): string {
     month: "long",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   });
 }
 

@@ -27,9 +27,9 @@ describe("buildEmailContent", () => {
   });
 
   it("formats the event time in the community's time zone (America/Argentina/Mendoza), not UTC", () => {
-    // 21:00 UTC is 18:00 in America/Argentina/Mendoza (-03:00); es-AR renders that as "06:00 p. m.", not "21:00".
+    // 21:00 UTC is 18:00 in America/Argentina/Mendoza (-03:00); shown 24h as "18:00", not "21:00".
     const content = buildEmailContent({ ...BASE, type: "reminder_24h" });
-    expect(content.text).toContain("06:00 p. m.");
+    expect(content.text).toContain("18:00");
     expect(content.text).not.toContain("21:00");
   });
 

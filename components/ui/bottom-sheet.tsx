@@ -9,7 +9,7 @@ export function BottomSheet({
     <div
       role="dialog"
       aria-modal="true"
-      className={`rounded-t-3xl bg-bg-sheet p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-16px_40px_rgba(0,0,0,0.4)] ${className}`}
+      className={`rounded-t-[28px] bg-bg-sheet p-5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-sheet ${className}`}
       {...props}
     >
       <div

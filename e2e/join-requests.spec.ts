@@ -4,7 +4,7 @@ import { createCommunityDirect, joinFaroAndVerify } from "./helpers";
 // Scopes to the one request card holding some text - the queue can hold
 // more than one pending request.
 function requestCard(page: Page, text: string) {
-  return page.locator(".rounded-2xl.bg-bg-card").filter({ hasText: text });
+  return page.locator('[data-slot="card"]').filter({ hasText: text });
 }
 
 function uniqueSlug(prefix: string): string {
