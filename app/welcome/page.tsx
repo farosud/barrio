@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AuthError, AuthShell } from "@/components/auth/auth-shell";
+import { AuthError, AuthNotice, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogleAction } from "@/lib/auth/actions";
 import { authErrorMessage } from "@/lib/auth/messages";
@@ -10,7 +10,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 export const instant = false;
 
 type WelcomePageProps = {
-  searchParams: Promise<{ error?: string; invite?: string }>;
+  searchParams: Promise<{ error?: string; invite?: string; account_deleted?: string }>;
 };
 
 export default async function WelcomePage({ searchParams }: WelcomePageProps) {
@@ -20,6 +20,13 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
   return (
     <AuthShell title="bienvenido a barrio" subtitle="el calendario semanal de tu comunidad">
       <AuthError message={authErrorMessage(params.error)} />
+      <AuthNotice
+        message={
+          params.account_deleted
+            ? "pedimos eliminar tu cuenta. iniciá sesión antes de 14 días si te arrepentís y la recuperamos entera."
+            : null
+        }
+      />
 
       {isGoogleOAuthEnabled() ? (
         <form action={signInWithGoogleAction}>

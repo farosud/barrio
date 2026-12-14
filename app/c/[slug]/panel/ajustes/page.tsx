@@ -11,7 +11,7 @@ import {
   updateSettingsAction,
 } from "@/lib/panel/actions";
 import { getCommunitySettings, type AccessMode } from "@/lib/panel/service";
-import { canEditSettings } from "@/lib/policy";
+import { canEditSettings, canExportCommunity } from "@/lib/policy";
 import { TRUSTED_HOST_RULES } from "@/lib/promotion/rules";
 import { SubmitButton } from "@/components/ui/submit-button";
 
@@ -144,6 +144,33 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
             </SubmitButton>
           </form>
         </section>
+      ) : null}
+
+      {canExportCommunity(ctx.role) ? (
+        <Card className="mt-6 space-y-3" data-testid="community-export">
+          <h2 className="text-lg font-semibold lowercase">exportar datos de la comunidad</h2>
+          <p className="text-sm text-text-muted">
+            descargá la comunidad en csv: quiénes son los miembros, quién fue a cada plan y qué feedback dejaron. el feedback se exporta anónimo, como
+            en el resto de barrio.
+          </p>
+          <ul className="space-y-2 text-sm">
+            <li>
+              <a className="text-highlight underline" href={`/c/${slug}/panel/export/members`} download>
+                descargar miembros (.csv)
+              </a>
+            </li>
+            <li>
+              <a className="text-highlight underline" href={`/c/${slug}/panel/export/attendance`} download>
+                descargar asistencia (.csv)
+              </a>
+            </li>
+            <li>
+              <a className="text-highlight underline" href={`/c/${slug}/panel/export/feedback`} download>
+                descargar feedback (.csv)
+              </a>
+            </li>
+          </ul>
+        </Card>
       ) : null}
     </PanelShell>
   );

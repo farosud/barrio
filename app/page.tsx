@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { CancelAccountDeletionButton } from "@/components/account/cancel-deletion-button";
 import { createClient } from "@/lib/supabase/server";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { needsOnboarding } from "@/lib/onboarding/steps";
@@ -29,9 +30,44 @@ export default async function Home() {
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at, conduct_accepted_at")
+    .select("email_verified_at, conduct_accepted_at, platform_suspended_at, deletion_requested_at")
     .eq("id", data.user.id)
     .single();
+
+  // Ticket p0g-12: a platform-wide suspension (platform_staff, spec 3.22)
+  // comes before even the email-verification message - the clearest
+  // possible screen, immediately, matching how ticket 023's per-community
+  // suspension already works below.
+  if (userRow?.platform_suspended_at) {
+    return (
+      <AuthShell title="tu cuenta está suspendida" subtitle={data.user.email ?? undefined}>
+        <p className="text-text-primary">
+          el equipo de barrio suspendió tu cuenta. si pensás que es un error, escribinos.
+        </p>
+        <SignOutButton />
+      </AuthShell>
+    );
+  }
+
+  // P0G-11: normally a member who requested deletion is signed out right
+  // away (lib/account/actions.ts) and restored automatically on their next
+  // sign-in (lib/auth/service.ts's restoreAccountIfPending). This only
+  // fires for a session that stayed signed in through a deletion request
+  // made elsewhere (another device or tab) - no fresh "sign-in" event ever
+  // happens here to trigger the automatic restore, so this screen and its
+  // explicit "cancelar eliminación" button are the only way out of it.
+  if (userRow?.deletion_requested_at) {
+    return (
+      <AuthShell title="tu cuenta se va a borrar" subtitle={data.user.email ?? undefined}>
+        <p className="text-text-primary">
+          pediste eliminar tu cuenta. si no hacés nada, la vamos a borrar para siempre en 14 días desde que la
+          pediste - podés recuperarla iniciando sesión de nuevo, o cancelarlo directamente acá.
+        </p>
+        <CancelAccountDeletionButton />
+        <SignOutButton />
+      </AuthShell>
+    );
+  }
 
   if (!userRow?.email_verified_at) {
     return (

@@ -65,6 +65,33 @@ export async function promoteToOrganizer(email: string, communitySlug: string): 
 }
 
 /**
+ * P0 gap (community export): the export route and the ajustes section are
+ * admin-only, organizers excluded - same reasoning as promoteToOrganizer
+ * above (every browser sign-up/invite path only ever creates a plain
+ * member), one step further since this needs admin specifically.
+ */
+export async function promoteToAdmin(email: string, communitySlug: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.memberships m
+         set role = 'admin'
+         from auth.users u, public.communities c
+        where m.user_id = u.id and m.community_id = c.id
+          and u.email = $1 and c.slug = $2`,
+      [email, communitySlug],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
  * Ticket 009: feedback only opens once a plan has ended, and the propose
  * form only ever accepts a future date/time (lib/events/validation.ts) -
  * there is no way to create an already-ended plan through the UI. Same
@@ -122,6 +149,57 @@ export async function signUpWithInviteCode(page: Page, label: string, inviteCode
   await page.getByRole("button", { name: "confirmar" }).click();
 
   await page.waitForURL(/\/onboarding/);
+  return email;
+}
+
+/**
+ * P0G-11: walks a freshly-verified member through every onboarding screen
+ * with the fastest valid input (skipping every optional chip/text screen
+ * along the way), landing on the member's feed. For specs that need a
+ * fully onboarded member but aren't testing onboarding itself -
+ * e2e/onboarding.spec.ts exercises each screen's own fields directly
+ * instead of calling this.
+ */
+export async function completeOnboarding(page: Page, label: string): Promise<string> {
+  const email = await joinFaroAndVerify(page, label);
+
+  await page.waitForURL(/\/onboarding\/name/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/status/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/interests/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/goals/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/format/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/city/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/availability/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/socials/);
+  await page.getByRole("button", { name: "saltar por ahora" }).click();
+
+  await page.waitForURL(/\/onboarding\/agent/);
+  await page.getByRole("button", { name: "seguir sin pegar" }).click();
+
+  await page.waitForURL(/\/onboarding\/organize/);
+  await page.getByRole("button", { name: "seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/review/);
+  await page.getByRole("button", { name: "dale, seguir" }).click();
+
+  await page.waitForURL(/\/onboarding\/picks/);
+  await page.getByRole("button", { name: "listo" }).click();
+
+  await page.waitForURL(/\/c\/faro$/);
   return email;
 }
 
@@ -449,6 +527,31 @@ export async function insertUserReport(reporterEmail: string, targetEmail: strin
          from auth.users r, auth.users t, public.communities c
         where r.email = $1 and t.email = $2 and c.slug = $3`,
       [reporterEmail, targetEmail, communitySlug],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Ticket p0g-12: there is no browser path to becoming platform staff on
+ * purpose (staff are granted by direct SQL, see the ticket file) - this is
+ * the e2e equivalent of that SQL snippet, same direct-Postgres approach as
+ * promoteToOrganizer.
+ */
+export async function addPlatformStaff(email: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.platform_staff (user_id)
+       select id from auth.users where email = $1
+       on conflict (user_id) do nothing`,
+      [email],
     );
   } finally {
     await client.end();

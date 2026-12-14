@@ -184,6 +184,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             {formatDay(startDate, ctx.communityTimeZone, { weekday: "long", day: "numeric", month: "long" })} ·{" "}
             {formatClock(startDate, ctx.communityTimeZone)}
           </p>
+          {/* P0G-11: a hard-deleted host (or one still inside the pending-deletion window) falls back here - spec 3.1's "host que ya no está en barrio" edge case. */}
+          <p className="text-sm text-text-muted">organiza {isHost ? "vos" : (event.hostDisplayName ?? "alguien que ya no está en barrio")}</p>
           <LocalTimeHint startAt={event.startAt} communityTimeZone={ctx.communityTimeZone} />
         </header>
 
