@@ -7,6 +7,8 @@
 // to remember the admin check.
 import type { createClient } from "@/lib/supabase/server";
 import { toCsv } from "./csv";
+import { exportDateTime, exportName, exportRole, exportRsvpStatus } from "./export-format";
+import { DEFAULT_TIME_ZONE } from "@/lib/time/zone";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -31,35 +33,35 @@ const STATUS_LABELS: Record<string, string> = {
   removido: "removido",
 };
 
-async function membersCsv(supabase: SupabaseServerClient, communityId: string): Promise<string> {
+async function membersCsv(supabase: SupabaseServerClient, communityId: string, timeZone: string): Promise<string> {
   const rows = await rpcRows(supabase, "get_community_export_members", communityId);
   return toCsv(
     ["nombre", "email", "rol", "fecha de ingreso", "estado"],
     rows.map((row) => [
-      (row.display_name as string | null) ?? "",
+      exportName(row.display_name as string | null),
       row.email as string,
-      (row.role as string | null) ?? "",
-      (row.joined_at as string | null) ?? "",
+      exportRole(row.role as string | null),
+      exportDateTime(row.joined_at as string | null, timeZone),
       STATUS_LABELS[row.status as string] ?? (row.status as string),
     ]),
   );
 }
 
-async function attendanceCsv(supabase: SupabaseServerClient, communityId: string): Promise<string> {
+async function attendanceCsv(supabase: SupabaseServerClient, communityId: string, timeZone: string): Promise<string> {
   const rows = await rpcRows(supabase, "get_community_export_attendance", communityId);
   return toCsv(
     ["plan", "fecha", "miembro", "estado de rsvp", "hizo check-in"],
     rows.map((row) => [
       row.event_title as string,
-      row.start_at as string,
-      (row.display_name as string | null) ?? "",
-      row.rsvp_status as string,
+      exportDateTime(row.start_at as string, timeZone),
+      exportName(row.display_name as string | null),
+      exportRsvpStatus(row.rsvp_status as string),
       row.checked_in ? "sí" : "no",
     ]),
   );
 }
 
-async function feedbackCsv(supabase: SupabaseServerClient, communityId: string): Promise<string> {
+async function feedbackCsv(supabase: SupabaseServerClient, communityId: string, timeZone: string): Promise<string> {
   const rows = await rpcRows(supabase, "get_community_export_feedback", communityId);
   // Ticket 009: feedback is anonymous to the host, not a public rating -
   // get_community_export_feedback() never selects or joins the author's
@@ -68,17 +70,24 @@ async function feedbackCsv(supabase: SupabaseServerClient, communityId: string):
   // since the ticket asks for it as one of the columns.
   return toCsv(
     ["plan", "fecha", "puntaje", "comentario", "autor"],
-    rows.map((row) => [row.event_title as string, row.start_at as string, row.rating as number, (row.comment as string | null) ?? "", "anónimo"]),
+    rows.map((row) => [row.event_title as string, exportDateTime(row.start_at as string, timeZone), row.rating as number, (row.comment as string | null) ?? "", "anónimo"]),
   );
 }
 
 /** Builds the requested CSV. The caller must already have verified the signed-in person is an admin of `communityId`. */
-export async function buildCommunityExportCsv(supabase: SupabaseServerClient, kind: ExportKind, communityId: string): Promise<string> {
-  if (kind === "members") return membersCsv(supabase, communityId);
-  if (kind === "attendance") return attendanceCsv(supabase, communityId);
-  return feedbackCsv(supabase, communityId);
+export async function buildCommunityExportCsv(
+  supabase: SupabaseServerClient,
+  kind: ExportKind,
+  communityId: string,
+  timeZone: string = DEFAULT_TIME_ZONE,
+): Promise<string> {
+  if (kind === "members") return membersCsv(supabase, communityId, timeZone);
+  if (kind === "attendance") return attendanceCsv(supabase, communityId, timeZone);
+  return feedbackCsv(supabase, communityId, timeZone);
 }
 
-export function exportFileName(kind: ExportKind, communitySlug: string, now: Date): string {
-  return `barrio-${communitySlug}-${kind}-${now.toISOString().slice(0, 10)}.csv`;
+/** The file name carries today's date in the community's zone (not UTC, which is already tomorrow in the evening in Argentina). */
+export function exportFileName(kind: ExportKind, communitySlug: string, now: Date, timeZone: string = DEFAULT_TIME_ZONE): string {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return `barrio-${communitySlug}-${kind}-${day}.csv`;
 }

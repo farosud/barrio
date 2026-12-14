@@ -25,7 +25,8 @@ test("an admin schedules a wave, opens it, and the person waiting is told and jo
   await adminPage.getByLabel("nombre de la tanda").fill(waveName);
   await adminPage.getByLabel("etiqueta del grupo").fill("Founders");
   await adminPage.getByLabel("tamaño (cuánta gente entra)").fill("50");
-  await adminPage.getByLabel("fecha de apertura (opcional, hora de Argentina)").fill("2030-01-15T10:00");
+  await adminPage.getByLabel("día de apertura (dd/mm)").fill("15/01/2030");
+  await adminPage.getByLabel("hora de apertura (hh:mm, 24 h)").fill("10:00");
   await adminPage.getByRole("button", { name: "crear tanda" }).click();
   await expect(adminPage.getByText("listo, creamos la tanda.")).toBeVisible();
 

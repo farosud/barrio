@@ -117,10 +117,13 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
               <span className="text-sm text-text-muted">tamaño (cuánta gente entra)</span>
               <input name="size" type="number" required min={1} max={WAVE_SIZE_MAX} defaultValue={200} className={inputClass} />
             </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm text-text-muted">fecha de apertura (opcional, hora de Argentina)</span>
-              <input name="opens_at" type="datetime-local" className={inputClass} />
-            </label>
+            <fieldset className="space-y-1.5">
+              <legend className="text-sm text-text-muted">fecha de apertura (opcional, hora de Argentina)</legend>
+              <div className="flex gap-2">
+                <input name="opens_on" aria-label="día de apertura (dd/mm)" placeholder="dd/mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
+                <input name="opens_time" aria-label="hora de apertura (hh:mm, 24 h)" placeholder="hh:mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
+              </div>
+            </fieldset>
             <SubmitButton variant="primary" className="w-full">
               crear tanda
             </SubmitButton>
@@ -164,7 +167,7 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                 <form action={attachInviteAction} className="flex gap-2">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="wave_id" value={wave.id} />
-                  <select name="invite_id" aria-label={`sumar un link a ${wave.name}`} className={inputClass}>
+                  <select name="invite_id" aria-label={`sumar un link a ${wave.name}`} className={inputClass + " min-w-0 flex-1"}>
                     {freeInvites.map((invite) => (
                       <option key={invite.id} value={invite.id}>
                         {invite.code}
@@ -181,7 +184,8 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                 <form action={rescheduleWaveAction} className="flex gap-2">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="wave_id" value={wave.id} />
-                  <input name="opens_at" type="datetime-local" aria-label={`nueva fecha de ${wave.name}`} className={inputClass} />
+                  <input name="opens_on" aria-label={`nuevo día de ${wave.name} (dd/mm)`} placeholder="dd/mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
+                  <input name="opens_time" aria-label={`nueva hora de ${wave.name} (hh:mm, 24 h)`} placeholder="hh:mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
                   <SubmitButton variant="secondary">
                     cambiar fecha
                   </SubmitButton>

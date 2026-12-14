@@ -6,6 +6,7 @@
 // a reason line, since there is nothing honest to say about it.
 import type { EventType, LocationType } from "@/lib/policy";
 import type { FeedEvent, MemberSignals } from "./types";
+import { goingReason, interestReason, NEW_PLAN_REASON, titleMentionsInterest, type InterestMatchVia } from "./reason-copy";
 
 export const WEIGHTS = {
   interest: 0.3,
@@ -71,7 +72,7 @@ export function slotForStartAt(startAt: Date, timeZone: string): string {
 }
 
 export type SignalBreakdown = {
-  interest: { score: number; matchedInterest: string | null };
+  interest: { score: number; matchedInterest: string | null; matchedVia: InterestMatchVia | null };
   time: { score: number; slot: string };
   zone: { score: number; matchedZone: string | null };
   format: { score: number; modality: "online" | "presencial" | "híbrido" | null };
@@ -81,10 +82,17 @@ export type SignalBreakdown = {
 };
 
 function scoreInterest(event: FeedEvent, member: MemberSignals): SignalBreakdown["interest"] {
-  if (member.interests.length === 0) return { score: NEUTRAL, matchedInterest: null };
-  const candidateTags = new Set([...event.tags, ...EVENT_TYPE_RELATED_INTERESTS[event.type]]);
-  const match = member.interests.find((interest) => candidateTags.has(interest));
-  return match ? { score: 1, matchedInterest: match } : { score: NEUTRAL, matchedInterest: null };
+  const none = { score: NEUTRAL, matchedInterest: null, matchedVia: null } as const;
+  if (member.interests.length === 0) return none;
+  // The plan itself naming the interest beats its tags, which beat a guess from its type.
+  const byTitle = member.interests.find((interest) => titleMentionsInterest(event.title, interest));
+  if (byTitle) return { score: 1, matchedInterest: byTitle, matchedVia: "title" };
+  const tags = new Set(event.tags);
+  const byTag = member.interests.find((interest) => tags.has(interest));
+  if (byTag) return { score: 1, matchedInterest: byTag, matchedVia: "tag" };
+  const related = new Set(EVENT_TYPE_RELATED_INTERESTS[event.type]);
+  const byType = member.interests.find((interest) => related.has(interest));
+  return byType ? { score: 1, matchedInterest: byType, matchedVia: "type" } : none;
 }
 
 function scoreTime(event: FeedEvent, member: MemberSignals, timeZone: string): SignalBreakdown["time"] {
@@ -135,43 +143,46 @@ export function scoreEvent(
   return { score: score * factor, breakdown: { interest, time, zone, format, social, hostQuality, novelty } };
 }
 
-/**
- * One honest reason line from the signal that contributed the most to
- * this event's score, skipping any signal that came back neutral (nothing
- * true to say about it) - falls back to a popularity-based cold-start
- * reason when every signal is neutral, which is also what a member who
- * skipped onboarding always gets (ticket 008 acceptance: "a member who
- * skipped onboarding still gets a feed from popularity").
- */
-export function pickReason(event: FeedEvent, breakdown: SignalBreakdown): string {
-  const candidates: { weight: number; score: number; reason: string }[] = [];
+/** An interest inferred only from the plan's type is a weaker thing to say than one the plan names. */
+const TYPE_ONLY_INTEREST_FACTOR = 0.5;
 
-  if (breakdown.interest.matchedInterest) {
+/**
+ * Every honest reason for this event, strongest first (a signal that came
+ * back neutral has nothing true to say, so it is skipped). The popularity
+ * fallback is only used when nothing else is true, which is also what a
+ * member who skipped onboarding always gets (ticket 008 acceptance: "a
+ * member who skipped onboarding still gets a feed from popularity").
+ */
+export function reasonCandidates(event: FeedEvent, breakdown: SignalBreakdown): string[] {
+  const candidates: { rank: number; reason: string }[] = [];
+
+  const { matchedInterest, matchedVia } = breakdown.interest;
+  if (matchedInterest && matchedVia) {
+    const factor = matchedVia === "type" ? TYPE_ONLY_INTEREST_FACTOR : 1;
     candidates.push({
-      weight: WEIGHTS.interest,
-      score: breakdown.interest.score,
-      reason: `porque te gusta ${breakdown.interest.matchedInterest}`,
+      rank: WEIGHTS.interest * breakdown.interest.score * factor,
+      reason: interestReason(matchedInterest, matchedVia, event.type, event.id),
     });
   }
   if (breakdown.time.score === 1) {
-    candidates.push({ weight: WEIGHTS.time, score: breakdown.time.score, reason: `coincide con tu disponibilidad de ${breakdown.time.slot}` });
+    candidates.push({ rank: WEIGHTS.time * breakdown.time.score, reason: `coincide con tu disponibilidad de ${breakdown.time.slot}` });
   }
   if (breakdown.zone.matchedZone) {
-    candidates.push({ weight: WEIGHTS.zone, score: breakdown.zone.score, reason: `es cerca de tu zona (${breakdown.zone.matchedZone})` });
+    candidates.push({ rank: WEIGHTS.zone * breakdown.zone.score, reason: `es cerca de tu zona (${breakdown.zone.matchedZone})` });
   }
   if (breakdown.format.modality) {
-    candidates.push({ weight: WEIGHTS.format, score: breakdown.format.score, reason: `es ${breakdown.format.modality}, como preferís` });
+    candidates.push({ rank: WEIGHTS.format * breakdown.format.score, reason: `es ${breakdown.format.modality}, como preferís` });
   }
   if (breakdown.novelty.score === 1) {
-    candidates.push({ weight: WEIGHTS.novelty, score: 1, reason: "todavía no fuiste a un plan así" });
+    candidates.push({ rank: WEIGHTS.novelty, reason: "todavía no fuiste a un plan así" });
   }
 
-  if (candidates.length === 0) {
-    return event.goingCount > 0
-      ? `ya confirmaron ${event.goingCount} en faro`
-      : "es un plan nuevo en faro esta semana";
-  }
+  if (candidates.length === 0) return [event.goingCount > 0 ? goingReason(event.goingCount) : NEW_PLAN_REASON];
 
-  candidates.sort((a, b) => b.weight * b.score - a.weight * a.score);
-  return candidates[0].reason;
+  return candidates.sort((a, b) => b.rank - a.rank).map((candidate) => candidate.reason);
+}
+
+/** The one reason line shown on a card: the strongest of reasonCandidates(). */
+export function pickReason(event: FeedEvent, breakdown: SignalBreakdown): string {
+  return reasonCandidates(event, breakdown)[0];
 }

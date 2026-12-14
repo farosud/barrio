@@ -11,7 +11,7 @@
 -- reinstated), community settings (admins only, audited with a diff) and
 -- privacy of the audit log. Unique slugs 'faro-test-023' and 'faro-test-023-b'.
 begin;
-select plan(117);
+select plan(120);
 
 select test_helpers.create_community('faro-test-023') as faro_id \gset
 select test_helpers.create_community('faro-test-023-b') as faro_b_id \gset
@@ -293,6 +293,8 @@ select throws_ok(
 );
 call test_helpers.authenticate_as(:'m3_id'::uuid);
 select throws_ok(format($sql$select * from public.redeem_invite('test023-by-admin')$sql$), 'esta persona fue removida de esta comunidad', 'nor come back with an invite link');
+select is((select count(*)::int from public.get_my_removals()), 1, 'but can ask why: one removal');
+select is((select community_slug from public.get_my_removals()), 'faro-test-023', 'for this community');
 call test_helpers.clear_authentication();
 call test_helpers.authenticate_as(:'org1_id'::uuid);
 select throws_ok(format($sql$select * from public.get_removed_members(%L)$sql$, :'faro_id'::uuid), 'solo un admin puede ver a quienes fueron removidos', 'an organizer cannot list the removed');
@@ -305,6 +307,7 @@ select throws_ok(format($sql$select public.reinstate_member(%L, %L, 'x')$sql$, :
 select lives_ok(format($sql$select public.reinstate_member(%L, %L, 'se aclaró todo')$sql$, :'faro_id'::uuid, :'m3_id'::uuid), 'an admin reinstates a removed member');
 call test_helpers.clear_authentication();
 call test_helpers.authenticate_as(:'m3_id'::uuid);
+select is((select count(*)::int from public.get_my_removals()), 0, 'a reinstated person has no removal left');
 select is((select joined from public.redeem_invite('test023-by-admin')), true, 'who can then join again with an invite');
 call test_helpers.clear_authentication();
 

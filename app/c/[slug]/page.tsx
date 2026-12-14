@@ -225,13 +225,17 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                   <h2 className="text-[26px] leading-[1.1] font-bold tracking-tight text-white">{hero.title}</h2>
                   <p className="text-[14px] text-white/80">{metaLine(hero, tz)}</p>
                   <LocalTimeHint startAt={hero.startAt} communityTimeZone={tz} />
-                  <div className="flex min-h-11 items-center pr-28">
-                    <p className="text-[13px] text-accent-reason">
-                      <span className="sr-only">por qué te lo mostramos: </span>
-                      {hero.reason}
-                    </p>
-                  </div>
                 </Link>
+                {/* The reason line opens "por qué te lo mostramos" (/por-que); it sits above the card-wide link. */}
+                <div className="relative z-10 flex min-h-11 items-center px-5 pr-32 pb-4 -mt-3">
+                  <Link
+                    href={"/c/" + slug + "/events/" + hero.id + "/por-que"}
+                    className="text-[13px] text-accent-reason underline decoration-accent-reason/40 underline-offset-4 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+                  >
+                    <span className="sr-only">por qué te lo mostramos: </span>
+                    {hero.reason}
+                  </Link>
+                </div>
                 <div className="absolute right-4 bottom-4 z-10">
                   <RsvpPill
                     eventId={hero.id}
