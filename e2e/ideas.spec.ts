@@ -124,3 +124,24 @@ test("iría toggles on and off and saves each change", async ({ page }) => {
   expect((await off).ok()).toBe(true);
   await expect(iria).toHaveAttribute("aria-pressed", "false");
 });
+
+test("actions live in a right-edge rail, with no top-right + or bottom action row", async ({ page }) => {
+  await joinFaroAndVerify(page, "ideas-rail");
+  await openIdeas(page);
+  await expect(page.locator("header").getByRole("button", { name: "crear un plan propio" })).toHaveCount(0);
+  const card = page.getByTestId("idea-card").first();
+  const rail = card.getByTestId("idea-rail");
+  await expect(rail).toBeVisible();
+  const labels = await rail.locator("button, a").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") ?? ""));
+  expect(labels.map((l) => l.split(":")[0])).toEqual(["iría", "remixar", "no me interesa", "crear un plan propio"]);
+  const box = (await rail.boundingBox())!;
+  expect(box.x).toBeGreaterThan(390 / 2);
+  for (const el of await rail.locator("button, a").all()) {
+    const b = (await el.boundingBox())!;
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.x + b.width).toBeLessThanOrEqual(390);
+  }
+  const caption = (await card.locator("h2").boundingBox())!;
+  expect(caption.x + caption.width).toBeLessThanOrEqual(box.x + 1);
+});

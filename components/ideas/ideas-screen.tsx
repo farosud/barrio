@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ApiSuggestionCard, SuggestionPage } from "@/lib/suggestions/api";
-import { CreateMenu } from "./create-menu";
+import { CreateSheet } from "./create-menu";
+import { ActionRail } from "./action-rail";
 import { DividerCard, EmptyDeckCard, ErrorCard, SkeletonCard } from "./deck-states";
 import { postEvents, type ClientEvent } from "@/lib/suggestions/events";
 import { IdeaCard } from "./idea-card";
@@ -51,6 +52,8 @@ export function IdeasScreen({ communitySlug, communityName, initialPage }: Ideas
   const seenQueue = useRef<ClientEvent[]>([]);
   const seenSent = useRef(new Set<string>());
   const seenTimer = useRef<number | undefined>(undefined);
+  const createDialog = useRef<HTMLDialogElement>(null);
+  const openCreate = useCallback(() => createDialog.current?.showModal(), []);
   const flushTimer = useRef<number | undefined>(undefined);
 
   const formHref = `/c/${communitySlug}/propose/form`;
@@ -253,15 +256,10 @@ export function IdeasScreen({ communitySlug, communityName, initialPage }: Ideas
 
   return (
     <div className="relative h-[calc(100dvh-72px-env(safe-area-inset-bottom))] w-full overflow-hidden lg:h-[calc(100dvh-48px)]">
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-[linear-gradient(to_bottom,rgba(13,13,15,0.55),transparent)] px-[22px] pt-[max(20px,env(safe-area-inset-top))] pb-8">
-        <div className="min-w-0">
-          <h1 className="text-title text-white">ideas para vos</h1>
-          <p className="text-caption text-white/70">deslizá · remixá la que te cope</p>
-        </div>
-        <div className="pointer-events-auto">
-          <CreateMenu formHref={formHref} linkHref={`${formHref}?link=1`} />
-        </div>
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 px-[18px] pt-[max(14px,env(safe-area-inset-top))]">
+        <h1 className="text-heading text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">ideas para vos</h1>
       </header>
+      <CreateSheet dialogRef={createDialog} formHref={formHref} linkHref={formHref + "?link=1"} />
       {!online ? (
         <p role="status" className="absolute inset-x-0 top-[calc(max(20px,env(safe-area-inset-top))+64px)] z-10 mx-auto w-fit rounded-full bg-bg-raised/90 px-3 py-1.5 text-caption text-text-secondary">
           sin conexión · estás viendo las que ya cargaste
@@ -284,10 +282,13 @@ export function IdeasScreen({ communitySlug, communityName, initialPage }: Ideas
                 card={card}
                 communityName={communityName}
                 remixHref={remixHref(card.id)}
-                actions={{ onDismiss: () => dismiss(card), onToggleIria: () => void toggleIria(card), iriaDisabled: !online }}
+                actions={{ onDismiss: () => dismiss(card), onToggleIria: () => void toggleIria(card), iriaDisabled: !online, onCreate: openCreate }}
               />
             ) : (
-              <DividerCard card={card} communitySlug={communitySlug} communityName={communityName} formHref={formHref} />
+              <div className="relative h-full w-full">
+                <DividerCard card={card} communitySlug={communitySlug} communityName={communityName} formHref={formHref} />
+                <ActionRail title="crear" onCreate={openCreate} />
+              </div>
             )}
           </div>
         ))}
