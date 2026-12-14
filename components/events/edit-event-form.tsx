@@ -28,6 +28,7 @@ import {
   type EditEventFormErrors,
   type EditEventFormInput,
 } from "@/lib/events/edit-validation";
+import { withoutFieldError } from "@/lib/events/form-errors";
 import { MAX_PEOPLE_QUICK_PICKS } from "@/lib/events/validation";
 import type { EventDetail } from "@/lib/events/service";
 import { toZonedLocal } from "@/lib/time/zone";
@@ -61,15 +62,25 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
   const [maxPeople, setMaxPeople] = useState(String(event.maxPeople));
 
   const [errors, setErrors] = useState<EditEventFormErrors>({});
+  /** A message under a field goes away as soon as that field is edited; the next save re-checks everything. */
+  const clearError = (field: keyof EditEventFormErrors) => setErrors((prev) => withoutFieldError(prev, field));
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  /** With a sticky save bar the field a message belongs to may be off screen: bring the first message (in page order) into view. */
+  function scrollToFirstError() {
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('main [role="alert"]')?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }
 
   async function handleSubmit() {
     const formInput: EditEventFormInput = { title, type, locationType, address, onlineUrl, startAt, endAt, maxPeople, accessibilityNotes, whatsappUrl };
     const clientErrors = validateEditEventForm(formInput, { currentType: event.type, hostRole, goingCount, timeZone });
     setErrors(clientErrors);
-    if (hasEditEventFormErrors(clientErrors)) return;
+    if (hasEditEventFormErrors(clientErrors)) {
+      scrollToFirstError();
+      return;
+    }
 
     setSubmitting(true);
     setMessage(null);
@@ -79,6 +90,7 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
     if (!result.ok) {
       setErrors(result.errors);
       if (result.message) setMessage(result.message);
+      scrollToFirstError();
       return;
     }
     setDone(true);
@@ -116,12 +128,19 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
 
       <div className="mt-6 space-y-6 pb-8">
         <FormSection title="qué">
-          <TextField label="nombre del plan" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <TextField label="nombre del plan" value={title} onChange={(e) => {
+              setTitle(e.target.value);
+              clearError("title");
+            }} />
           <FormError message={errors.title ?? null} />
 
           <div className="space-y-2">
             <p className="text-meta text-text-muted">tipo de plan</p>
-            <RadioCardGroup label="tipo de plan" options={typeOptions} value={type} onChange={setType} />
+            <RadioCardGroup label="tipo de plan" options={typeOptions} value={type} onChange={(next) => {
+                setType(next);
+                clearError("type");
+              }}
+            />
             <FormError message={errors.type ?? null} />
             {type !== event.type ? <p className="text-xs text-text-muted">cambiar el tipo puede volver a mandar el plan a revisión.</p> : null}
           </div>
@@ -132,8 +151,14 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
             startAt={startAt}
             endAt={endAt}
             timeZone={timeZone}
-            onStartChange={setStartAt}
-            onEndChange={setEndAt}
+            onStartChange={(next) => {
+              setStartAt(next);
+              clearError("startAt");
+            }}
+            onEndChange={(next) => {
+              setEndAt(next);
+              clearError("endAt");
+            }}
             startError={errors.startAt ?? null}
             endError={errors.endAt ?? null}
           />
@@ -152,7 +177,10 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
 
           {locationType !== "online" ? (
             <div className="space-y-1.5">
-              <TextField label={locationType === "hybrid" ? "lugar (presencial)" : "lugar"} value={address} onChange={(e) => setAddress(e.target.value)} />
+              <TextField label={locationType === "hybrid" ? "lugar (presencial)" : "lugar"} value={address} onChange={(e) => {
+                  setAddress(e.target.value);
+                  clearError("address");
+                }} />
               <FormError message={errors.address ?? null} />
             </div>
           ) : null}
@@ -164,7 +192,10 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
                 aria-label="link online"
                 placeholder="Meet, Zoom, X Spaces, YouTube, Discord o cualquier URL"
                 value={onlineUrl}
-                onChange={(e) => setOnlineUrl(e.target.value)}
+                onChange={(e) => {
+                  setOnlineUrl(e.target.value);
+                  clearError("onlineUrl");
+                }}
                 hint="solo lo ven quienes se anotan con &quot;voy&quot;."
               />
               <FormError message={errors.onlineUrl ?? null} />
@@ -179,12 +210,18 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
               inputMode="numeric"
               aria-label="cupo máximo"
               value={maxPeople}
-              onChange={(e) => setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+              onChange={(e) => {
+                setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4));
+                clearError("maxPeople");
+              }}
               hint={`personas${goingCount > 0 ? ` · ya van ${goingCount}, no podés bajar de eso` : ""} · entre ${MIN_MAX_PEOPLE} y ${MAX_MAX_PEOPLE}`}
             />
             <div className="flex flex-wrap gap-x-2">
               {MAX_PEOPLE_QUICK_PICKS.map((n) => (
-                <Chip key={n} selected={maxPeople === String(n)} onClick={() => setMaxPeople(String(n))}>
+                <Chip key={n} selected={maxPeople === String(n)} onClick={() => {
+                    setMaxPeople(String(n));
+                    clearError("maxPeople");
+                  }}>
                   {n}
                 </Chip>
               ))}
@@ -201,7 +238,10 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
           <TextareaField
             label="accesibilidad (opcional)"
             value={accessibilityNotes}
-            onChange={(e) => setAccessibilityNotes(e.target.value)}
+            onChange={(e) => {
+              setAccessibilityNotes(e.target.value);
+              clearError("accessibilityNotes");
+            }}
             placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
           />
           <FormError message={errors.accessibilityNotes ?? null} />
@@ -209,7 +249,10 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
           <TextField
             label="grupo de WhatsApp (opcional)"
             value={whatsappUrl}
-            onChange={(e) => setWhatsappUrl(e.target.value)}
+            onChange={(e) => {
+              setWhatsappUrl(e.target.value);
+              clearError("whatsappUrl");
+            }}
             placeholder="https://chat.whatsapp.com/..."
           />
           <FormError message={errors.whatsappUrl ?? null} />

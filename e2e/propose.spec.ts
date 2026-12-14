@@ -90,3 +90,20 @@ test("the form is grouped in short sections, shows the day in Spanish with a 24h
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("publicado en faro")).toBeVisible();
 });
+
+test("a message under a field goes away as soon as the field is edited", async ({ page }) => {
+  await joinFaroAndVerify(page, "propose-clear-errors");
+
+  await page.goto("/c/faro/propose");
+  await page.getByRole("button", { name: "crear sin link" }).click();
+  await page.getByRole("button", { name: "publicar en faro" }).click();
+  await expect(page.getByText("ponele un nombre al plan")).toBeVisible();
+  await expect(page.getByText("contanos el lugar")).toBeVisible();
+
+  await page.getByLabel("nombre del plan").fill("juntada de prueba e2e");
+  await expect(page.getByText("ponele un nombre al plan")).toHaveCount(0);
+  await page.getByLabel("lugar").fill("cowork centro");
+  await expect(page.getByText("contanos el lugar")).toHaveCount(0);
+  // What is still missing stays flagged.
+  await expect(page.getByText("elegí a quién le llega el plan.")).toBeVisible();
+});

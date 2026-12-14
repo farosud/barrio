@@ -36,6 +36,7 @@ import { EVENT_TYPE_LABELS, EVENT_TYPES, LOCATION_TYPE_LABELS, LOCATION_TYPES } 
 import { SAFETY_CHECKLIST_ITEMS } from "@/lib/events/safety-checklist";
 import { SOURCE_SITE_LABELS, type SourceSite } from "@/lib/events/link-import";
 import { formatLocalEs } from "@/lib/events/datetime-fields";
+import { withoutFieldError } from "@/lib/events/form-errors";
 import { MAX_PEOPLE_QUICK_PICKS, validateProposeEventForm, type ProposeEventFormErrors } from "@/lib/events/validation";
 import { nextOccurrenceLocal, type ScoredIdea } from "@/lib/scout/ideas";
 import { toZonedLocal } from "@/lib/time/zone";
@@ -129,6 +130,8 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
   const [checklistCheckedIds, setChecklistCheckedIds] = useState<string[]>([]);
 
   const [errors, setErrors] = useState<ProposeEventFormErrors>({});
+  /** A message under a field goes away as soon as that field is edited; the next submit re-checks everything. */
+  const clearError = (field: keyof ProposeEventFormErrors) => setErrors((prev) => withoutFieldError(prev, field));
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ProposeEventActionResult | null>(null);
 
@@ -168,6 +171,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
   );
 
   function toggleChecklistItem(id: string) {
+    clearError("checklistCheckedIds");
     setChecklistCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
@@ -292,11 +296,8 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
       clientErrors.type = "no podés proponer este tipo de plan con tu rol actual.";
     }
     setErrors(clientErrors);
-    if (!audience) {
-      document.getElementById("audiencia")?.scrollIntoView({ block: "center" });
-      return;
-    }
-    if (Object.keys(clientErrors).length > 0) {
+    if (!audience || Object.keys(clientErrors).length > 0) {
+      // The first message in page order, not always the audience one: a missing name sits higher up.
       scrollToFirstError();
       return;
     }
@@ -546,7 +547,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
         <FormNotice message={ideaNotice} />
 
         <FormSection title="qué">
-          <TextField label="nombre del plan" placeholder="ej. cena de founders" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <TextField label="nombre del plan" placeholder="ej. cena de founders" value={title} onChange={(e) => {
+              setTitle(e.target.value);
+              clearError("title");
+            }} />
           <FormError message={errors.title ?? null} />
 
           <div className="space-y-2">
@@ -558,6 +562,7 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
               onChange={(t) => {
                 setLockedTypeNote(null);
                 setType(t);
+                clearError("type");
                 if (audience === "scout") void refreshScoutPreview(t, startAt);
               }}
               onLockedPress={(t) => setLockedTypeNote(lockedReason(t))}
@@ -577,9 +582,13 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
             timeZone={timeZone}
             onStartChange={(next) => {
               setStartAt(next);
+              clearError("startAt");
               if (audience === "scout") void refreshScoutPreview(type, next);
             }}
-            onEndChange={setEndAt}
+            onEndChange={(next) => {
+              setEndAt(next);
+              clearError("endAt");
+            }}
             startError={errors.startAt ?? null}
             endError={errors.endAt ?? null}
           />
@@ -608,7 +617,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
                 label={locationType === "hybrid" ? "lugar (presencial)" : "lugar"}
                 placeholder="ej. cowork centro"
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  clearError("address");
+                }}
               />
               <FormError message={errors.address ?? null} />
             </div>
@@ -621,7 +633,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
                 aria-label="link online"
                 placeholder="Meet, Zoom, X Spaces, YouTube, Discord o cualquier URL"
                 value={onlineUrl}
-                onChange={(e) => setOnlineUrl(e.target.value)}
+                onChange={(e) => {
+                  setOnlineUrl(e.target.value);
+                  clearError("onlineUrl");
+                }}
                 hint="solo lo ven quienes se anotan con &quot;voy&quot;."
               />
               <FormError message={errors.onlineUrl ?? null} />
@@ -636,12 +651,18 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
               inputMode="numeric"
               aria-label="cupo máximo"
               value={maxPeople}
-              onChange={(e) => setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+              onChange={(e) => {
+                setMaxPeople(e.target.value.replace(/[^0-9]/g, "").slice(0, 4));
+                clearError("maxPeople");
+              }}
               hint="personas · al llenarse hay lista de espera"
             />
             <div className="flex flex-wrap gap-x-2">
               {MAX_PEOPLE_QUICK_PICKS.map((n) => (
-                <Chip key={n} selected={maxPeople === String(n)} onClick={() => setMaxPeople(String(n))}>
+                <Chip key={n} selected={maxPeople === String(n)} onClick={() => {
+                    setMaxPeople(String(n));
+                    clearError("maxPeople");
+                  }}>
                   {n}
                 </Chip>
               ))}
@@ -727,7 +748,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
           <TextareaField
             label="accesibilidad (opcional)"
             value={accessibilityNotes}
-            onChange={(e) => setAccessibilityNotes(e.target.value)}
+            onChange={(e) => {
+              setAccessibilityNotes(e.target.value);
+              clearError("accessibilityNotes");
+            }}
             placeholder="ej. entrada sin escalones, baño accesible, lugar tranquilo"
           />
           <FormError message={errors.accessibilityNotes ?? null} />
@@ -735,7 +759,10 @@ export function ProposeForm({ communitySlug, communityId, communityName, role, t
           <TextField
             label="grupo de WhatsApp (opcional)"
             value={whatsappUrl}
-            onChange={(e) => setWhatsappUrl(e.target.value)}
+            onChange={(e) => {
+              setWhatsappUrl(e.target.value);
+              clearError("whatsappUrl");
+            }}
             placeholder="https://chat.whatsapp.com/..."
             hint="solo lo ven quienes confirman que van."
           />
