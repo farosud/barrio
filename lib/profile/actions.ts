@@ -75,7 +75,7 @@ export async function updateSocialsAction(formData: FormData): Promise<void> {
   }
 
   if (hasError) {
-    redirect(`/profile?${errorParams.toString()}`);
+    redirect(`/profile/editar/redes?${errorParams.toString()}`);
   }
 
   await profileService.saveSocialHandles(supabase, userId, values);
@@ -87,14 +87,14 @@ export async function toggleHandleVisibilityAction(formData: FormData): Promise<
   const network = String(formData.get("network") ?? "") as SocialNetwork;
   const currentlyVisible = formData.get("visible") === "1";
   await profileService.setHandleVisibility(supabase, userId, network, !currentlyVisible);
-  redirect("/profile");
+  redirect("/profile/editar/redes");
 }
 
 export async function toggleScoutSuggestionsAction(formData: FormData): Promise<void> {
   const { supabase, userId } = await requireUserId();
   const currentlyEnabled = formData.get("enabled") === "1";
   await profileService.setScoutSuggestionsEnabled(supabase, userId, !currentlyEnabled);
-  redirect("/profile");
+  redirect("/profile/editar/privacidad");
 }
 
 export async function dismissSocialsNudgeAction(formData: FormData): Promise<void> {

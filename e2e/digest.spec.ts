@@ -34,15 +34,15 @@ test("turning the weekly digest off is reflected in the settings and the preview
   await joinFaroAndVerify(page, "digest-off");
   await page.goto("/profile/notifications");
 
-  await expect(page.getByRole("button", { name: /tu resumen semanal.*en la app: activado/ })).toBeVisible();
+  await expect(page.getByRole("switch", { name: /tu resumen semanal.*en la app/, checked: true })).toBeVisible();
   await expect(page.getByTestId("digest-preview")).toContainText("lo recibís en avisos");
 
-  await page.getByRole("button", { name: /tu resumen semanal.*en la app: activado/ }).click();
-  await expect(page.getByRole("button", { name: /tu resumen semanal.*en la app: desactivado/ })).toBeVisible();
+  await page.getByRole("switch", { name: /tu resumen semanal.*en la app/, checked: true }).click();
+  await expect(page.getByRole("switch", { name: /tu resumen semanal.*en la app/, checked: false })).toBeVisible();
   await expect(page.getByTestId("digest-preview")).toContainText("ahora mismo lo tenés apagado");
 
   // Back on.
-  await page.getByRole("button", { name: /tu resumen semanal.*en la app: desactivado/ }).click();
-  await expect(page.getByRole("button", { name: /tu resumen semanal.*en la app: activado/ })).toBeVisible();
+  await page.getByRole("switch", { name: /tu resumen semanal.*en la app/, checked: false }).click();
+  await expect(page.getByRole("switch", { name: /tu resumen semanal.*en la app/, checked: true })).toBeVisible();
   await expect(page.getByTestId("digest-preview")).toContainText("lo recibís en avisos");
 });
