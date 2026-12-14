@@ -1,8 +1,4 @@
-const GROUP_SIZE_LABELS: Record<string, string> = { chico: "grupos chicos", mediano: "grupos medianos", grande: "grupos grandes" };
-
-function groupSizeLabel(size: string): string {
-  return GROUP_SIZE_LABELS[size] ?? `grupos ${size}`;
-}
+import { groupSizeLabel } from "@/lib/onboarding/review";
 
 export type SummarySegment = { text: string; mark?: boolean };
 

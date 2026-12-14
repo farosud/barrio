@@ -1,6 +1,5 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { ChipInput } from "@/components/ui/chip-checkbox";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingGroup, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveInterestsAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { INTERESTS } from "@/lib/onboarding/taxonomy";
@@ -21,11 +20,12 @@ export default async function InterestsStepPage() {
       subtitle="elegí todo lo que quieras. con esto armamos tus sugerencias, y siempre te decimos por qué."
       backHref="/onboarding/status"
     >
-      <form action={saveInterestsAction} className="space-y-6">
-        <div className="flex flex-wrap gap-2">
+      <OnboardingForm action={saveInterestsAction}>
+        <OnboardingGroup>
           {INTERESTS.map((interest) => (
             <ChipInput
               key={interest}
+              size="lg"
               type="checkbox"
               name="interests"
               value={interest}
@@ -33,11 +33,8 @@ export default async function InterestsStepPage() {
               defaultChecked={selected.has(interest)}
             />
           ))}
-        </div>
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
+        </OnboardingGroup>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

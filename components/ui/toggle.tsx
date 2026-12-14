@@ -3,7 +3,7 @@
 import { useFormStatus } from "react-dom";
 
 type ToggleProps = {
-  /** The saved state. While the surrounding form's action runs, the switch already shows the flipped state. */
+  /** The saved state (what assistive tech reads). While the surrounding form's action runs, the switch already draws the flipped state. */
   checked: boolean;
   /** What the switch controls; read out as its name ("recordatorios, en la app"). */
   label: string;
@@ -42,7 +42,8 @@ export function Toggle({ checked, label, size = "md", disabled = false, type = "
     <button
       type={type}
       role="switch"
-      aria-checked={shown}
+      aria-checked={checked}
+      aria-busy={pending || undefined}
       aria-label={label}
       disabled={disabled || (type === "submit" && pending)}
       onClick={onClick}

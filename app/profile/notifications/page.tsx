@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getNotificationSettings } from "@/lib/notifications/preferences";
 import { IN_APP_PREFERENCE_LABELS, IN_APP_PREFERENCE_TYPES } from "@/lib/notifications/types";
 import { toggleNotificationPreferenceAction } from "@/lib/notifications/actions";
+import { MemberTabBar } from "@/components/notifications/member-tab-bar";
+import { getMemberCommunities } from "@/lib/communities/service";
 import { PushDeviceCard } from "@/components/notifications/push-device-card";
 import { DigestPreview } from "@/components/notifications/digest-preview";
 import { getPublicPushConfig } from "@/lib/push/config";
@@ -44,6 +46,8 @@ export default async function NotificationPreferencesPage() {
   const pushConfig = getPublicPushConfig();
   // P0G-13: computed live every time this page renders - never a stored draft.
   const digestContent = await buildDigestContent(supabase, data.user.id);
+  // The tab bar's "semana" points at the member's first community, same as /profile.
+  const communities = await getMemberCommunities(supabase, data.user.id);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -111,6 +115,7 @@ export default async function NotificationPreferencesPage() {
           </li>
         </ul>
       </main>
+      <MemberTabBar active="perfil" communitySlug={communities[0]?.slug ?? null} />
     </div>
   );
 }
