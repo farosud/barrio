@@ -1,16 +1,16 @@
 "use client";
 
 // Ticket 008: optimistic RSVP buttons, rolled back on error (acceptance
-// criteria). A successful change also calls router.refresh() - the
-// online_url this same page shows is server-rendered and RLS-gated on the
-// caller's actual "going" RSVP (ticket 006), so the client has to ask the
-// server to re-render once the RSVP lands before that link can appear.
+// criteria). The online_url and address this same page shows are
+// server-rendered and gated on the caller's actual "going" RSVP (ticket 006),
+// so rsvpAction revalidates the page and the fresh render arrives with its
+// response (lib/rsvp/actions.ts).
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-message";
 import { rsvpAction } from "@/lib/rsvp/actions";
 import type { RsvpStatus } from "@/lib/policy";
+import { setLiveGoingCount, useLiveGoingCount } from "./live-going-count";
 
 type RsvpButtonsProps = {
   eventId: string;
@@ -30,10 +30,16 @@ const STATUS_LABELS: Record<RsvpStatus, string> = {
   cancelled: "no voy",
 };
 
+/** The going count once this member's answer moves from `from` to `to`, starting from the count the server rendered. */
+function expectedCount(serverCount: number, from: RsvpStatus | null, to: RsvpStatus): number {
+  const delta = (to === "going" ? 1 : 0) - (from === "going" ? 1 : 0);
+  return Math.max(0, serverCount + delta);
+}
+
 export function RsvpButtons({ eventId, initialStatus, maxPeople, initialGoingCount, emailVerified }: RsvpButtonsProps) {
-  const router = useRouter();
   const [status, setStatus] = useState<RsvpStatus | null>(initialStatus);
-  const [goingCount, setGoingCount] = useState(initialGoingCount);
+  // Follows the server count after every fresh render; shows the expected count in between.
+  const goingCount = useLiveGoingCount(eventId, initialGoingCount);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +52,6 @@ export function RsvpButtons({ eventId, initialStatus, maxPeople, initialGoingCou
   async function choose(requested: ActionableStatus) {
     setError(null);
     const previousStatus = status;
-    const previousGoingCount = goingCount;
 
     // Optimistic: reflect the request immediately, including the
     // capacity-aware fallback to waitlist when requesting "going" on a
@@ -54,8 +59,7 @@ export function RsvpButtons({ eventId, initialStatus, maxPeople, initialGoingCou
     // reconcile below instead of trusting this guess.
     const optimisticStatus: RsvpStatus = requested === "going" && isFull && previousStatus !== "going" ? "waitlist" : requested;
     setStatus(optimisticStatus);
-    if (previousStatus === "going" && requested !== "going") setGoingCount((c) => Math.max(0, c - 1));
-    if (previousStatus !== "going" && optimisticStatus === "going") setGoingCount((c) => c + 1);
+    setLiveGoingCount(eventId, initialGoingCount, expectedCount(initialGoingCount, previousStatus, optimisticStatus));
 
     setSubmitting(true);
     const result = await rsvpAction(eventId, requested);
@@ -63,13 +67,14 @@ export function RsvpButtons({ eventId, initialStatus, maxPeople, initialGoingCou
 
     if (!result.ok) {
       setStatus(previousStatus);
-      setGoingCount(previousGoingCount);
+      setLiveGoingCount(eventId, initialGoingCount, initialGoingCount);
       setError(result.message);
       return;
     }
 
+    // The server may have put a "going" request on the waitlist after all: show what it decided.
     setStatus(result.status);
-    router.refresh();
+    setLiveGoingCount(eventId, initialGoingCount, expectedCount(initialGoingCount, previousStatus, result.status));
   }
 
   return (

@@ -3,6 +3,7 @@ import { TextField } from "@/components/ui/text-field";
 import { resendCodeAction, verifyCodeAction } from "@/lib/auth/actions";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { EMAIL_LINK_LIFETIME_MINUTES } from "@/lib/auth/email-link-lifetime";
 
 // Reads searchParams per request (the email/invite being verified) - never prerendered.
 export const instant = false;
@@ -34,7 +35,7 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
           autoComplete="one-time-code"
           required
         />
-        <p className="text-xs text-text-muted">vence en 15 minutos. también podés tocar el link del mail.</p>
+        <p className="text-xs text-text-muted">vence en {EMAIL_LINK_LIFETIME_MINUTES} minutos. también podés tocar el link del mail.</p>
 
         <SubmitButton variant="primary" className="w-full">
           confirmar

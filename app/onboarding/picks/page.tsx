@@ -48,7 +48,7 @@ export default async function PicksStepPage() {
               href={`/c/${community?.slug}/events/${event.id}`}
               title={event.title}
               reason={event.reason}
-              dayLabel={formatDay(event.startAt, community!.timeZone, { weekday: "short", day: "numeric", month: "short" })}
+              dayLabel={formatDay(event.startAt, community!.timeZone, { weekday: "short", day: "numeric" })}
               timeLabel={formatClock(event.startAt, community!.timeZone)}
               eventType={event.type}
               locationType={event.locationType}

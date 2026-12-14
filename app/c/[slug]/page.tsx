@@ -236,7 +236,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                     </div>
                     <p className="text-lg font-medium">{event.title}</p>
                     <p className="text-sm text-text-muted">
-                      {formatDay(event.startAt, ctx.communityTimeZone, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
+                      {formatDay(event.startAt, ctx.communityTimeZone, { weekday: "short", day: "numeric" })} ·{" "}
                       {formatClock(event.startAt, ctx.communityTimeZone)} ·{" "}
                       {event.goingCount} de {event.maxPeople}
                     </p>
