@@ -1,10 +1,12 @@
-import { AuthShell } from "@/components/auth/auth-shell";
-import { ProposeForm } from "@/components/events/propose-form";
+import { ProposeFormScreen } from "@/components/events/propose-form-screen";
+import { IdeasScreen } from "@/components/ideas/ideas-screen";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
-import { BackBar } from "@/components/ui/page-header";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
-import { getProfile, getProfilePrivate } from "@/lib/profile/service";
-import { rankIdeas } from "@/lib/scout/ideas";
+import { selectVenueSource } from "@/lib/suggestions/adapters";
+import type { SuggestionPage } from "@/lib/suggestions/api";
+import { SUGGESTIONS_DEFAULT_CITY } from "@/lib/suggestions/config";
+import { proponerScrollEnabled } from "@/lib/suggestions/flag";
+import { createSupabaseSuggestionStore, getSuggestionPage } from "@/lib/suggestions/service";
 
 // Reads the member's session, community and role per request - never prerendered.
 export const instant = false;
@@ -14,42 +16,34 @@ type ProposePageProps = {
 };
 
 /**
- * Ticket 006: the propose screen. An unverified member (ticket 003) can
- * still browse but cannot propose - canRsvp/getEffectiveEventPermission
- * from lib/policy enforce this server-side for RSVP/propose writes, and
- * this page shows the same reminder rather than the form.
+ * The proponer tab. With PROPONER_SCROLL_ENABLED (on unless set to false) it
+ * is the "ideas para vos" scroll; the custom form lives at ./form. With the
+ * flag off it is the form, as before.
  */
 export default async function ProposePage({ params }: ProposePageProps) {
   const { slug } = await params;
-  const ctx = await requireCommunityMember(slug);
+  if (!proponerScrollEnabled()) return <ProposeFormScreen slug={slug} backHref={`/c/${slug}`} />;
 
-  if (!ctx.emailVerified) {
-    return (
-      <div className="flex flex-1 flex-col">
-        <AuthShell title="confirmá tu email" subtitle={ctx.communityName}>
-          <p className="text-text-primary">para proponer un plan en {ctx.communityName} necesitás confirmar tu email primero.</p>
-        </AuthShell>
-        <MemberTabBar active="proponer" communitySlug={slug} />
-      </div>
+  const ctx = await requireCommunityMember(slug);
+  let initialPage: SuggestionPage | null = null;
+  try {
+    initialPage = await getSuggestionPage(
+      createSupabaseSuggestionStore(ctx.supabase),
+      selectVenueSource(),
+      { userId: ctx.userId, communityId: ctx.communityId, communityName: ctx.communityName, role: ctx.role, city: SUGGESTIONS_DEFAULT_CITY },
+      { cursor: 0, limit: 10, exclude: [] },
+      new Date(),
     );
+  } catch {
+    // The client retries through /api/c/[slug]/suggestions and shows the error card if that fails too.
   }
 
-  const [profile, profilePrivate] = await Promise.all([
-    getProfile(ctx.supabase, ctx.userId),
-    getProfilePrivate(ctx.supabase, ctx.userId),
-  ]);
-
-  const ideas = rankIdeas({
-    interests: profile?.interests ?? [],
-    city: profilePrivate?.city ?? null,
-    modality: (profilePrivate?.preferences.modality as "online" | "presencial" | "híbrido" | null | undefined) ?? null,
-  });
-
   return (
-    // A focused flow: no tab bar, the publish button is pinned to the bottom instead (spec: flows hide the tabs).
     <div className="flex flex-1 flex-col">
-      <BackBar href={`/c/${slug}`} />
-      <ProposeForm communitySlug={slug} communityId={ctx.communityId} communityName={ctx.communityName} role={ctx.role} timeZone={ctx.communityTimeZone} ideas={ideas} />
+      <main className="flex-1">
+        <IdeasScreen communitySlug={slug} communityName={ctx.communityName} initialPage={initialPage} />
+      </main>
+      <MemberTabBar active="proponer" communitySlug={slug} />
     </div>
   );
 }

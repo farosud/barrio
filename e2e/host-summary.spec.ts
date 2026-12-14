@@ -7,7 +7,7 @@ test("a host sees a guest summary instead of the RSVP buttons on their own plan"
   const hostPage = await hostContext.newPage();
   await joinFaroAndVerify(hostPage, "host-summary-host");
 
-  await hostPage.goto("/c/faro/propose");
+  await hostPage.goto("/c/faro/propose/form");
   await hostPage.getByRole("button", { name: "crear sin link" }).click();
   await hostPage.getByLabel("nombre del plan").fill("juntada con resumen e2e");
   await hostPage.getByLabel("lugar").fill("plaza independencia");

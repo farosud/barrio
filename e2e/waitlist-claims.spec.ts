@@ -16,7 +16,7 @@ test("a waitlisted member receives and claims an offer when a seat opens", async
   const hostPage = await hostContext.newPage();
   await joinFaroAndVerify(hostPage, "waitlist-claims-host");
 
-  await hostPage.goto("/c/faro/propose");
+  await hostPage.goto("/c/faro/propose/form");
   await hostPage.getByLabel("nombre del plan").fill("plan con un solo lugar e2e");
   await hostPage.getByLabel("lugar").fill("plaza independencia");
   await hostPage.getByLabel("cupo máximo").fill("1");
@@ -66,7 +66,7 @@ test("an unclaimed offer expires and moves to the next person on the waitlist", 
   const hostPage = await hostContext.newPage();
   await joinFaroAndVerify(hostPage, "waitlist-expiry-host");
 
-  await hostPage.goto("/c/faro/propose");
+  await hostPage.goto("/c/faro/propose/form");
   await hostPage.getByLabel("nombre del plan").fill("plan para que expire la oferta e2e");
   await hostPage.getByLabel("lugar").fill("plaza independencia");
   await hostPage.getByLabel("cupo máximo").fill("1");

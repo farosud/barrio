@@ -140,7 +140,7 @@ test("the proposer gets a notice when an organizer approves their plan", async (
   await joinFaroAndVerify(proposerPage, "avisos-proposer");
 
   // Same propose flow as e2e/queue.spec.ts: a member's workshop always needs approval.
-  await proposerPage.goto("/c/faro/propose");
+  await proposerPage.goto("/c/faro/propose/form");
   await proposerPage.getByRole("button", { name: "crear sin link" }).click();
   await proposerPage.getByLabel("nombre del plan").fill("taller de avisos e2e");
   await proposerPage.getByRole("button", { name: "taller", exact: true }).click();

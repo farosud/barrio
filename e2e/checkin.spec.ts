@@ -3,7 +3,7 @@ import { joinFaroAndVerify, openCheckinWindow, setDisplayName } from "./helpers"
 
 /** Proposes a casual meetup (always publishes immediately, per spec 3.5) and returns its event detail URL. */
 async function proposeCasualMeetup(page: import("@playwright/test").Page, title: string): Promise<string> {
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill(title);
   await page.getByLabel("lugar").fill("club de barrio");

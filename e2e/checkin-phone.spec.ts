@@ -6,7 +6,7 @@ test("on a phone, an unnamed guest reads sin nombre and the paste button stays i
   const hostPage = await hostContext.newPage();
   await joinFaroAndVerify(hostPage, "checkin-phone-host");
 
-  await hostPage.goto("/c/faro/propose");
+  await hostPage.goto("/c/faro/propose/form");
   await hostPage.getByRole("button", { name: "crear sin link" }).click();
   await hostPage.getByLabel("nombre del plan").fill("asado e2e sin nombre");
   await hostPage.getByLabel("lugar").fill("club de barrio");

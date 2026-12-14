@@ -58,7 +58,7 @@ test("report a person from the member profile page shows up in mis reportes", as
   const hostPage = await hostContext.newPage();
   await joinFaroAndVerify(hostPage, "safety-report-host");
 
-  await hostPage.goto("/c/faro/propose");
+  await hostPage.goto("/c/faro/propose/form");
   await hostPage.getByRole("button", { name: "crear sin link" }).click();
   await hostPage.getByLabel("nombre del plan").fill("plan reportable e2e");
   await hostPage.getByLabel("lugar").fill("plaza independencia");
