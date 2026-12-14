@@ -27,7 +27,7 @@ test("a host uploads, sees and removes an event cover", async ({ page }) => {
 
   // The wrong type is refused in the browser, nothing is uploaded.
   await page.getByLabel("elegir imagen de portada").setInputFiles({ name: "x.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") });
-  await expect(page.getByRole("alert")).toContainText("JPG, PNG o WebP");
+  await expect(page.locator("#portada").getByRole("alert")).toContainText("JPG, PNG o WebP");
   await expect(page.getByText("este plan todavía no tiene portada.")).toBeVisible();
 
   await page.getByLabel("elegir imagen de portada").setInputFiles({ name: "portada.png", mimeType: "image/png", buffer: PNG_1X1 });
