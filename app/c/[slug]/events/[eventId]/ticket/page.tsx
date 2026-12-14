@@ -12,6 +12,7 @@ import { getMyCheckinStatus, getOrCreateMyCheckinToken } from "@/lib/checkin/ser
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { isUuid } from "@/lib/events/ids";
 import { LocalTimeHint } from "@/components/ui/local-time-hint";
+import { CopyButton } from "@/components/ui/copy-button";
 
 // Reads the member's session, event and own rsvp/token per request - never prerendered.
 export const instant = false;
@@ -104,6 +105,14 @@ async function TicketCard({
         // Self-generated from eventId + our own token (lib/checkin/render.ts, pure JS "qrcode") - no user input.
         dangerouslySetInnerHTML={{ __html: svg }}
       />
+      {/* The same code as the QR, as text: if the camera can't read it, quien organiza pega este código en el check-in. */}
+      <div className="space-y-2">
+        <p className="text-xs text-text-muted">¿no anda la cámara? pasale este código a quien organiza:</p>
+        <p data-testid="checkin-code" className="font-mono text-xs break-all select-all text-text-primary">
+          {payload}
+        </p>
+        <CopyButton text={payload} label="copiar código" copiedLabel="copiado ✓" />
+      </div>
     </Card>
   );
 }

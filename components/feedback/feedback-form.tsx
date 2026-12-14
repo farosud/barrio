@@ -29,8 +29,19 @@ type FeedbackFormProps = {
   attendees: Attendee[];
 };
 
-function RatingRow({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+function RatingRow({
+  value,
+  onChange,
+  lowLabel,
+  highLabel,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  lowLabel: string;
+  highLabel: string;
+}) {
   return (
+    <div className="space-y-1">
     <div className="flex gap-2">
       {[1, 2, 3, 4, 5].map((n) => (
         <button
@@ -38,12 +49,17 @@ function RatingRow({ value, onChange }: { value: number; onChange: (n: number) =
           type="button"
           onClick={() => onChange(n)}
           className={`flex h-14 flex-1 items-center justify-center rounded-2xl border text-lg font-semibold transition-colors ${
-            value >= n ? "border-white bg-white text-bg-base" : "border-white/10 bg-bg-card text-text-muted"
+            value === n ? "border-white bg-white text-bg-base" : "border-white/10 bg-bg-card text-text-muted"
           }`}
         >
           {n}
         </button>
       ))}
+    </div>
+    <div className="flex justify-between text-xs text-text-muted">
+      <span>{lowLabel}</span>
+      <span>{highLabel}</span>
+    </div>
     </div>
   );
 }
@@ -115,13 +131,13 @@ export function FeedbackForm({ communitySlug, eventId, eventTitle, eventStartAt,
 
       <div className="space-y-2">
         <p className="text-sm text-text-muted">el plan en general</p>
-        <RatingRow value={rating} onChange={setRating} />
+        <RatingRow value={rating} onChange={setRating} lowLabel="flojo" highLabel="volvería mañana" />
         <p className="h-4 text-xs text-highlight">{RATING_LABELS[rating]}</p>
       </div>
 
       <div className="space-y-2">
         <p className="text-sm text-text-muted">¿cómo estuvo el host?</p>
-        <RatingRow value={hostRating} onChange={setHostRating} />
+        <RatingRow value={hostRating} onChange={setHostRating} lowLabel="flojo" highLabel="excelente" />
         <p className="h-4 text-xs text-highlight">{RATING_LABELS[hostRating]}</p>
       </div>
 
