@@ -5,6 +5,7 @@ import { Chip } from "@/components/ui/chip";
 import { TextareaField } from "@/components/ui/textarea";
 import { requirePanelAccess } from "@/lib/panel/access";
 import { formatPanelDateTime } from "@/lib/panel/format";
+import { memberLabel } from "@/lib/profile/labels";
 import { setReportStatusAction } from "@/lib/panel/actions";
 import { getReportQueue, type PanelReport } from "@/lib/panel/service";
 import { REPORT_REASONS } from "@/lib/safety/report-reasons";
@@ -39,11 +40,11 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
           <p className="text-sm font-semibold">
             {report.targetType === "event" ? "plan" : "persona"}:{" "}
             <Link href={targetHref} className="text-highlight underline">
-              {report.targetLabel ?? "sin nombre"}
+              {memberLabel(report.targetLabel)}
             </Link>
           </p>
           <p className="text-xs text-text-muted">
-            {reasonLabel(report.reason)} · de {report.reporterName ?? "sin nombre"} ·{" "}
+            {reasonLabel(report.reason)} · de {memberLabel(report.reporterName)} ·{" "}
             {formatPanelDateTime(report.createdAt, timeZone)}
           </p>
         </div>

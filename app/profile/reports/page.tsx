@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listMyReports } from "@/lib/safety/reports";
 import { REPORT_REASONS } from "@/lib/safety/report-reasons";
 import { reportStatusLabel } from "@/lib/safety/report-status";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session and their own reports per request - never prerendered.
 export const instant = false;
@@ -27,10 +28,10 @@ export default async function MyReportsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
+      <BackBar href={"/profile"} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">mis reportes</h1>
+          <h1 className="text-title-2 lowercase">mis reportes</h1>
           <p className="text-text-muted">son confidenciales - solo los vemos vos y quienes organizan la comunidad.</p>
         </header>
 

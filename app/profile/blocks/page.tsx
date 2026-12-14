@@ -5,6 +5,7 @@ import { FormNotice } from "@/components/ui/form-message";
 import { createClient } from "@/lib/supabase/server";
 import { listMyBlocks, unblockUserAction } from "@/lib/safety/blocks";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session and block list per request - never prerendered.
 export const instant = false;
@@ -30,10 +31,10 @@ export default async function BlocksPage({ searchParams }: BlocksPageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-4 px-5 pt-10 pb-10">
+      <BackBar href={"/profile"} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">tu perfil</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">personas bloqueadas</h1>
+          <h1 className="text-title-2 lowercase">personas bloqueadas</h1>
           <p className="text-text-muted">no ven tus planes ni tus rsvps, y vos no ves los suyos.</p>
         </header>
 

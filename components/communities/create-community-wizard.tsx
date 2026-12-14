@@ -263,7 +263,7 @@ export function CreateCommunityWizard() {
       <div className="flex flex-1 flex-col px-5 py-8">
         <div className="mx-auto w-full max-w-sm space-y-5">
           <div className="text-3xl text-success">✓</div>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">listo, tu comunidad está creada</h1>
+          <h1 className="text-title-2 lowercase">listo, tu comunidad está creada</h1>
           <p className="text-text-muted">compartí el link de invitación para sumar gente.</p>
 
           <Card className="space-y-2">

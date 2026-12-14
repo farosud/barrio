@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { acceptConductAction } from "@/lib/safety/conduct-actions";
 import { CONDUCT_VERSION } from "@/lib/policy";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's own acceptance status per request (when signed in) - never prerendered.
 export const instant = false;
@@ -46,10 +47,10 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto flex-1 max-w-xl space-y-5 px-5 pt-10 pb-10">
+      <BackBar href={"/"} />
+      <main className="mx-auto flex-1 max-w-xl space-y-5 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">barrio</p>
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">código de conducta</h1>
+          <h1 className="text-title-2 lowercase">código de conducta</h1>
           <p className="text-text-muted">versión {CONDUCT_VERSION} · vale para todas las comunidades de barrio</p>
         </header>
 

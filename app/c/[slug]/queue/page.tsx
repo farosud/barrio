@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { FormNotice } from "@/components/ui/form-message";
 import { roleLabel } from "@/lib/communities/role-labels";
-import { getMemberCommunities } from "@/lib/communities/service";
 import { EVENT_TYPE_LABELS, EVENT_TYPES, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { approveProposalAction, declineProposalAction, requestChangesAction } from "@/lib/approvals/actions";
@@ -13,6 +11,7 @@ import { listApprovalQueue } from "@/lib/approvals/service";
 import { canApprove, type EventType } from "@/lib/policy";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session, community and queue per request - never prerendered.
 export const instant = false;
@@ -33,14 +32,13 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
   const { slug } = await params;
   const { type, decided, error } = await searchParams;
   const ctx = await requireCommunityMember(slug);
-  const communities = await getMemberCommunities(ctx.supabase);
 
   if (!canApprove(ctx.role)) {
     return (
       <div className="flex flex-1 flex-col">
-        <CommunitySwitcher communities={communities} currentSlug={slug} />
-        <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">para aprobar</h1>
+        <BackBar href={`/c/${slug}/panel`} />
+        <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
+          <h1 className="text-title-2 lowercase">para aprobar</h1>
           <Card className="space-y-2">
             <p className="text-text-primary">
               esta cola es solo para organizadores y admins. ahora sos {roleLabel(ctx.role)}.
@@ -58,10 +56,10 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
 
   return (
     <div className="flex flex-1 flex-col">
-      <CommunitySwitcher communities={communities} currentSlug={slug} />
-      <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+      <BackBar href={`/c/${slug}/panel`} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <div className="flex items-baseline justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight lowercase">para aprobar</h1>
+          <h1 className="text-title-2 lowercase">para aprobar</h1>
           <p className="text-text-muted">{queue.length}</p>
         </div>
 
@@ -72,7 +70,7 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
           <FormNotice message="no pudimos guardar esa decisión. probá de nuevo." />
         ) : null}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-[22px] flex gap-2 overflow-x-auto px-[22px] pb-1 [scrollbar-width:none]">
           <Link href={`/c/${slug}/queue`}>
             <Chip selected={!typeFilter}>todos</Chip>
           </Link>
