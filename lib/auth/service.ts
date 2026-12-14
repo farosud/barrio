@@ -10,7 +10,9 @@ export type InviteRedemptionReason =
   // Ticket 018: the link belongs to a wave that has not opened, closed, or is full.
   | "not_open_yet"
   | "wave_closed"
-  | "wave_full";
+  | "wave_full"
+  // P0 gap: the invite's own creator is at their monthly invite cap (spec 3.5).
+  | "inviter_capped";
 
 export type InviteRedemptionResult =
   | { attempted: false }
@@ -89,10 +91,13 @@ export const INVITE_INVALID_MESSAGE = "pedile un link nuevo a quien te invitó";
 /**
  * Where to send someone whose invite did not join them. A wave link
  * (ticket 018) goes back to the invite page, which says whether the wave has
- * not opened, closed or filled up; any other reason keeps the old route.
+ * not opened, closed or filled up; an inviter at their monthly cap (P0 gap,
+ * spec 3.5) gets its own code so onboarding shows a message that doesn't
+ * blame the invitee; any other reason keeps the old route.
  */
 export function inviteFailureLocation(inviteCode: string, reason: InviteRedemptionReason): string {
   if (reason === "not_open_yet") return `/invite/${encodeURIComponent(inviteCode)}?wait=waiting`;
   if (reason === "wave_closed" || reason === "wave_full") return `/invite/${encodeURIComponent(inviteCode)}`;
+  if (reason === "inviter_capped") return "/onboarding?error=invite_capped";
   return "/onboarding?error=invite_invalid";
 }

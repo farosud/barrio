@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AuthError, AuthNotice, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
-import { INVITE_INVALID_MESSAGE } from "@/lib/auth/messages";
+import { authErrorMessage, INVITE_INVALID_MESSAGE } from "@/lib/auth/messages";
 import { joinWithInviteAction, waitForWaveAction } from "@/lib/waves/actions";
 import { isWaitOutcome, isWaveLinkReason, WAIT_OUTCOME_MESSAGES, WAVE_LINK_MESSAGES } from "@/lib/waves/validation";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -107,6 +107,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
     return (
       <AuthShell title={`te invitaron a ${preview.community_name}`} subtitle="sumate con tu cuenta">
         {error === "unverified" ? <AuthError message="confirmá tu email para sumarte." /> : null}
+        {error === "invite_capped" ? <AuthError message={authErrorMessage("invite_capped") ?? ""} /> : null}
         {error === "join_failed" ? <AuthError message="no pudimos sumarte. probá de nuevo." /> : null}
         <form action={joinWithInviteAction}>
           <input type="hidden" name="code" value={code} />

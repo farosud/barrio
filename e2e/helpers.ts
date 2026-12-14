@@ -94,9 +94,22 @@ export async function backdateEvent(eventId: string, hoursAgo: number): Promise<
 // FARO-DEMO-VALID is the seed's always-valid invite code (supabase/seed.sql) -
 // unlimited uses, no expiry, safe to redeem repeatedly from e2e tests.
 export async function joinFaroAndVerify(page: Page, label: string): Promise<string> {
+  return signUpWithInviteCode(page, label, "FARO-DEMO-VALID");
+}
+
+/**
+ * P0 gap (invite limits, spec 3.5): the same sign-up -> Mailpit code ->
+ * verify flow as joinFaroAndVerify, but for any invite code - used to join
+ * a community other than Faro (e2e/invite-limits.spec.ts joins a fresh
+ * community through a member's own link, not the seed's unlimited Faro
+ * one). Does not wait past /onboarding, so it works whether the invite
+ * joined the member or was refused (a capped link redirects to
+ * /onboarding?error=invite_capped instead - see lib/auth/service.ts).
+ */
+export async function signUpWithInviteCode(page: Page, label: string, inviteCode: string): Promise<string> {
   const email = uniqueEmail(label);
 
-  await page.goto("/sign-up?invite=FARO-DEMO-VALID");
+  await page.goto(`/sign-up?invite=${encodeURIComponent(inviteCode)}`);
   await page.getByLabel("email").fill(email);
   await page.getByLabel("contraseña").fill("testpassword123");
   await page.getByRole("checkbox", { name: "confirmo que tengo 18 años o más." }).check();
@@ -301,6 +314,65 @@ export async function createCommunityDirect(
       `insert into public.memberships (community_id, user_id, role, conduct_accepted_at)
        values ($1, $2, 'admin', (select conduct_accepted_at from public.users where id = $2))`,
       [rows[0].id, rows[0].created_by],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * P0 gap (invite limits, spec 3.5): an invite link created by `creatorEmail`
+ * for `communitySlug`, with a fixed, known `code` - so the e2e spec can hand
+ * that code to signUpWithInviteCode() without going through the invites
+ * page UI (already covered separately). Same direct-Postgres approach as
+ * createCommunityDirect.
+ */
+export async function createDirectInvite(creatorEmail: string, communitySlug: string, code: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.invites (community_id, created_by, code)
+       select c.id, u.id, $3
+         from public.communities c, auth.users u
+        where c.slug = $1 and u.email = $2`,
+      [communitySlug, creatorEmail, code],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * P0 gap (invite limits, spec 3.5): fills an inviter's monthly quota
+ * without actually running `count` real sign-ups through the browser -
+ * inserts `count` extra memberships this calendar month, each attributed
+ * to `inviteCode` (so they count toward that invite's own creator, same as
+ * a real join would), one freshly-created dummy user per row. Test setup
+ * only - same direct-Postgres approach as backdateEvent/openCheckinWindow;
+ * the counting and cap-enforcement logic itself is covered end to end by
+ * supabase/tests/invite_limits_test.sql.
+ */
+export async function seedMonthlyInviteJoins(communitySlug: string, inviteCode: string, count: number): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.memberships (community_id, user_id, role, joined_via_invite_id)
+       select c.id, test_helpers.create_user('seed-invite-join-' || gs), 'member', i.id
+         from public.communities c
+         join public.invites i on i.community_id = c.id and i.code = $2
+         cross join generate_series(1, $3) as gs
+        where c.slug = $1`,
+      [communitySlug, inviteCode, count],
     );
   } finally {
     await client.end();

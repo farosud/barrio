@@ -202,7 +202,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 |---|---|---|
 | Co-hosts (3.6, action matrix) | built (#51) | Table, RLS and the "co-hosts manage the event" checks exist, but nobody can add or remove a co-host. |
 | Feed controls: no me interesa, ocultar host (3.7) | built (#54, #63) | "no me interesa", "ocultar planes de quien organiza" and "menos de esto" (ranks that plan type lower, never hides it), all undoable in perfil > ocultos. |
-| Invite limits per month (3.5) | missing | Any member can create unlimited invite links. The spec allows 5 per month for members and 20 for trusted hosts. |
+| Invite limits per month (3.5) | built (branch `feat/invite-limits`, ticket p0g-11, not merged - no PR) | member: 5 joins/month through their own links, trusted_host: 20, organizer/admin unlimited; counted as people who actually join (not links created), by calendar month in the community's own time zone. Refused redemption gets a clear "inviter_capped" message, never blaming the invitee. The invites page shows "te quedan N invitaciones este mes". A per-community toggle (`invite_limits_enabled`) can turn it off entirely - off for Faro. |
 | Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No age minimum or cover upload. |
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
 | Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |

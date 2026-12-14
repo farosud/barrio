@@ -82,6 +82,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `get_event_attendees` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_event_going_counts` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_feedback_aggregate` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_monthly_invite_quota` | invites | checks `auth.uid()` and membership of the community inside (P0 gap, invite limits) |
 | `get_mutual_see_again` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_my_blocks` | safety/blocks | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_my_reliability_outcomes` | reliability | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -115,6 +116,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `set_join_question` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_report_status` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_event_extras` | events/extras | checks `auth.uid()` and `manages_event()` inside |
+| `set_invite_limits_enabled` | panel/service | checks `auth.uid()` and `is_community_admin()` inside (P0 gap, invite limits) |
 | `set_rsvp` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_trusted_host_promotion` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `submit_feedback` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -145,7 +147,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 
 Internal helpers and the background jobs; already revoked from `public`, `anon`, `authenticated`, and the catalog test keeps it that way.
 
-`_scout_signal_row`, `claim_push_delivery`, `complete_push_delivery`, `enqueue_due_reminders`, `get_pending_notification_emails`, `get_pending_push_deliveries`, `invite_wave_reason`, `mark_due_no_shows`, `open_due_waves`, `open_wave_with_opener`, `promote_trusted_hosts`, `promote_trusted_hosts_for`, `push_can_read_event`, `recent_no_show_tier`, `release_member_rsvps`, `reliability_outcomes`, `report_is_admin_only`, `report_subject_user`, `trusted_host_eligible`, `trusted_host_stats`, `wave_for_admin`.
+`_scout_signal_row`, `claim_push_delivery`, `complete_push_delivery`, `count_monthly_invite_joins`, `enqueue_due_reminders`, `get_pending_notification_emails`, `get_pending_push_deliveries`, `invite_wave_reason`, `mark_due_no_shows`, `open_due_waves`, `open_wave_with_opener`, `promote_trusted_hosts`, `promote_trusted_hosts_for`, `push_can_read_event`, `recent_no_show_tier`, `release_member_rsvps`, `reliability_outcomes`, `report_is_admin_only`, `report_subject_user`, `trusted_host_eligible`, `trusted_host_stats`, `wave_for_admin`.
 
 ## What is left in the advisor, and why
 

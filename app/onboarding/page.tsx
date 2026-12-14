@@ -1,11 +1,18 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthError, AuthShell } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { stepPath } from "@/lib/onboarding/steps";
+import { authErrorMessage } from "@/lib/auth/messages";
 
 // Reads the member's session and onboarding progress per request - never prerendered.
 export const instant = false;
+
+type OnboardingPageProps = {
+  searchParams: Promise<{ error?: string }>;
+};
 
 /**
  * Onboarding gating: a verified member who hasn't finished onboarding
@@ -15,8 +22,15 @@ export const instant = false;
  * member can still reach this route (ticket 003: sign-in always lands
  * here), but starts the real onboarding questions only once verified -
  * until then this shows the same reminder ticket 003's placeholder did.
+ *
+ * `?error=` (set by lib/auth/actions.ts via inviteFailureLocation() when an
+ * invite link didn't join the member - P0 gap: an inviter at their monthly
+ * cap is the clearest case, "no te pudimos sumar" rather than blaming the
+ * invitee) is shown once here, then the member goes on to their saved
+ * step without a community - the account itself was created regardless.
  */
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: OnboardingPageProps) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
 
@@ -46,6 +60,20 @@ export default async function OnboardingPage() {
   // pre-existing member without an acceptance gets prompted.
   if (!userRow.conduct_accepted_at) {
     redirect("/conducta?next=%2Fonboarding");
+  }
+
+  if (error) {
+    const message = authErrorMessage(error);
+    return (
+      <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
+        {message ? <AuthError message={message} /> : null}
+        <Link href="/onboarding">
+          <Button type="button" variant="primary" className="w-full">
+            seguir
+          </Button>
+        </Link>
+      </AuthShell>
+    );
   }
 
   const profilePrivate = await getProfilePrivate(supabase, data.user.id);

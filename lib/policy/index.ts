@@ -10,3 +10,4 @@ export * from "./event-management";
 export * from "./check-in";
 export * from "./panel";
 export * from "./announcements";
+export * from "./invites";

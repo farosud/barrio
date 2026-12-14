@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getCommunityBySlug, getMemberCommunities } from "@/lib/communities/service";
 import { createInviteAction, revokeInviteAction, rotateInviteAction } from "@/lib/invites/actions";
-import { inviteStatus, inviteStatusLabel, inviteUrl, listInvites } from "@/lib/invites/service";
+import { getMonthlyInviteQuota, inviteStatus, inviteStatusLabel, inviteUrl, listInvites } from "@/lib/invites/service";
+import { inviteQuotaMessage } from "@/lib/policy";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session, community and invites per request - never prerendered.
@@ -35,9 +36,10 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
   const community = await getCommunityBySlug(supabase, slug);
   if (!community) redirect("/onboarding");
 
-  const [communities, invites] = await Promise.all([
+  const [communities, invites, quota] = await Promise.all([
     getMemberCommunities(supabase),
     listInvites(supabase, community.id),
+    getMonthlyInviteQuota(supabase, community.id),
   ]);
 
   const h = await headers();
@@ -59,6 +61,10 @@ export default async function InvitesPage({ params, searchParams }: InvitesPageP
             no pudimos completar esa acción. probá de nuevo.
           </p>
         ) : null}
+
+        <p data-testid="invite-quota" className="text-sm text-text-muted">
+          {inviteQuotaMessage(quota)}
+        </p>
 
         <form action={createInviteAction}>
           <input type="hidden" name="slug" value={slug} />

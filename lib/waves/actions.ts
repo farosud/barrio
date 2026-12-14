@@ -140,8 +140,11 @@ export async function joinWithInviteAction(formData: FormData): Promise<void> {
   if (!userRow?.email_verified_at) redirect(`/invite/${encodeURIComponent(code)}?error=unverified`);
 
   const { data, error } = await supabase.rpc("redeem_invite", { invite_code: code }).single();
-  const result = data as { joined: boolean; community_slug: string | null } | null;
+  const result = data as { joined: boolean; reason: string | null; community_slug: string | null } | null;
   if (error || !result) redirect(`/invite/${encodeURIComponent(code)}?error=join_failed`);
   if (result.joined && result.community_slug) redirect(`/c/${result.community_slug}`);
+  // P0 gap (spec 3.5): the link itself is fine, but its creator is at their
+  // monthly cap - a clearer message than the generic join_failed one below.
+  if (result.reason === "inviter_capped") redirect(`/invite/${encodeURIComponent(code)}?error=invite_capped`);
   redirect(`/invite/${encodeURIComponent(code)}`);
 }
