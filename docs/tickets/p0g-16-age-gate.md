@@ -1,6 +1,6 @@
 # Ticket P0G-16 — age minimum (18+) for every way of signing in
 
-**Status:** in review
+**Status:** merged
 **Branch:** `feat/age-gate`
 **Spec:** 3.1 edge cases ("Member under 18: blocked at sign-up (age confirmation), communities can raise the minimum") and 3.6 (event field "age minimum")
 

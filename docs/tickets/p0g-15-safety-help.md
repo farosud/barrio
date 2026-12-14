@@ -1,6 +1,6 @@
 # Ticket P0G-15 — emergency info and "necesito ayuda"
 
-**Status:** in review
+**Status:** merged
 **Branch:** `feat/safety-help`
 **Spec:** 3.16 Safety and trust ("In-event help: 'necesito ayuda' button shares the event location with the host and organizers on call, shows 911"), screen table row "Safety: ... emergency info"
 

@@ -1,6 +1,6 @@
 # Ticket P0G-17 — event cover image upload
 
-**Status:** in review
+**Status:** merged
 **Branch:** `feat/event-cover`
 **Spec:** 3.6 (event field "cover"), data model `events.cover_url`
 
