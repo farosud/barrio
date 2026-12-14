@@ -398,3 +398,29 @@ Measured with Playwright on a production build (\`next build\` + \`next start\`)
 Before, every tap made one RSC request to \`/c/faro?...\`; after, none. 9 of 9 deep-link URLs rendered identically before and after, and click sequences plus back/forward matched the old server-rendered output.
 
 Tests: \`lib/feed/filters.test.ts\` (unit) and \`e2e/feed-filters.spec.ts\` (switching sends no request to \`/c/faro\` and no navigation, back/forward work, \`?format=\` deep links).
+
+---
+
+## 14. Proponer "ideas para vos" scroll (14 Dec, evening)
+
+Emi asked (14 Dec, afternoon) to replace the long propose form with an Instagram-style scroll of plan ideas at real-feeling places, each with a remix button (prefills the form), an "iría / avisame" button (I'd join if someone else hosts it), and a + for creating from scratch. Spec and critique (PM box): `barrio-qa/design-crit-1214/proponer/proponer-scroll-spec.md` and `proponer-crit.md`. Direction A: full-bleed vertical snap cards.
+
+### Landed (3 small PRs, no UI yet)
+1. **Suggestion domain** (`lib/suggestions/`, ticket `docs/tickets/proponer-01-suggestions-domain.md`): `VenueSource` and `PlanCopyGenerator` interfaces, `SeedVenueSource` (17 invented venues, every name ends in "(demo)", no addresses, coordinates or photos), `TemplateCopy` (no model), and a pure, deterministic `deal()`. Card id = content key (community + template + venue), and the position is only the cursor. seed = hash(user, ISO week).
+2. **Database** (migration `20261214230001_proponer_suggestions.sql`, ticket `proponer-02`): `venues`, `plan_suggestions`, `suggestion_interest` (iría), `suggestion_events`, `events.source_suggestion_id`. Own-rows RLS. Three definers on the allowlist: `deal_suggestions`, `get_suggestion_interest_counts`, `get_suggestion_interest_for_host`. pgTAP: `supabase/tests/plan_suggestions_test.sql`. `supabase/seed.sql` loads the demo venues locally. The personal export now includes your iría taps and card events.
+3. **Endpoint** `GET /api/c/[slug]/suggestions?cursor&limit&exclude` (ticket `proponer-03`).
+
+### Not applied to the preview database
+The migration `20261214230001_proponer_suggestions.sql` is **not** on the hosted preview project (`mqkozqheckdstqekhuhl`). CI doesn't push migrations there. Until it's applied (with Emi's OK), the endpoint returns 500 on the preview. The demo venues are only in `supabase/seed.sql`, so the preview also needs those rows loaded, or the deck shows only the venue-less ideas.
+
+### Defaults Emi can flip (one place: `lib/suggestions/config.ts` `SUGGESTION_DEFAULTS`)
+- iría replaces "guardar" (D2).
+- A remixing host sees only a **count** of who tapped iría, never names (D3). SQL: `get_suggestion_interest_for_host` returns an integer. Flipping this means a new function that returns first names (block-filtered).
+- iría invites don't count toward the scout weekly limit (D4). This takes effect in PR 6.
+- Types the viewer can only suggest (trip, paid for members) are dealt with "sugerir a organizadores" (D5). `home` is never dealt to members.
+- Host ping threshold 5, at most 1 ping per host per day (D7). Used by PR 7's job.
+- No geolocation, so cards show the neighbourhood (D9).
+
+### Next (spec section 12)
+4. The ideas screen behind `PROPONER_SCROLL_ENABLED`. 5. iría, dismiss and seen. 6. PlanSheet (remix and from scratch), plus setting `source_suggestion_id`. 7. iría notifications. 8. Ranking polish. 9. Agent API and MCP tool (D6). 10. A real venue source (D8).
+

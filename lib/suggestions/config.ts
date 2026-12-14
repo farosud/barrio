@@ -19,6 +19,9 @@ export const SUGGESTION_DEFAULTS = {
   minVisibleInterestCount: 2,
 } as const;
 
+/** Communities have no city column yet; Faro is in Mendoza, the seed venues' city. */
+export const SUGGESTIONS_DEFAULT_CITY = "Mendoza";
+
 export const DECK = {
   /** Every Nth slot is a divider card (1-based: slots 6, 12, 18...). */
   dividerEvery: 6,
