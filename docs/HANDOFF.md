@@ -180,7 +180,7 @@ Where the values live:
 
 | PR | Branch | What | Status |
 |---|---|---|---|
-| [#134](https://github.com/farosud/barrio/pull/134) | \`design/type-sweep\` | Type pass 2/3: moves existing text onto the type roles, quieter \`SectionLabel\` group headers, list "voy" becomes an outlined pill, "sumar" a text link, guard test \`lib/design-guard.test.ts\`. Also an e2e fix for a waitlist race. | \`ci\` green, \`db\` running. Not merged yet. |
+| [#134](https://github.com/farosud/barrio/pull/134) | \`design/type-sweep\` | Type pass 2/3: moves existing text onto the type roles, quieter \`SectionLabel\` group headers, list "voy" becomes an outlined pill, "sumar" a text link, guard test \`lib/design-guard.test.ts\`. Also an e2e fix for a waitlist race. | \`ci\` and \`db\` green, but it now **conflicts with main** after #135 landed. Needs main merged into it (worktree \`/workspace/barrio-work/type-1214\` on the PM's box, branch \`design/type-sweep\`), then CI again. |
 | [#130](https://github.com/farosud/barrio/pull/130) | \`fix/member-desktop-cta-follows-content\` | Desktop: on short onboarding/forms the "seguir" button sits under the content instead of at the bottom of the screen. One class change. | \`ci\` green, \`db\` **failed** on \`e2e/navigation.spec.ts\` "mis planes próximos lists the plans you host..." (looks unrelated/flaky). Already rerun once (attempt 2). Waiting on Emi's call. |
 
 ### Merged just before handoff (done)
@@ -189,11 +189,11 @@ Where the values live:
 - **#135 mobile drift fix and tab bar**, merged as \`552e6fc\` (12:42 PM Mendoza): 16px fields on phones, \`overflow-x: clip\` and \`overscroll-behavior-x: none\` on html/body, new e2e \`e2e/no-horizontal-overflow.spec.ts\`, and the 5-slot tab bar **semana · planes · proponer · avisos · vos** with proponer centered as a raised 56x44 white pill. The unread badge moved to avisos.
 - Before those: #132 delete-account buttons, and UX fixes #112 to #131.
 
-Not opened yet: **type pass 3/3, the case fix.** It removes forced \`lowercase\` from people's names, event titles and community names (profile, members, plan detail, ayuda/por-que/ticket, check-in, community links). There was no branch for it on origin at handoff.
+Not opened yet: **type pass 3/3, the case fix**, on the local branch \`design/type-case\` (PM box worktree \`/workspace/barrio-work/type-1214\`; PR body at \`/workspace/barrio-work/type-1214-pr3-body.md\`). It removes forced \`lowercase\` from people's names, event titles and community names (profile, members, plan detail, ayuda/por-que/ticket, check-in, community links). It was being rebased onto main at handoff. Neither the branch nor the body is on the Mac or on origin, so if they are gone, rebuild it from \`docs/design-spec.md\` section 7, item 3.
 
 **The drift fix needs a real-iPhone check.** It could not be reproduced in desktop WebKit or Chromium. Ask Emi to open the build on his iPhone, tap into a text field and swipe sideways, and record the screen if it still moves.
 
-#134 touches shared UI that #135 also changed (tab bar, inputs), so it may need main merged in and a CI rerun. Keep pushes per branch to at most two while Vercel deploys are capped.
+#134 conflicts with main because #135 changed the same shared UI (tab bar, inputs). Bring main into it with a merge commit, not a rebase: a rebase would need a force-push, which is not allowed. Keep pushes per branch to at most two while Vercel deploys are capped.
 
 ---
 
@@ -218,7 +218,12 @@ Where the critiques are: on the PM's box in \`/workspace/barrio-qa/design-crit-1
 
 ### Ordered next-PR queue
 
-Done: #133 (type foundation) and #135 (drift fix + 5-slot tab bar). Finish what is open first (#134 type sweep 2/3, then the case fix 3/3), then:
+**Do these first:**
+
+1. **Update #134 (type sweep, 2/3) with main** (merge main into \`design/type-sweep\`; don't rebase and force-push). It is open and was green, but it conflicts with main since #135 merged. Worktree \`/workspace/barrio-work/type-1214\`, branch \`design/type-sweep\` (that worktree is on the PM's box; on the Mac use a normal clone). Resolve conflicts, push (counts toward the two-push limit), wait for \`ci\` and \`db\`.
+2. **Open PR 3/3, the casing fix**, from local branch \`design/type-case\`, after #134. Body: \`/workspace/barrio-work/type-1214-pr3-body.md\` (PM box). Spec: \`docs/design-spec.md\`.
+
+Done already: #133 (type foundation) and #135 (drift fix + 5-slot tab bar). After the type pass, continue with:
 
 1. **Settings components:** \`SettingsGroup\`, \`SettingsRow\`, inline SVG icon set, \`ProfileHeader\`, \`FocusCard\`, \`OrganizerCard\`, with unit tests. No page changes. (\`SectionLabel\` already exists.)
 2. **\`/profile/ajustes\` and the gear:** new grouped settings screen (tu perfil, avisos, conexiones, privacidad y seguridad, tus datos, ayuda, cerrar sesión, eliminar mi cuenta). Gear top right on vos plus an "ajustes" row. Remove the old settings list from vos. Update the avisos and sign-out e2e.
