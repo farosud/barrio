@@ -5,8 +5,8 @@ import { Card } from "@/components/ui/card";
 /**
  * Emergency info (spec 3.16 / screen table "Safety ... emergency info").
  * Static and public on purpose: it has to open for anyone, signed in or not,
- * with no data to load. Linked from the profile and from the "necesito
- * ayuda" screen on a plan.
+ * with no data to load. Linked from the profile (and from the "necesito ayuda"
+ * screen on a plan when HELP_BUTTON_ENABLED is on).
  */
 export default function AyudaPage() {
   return (
@@ -18,14 +18,6 @@ export default function AyudaPage() {
         </header>
 
         <EmergencyNumbers />
-
-        <Card className="space-y-2">
-          <p className="text-sm font-semibold lowercase">si estás en un plan</p>
-          <p className="text-text-primary">
-            abrí el plan y tocá &ldquo;necesito ayuda&rdquo;: le avisamos a quien lo organiza desde la app y te mostramos el 911. el
-            botón aparece mientras el plan está pasando y solo si dijiste que ibas.
-          </p>
-        </Card>
 
         <Card className="space-y-2">
           <p className="text-sm font-semibold lowercase">si algo ya pasó</p>

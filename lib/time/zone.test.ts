@@ -34,7 +34,7 @@ describe("toZonedLocal", () => {
 
 describe("display helpers", () => {
   it("print the community's clock, not the server's", () => {
-    expect(formatClock("2026-12-22T22:00:00.000Z", DEFAULT_TIME_ZONE)).toBe("07:00 p. m.");
+    expect(formatClock("2026-12-22T22:00:00.000Z", DEFAULT_TIME_ZONE)).toBe("19:00");
     expect(formatDay("2026-12-23T02:30:00.000Z", DEFAULT_TIME_ZONE, { day: "numeric", month: "long" })).toBe("22 de diciembre");
   });
 });

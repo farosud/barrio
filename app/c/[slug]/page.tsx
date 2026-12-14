@@ -151,7 +151,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
         </header>
 
         {showSocialsNudge ? (
-          <FrostedCard className="flex items-start justify-between gap-4">
+          <Card className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               <p className="text-sm font-semibold">sumá tus redes para que te conozcamos mejor</p>
               <p className="text-xs text-text-muted">
@@ -169,7 +169,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
                 </PendingSubmit>
               </form>
             </div>
-          </FrostedCard>
+          </Card>
         ) : null}
 
         <div className="flex gap-2 overflow-x-auto">
@@ -220,10 +220,10 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
 
             {hero ? (
               <FrostedCard className="space-y-2">
-                <Link href={`/c/${slug}/events/${hero.id}/por-que`} className="text-sm text-highlight underline">
+                <Link href={`/c/${slug}/events/${hero.id}/por-que`} className="text-sm font-semibold underline">
                   por qué te lo mostramos
                 </Link>
-                <p className="text-text-primary">{hero.reason}</p>
+                <p>{hero.reason}</p>
               </FrostedCard>
             ) : null}
 
