@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import type React from "react";
 import { buttonClassName } from "@/components/ui/button";
 import { FIELD_CLASS } from "@/components/ui/field-styles";
 import type { MemberCommunity } from "@/lib/communities/service";
@@ -10,6 +11,8 @@ import type { MemberCommunity } from "@/lib/communities/service";
 type CommunitySwitcherProps = {
   communities: MemberCommunity[];
   currentSlug?: string;
+  /** Rendered at the right end of the pill's row (the feed's bell and avatar, mockup 04). */
+  trailing?: React.ReactNode;
 };
 
 const TILE_GRADIENTS = [
@@ -32,7 +35,7 @@ function tileGradient(id: string): string {
  * sheet listing the member's communities, plus "crear comunidad" and
  * "unirme con código" (an invite code opens /invite/<code>).
  */
-export function CommunitySwitcher({ communities, currentSlug }: CommunitySwitcherProps) {
+export function CommunitySwitcher({ communities, currentSlug, trailing }: CommunitySwitcherProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -42,7 +45,7 @@ export function CommunitySwitcher({ communities, currentSlug }: CommunitySwitche
   const close = () => dialogRef.current?.close();
 
   return (
-    <div className="px-[22px] pt-[max(12px,env(safe-area-inset-top))] pb-1">
+    <div className="flex items-center justify-between gap-3 px-[22px] pt-[max(12px,env(safe-area-inset-top))] pb-1">
       <button
         type="button"
         aria-haspopup="dialog"
@@ -55,6 +58,8 @@ export function CommunitySwitcher({ communities, currentSlug }: CommunitySwitche
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
+
+      {trailing ? <div className="flex shrink-0 items-center gap-2">{trailing}</div> : null}
 
       <dialog
         ref={dialogRef}

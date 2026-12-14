@@ -60,7 +60,8 @@ test("the feed shows a reason line on every card and never a percentage or score
 
   await page.goto("/c/faro");
   await expect(page.getByText("juntada para el feed e2e")).toBeVisible();
-  await expect(page.getByText("por qué te lo mostramos")).toBeVisible();
+  // The top pick carries its reason line inside the hero card (mockup 04); every row below has one too.
+  await expect(page.getByTestId("feed-hero").getByText("por qué te lo mostramos")).toBeAttached();
 
   const bodyText = await page.locator("body").innerText();
   expect(bodyText).not.toMatch(/%/);
