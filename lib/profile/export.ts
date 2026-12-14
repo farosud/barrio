@@ -23,6 +23,8 @@ export const EXPORT_SOURCES = [
   ["blocks", "blocked_id, created_at", "blocker_id"],
   ["notification_preferences", "*", "user_id"],
   ["agent_tokens", "name, token_prefix, created_at, expires_at, revoked_at, last_used_at", "user_id"],
+  ["suggestion_interest", "suggestion_id, created_at", "user_id"],
+  ["suggestion_events", "suggestion_id, kind, reason, created_at", "user_id"],
 ] as const;
 
 export type MyDataExport = {

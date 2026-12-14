@@ -76,3 +76,32 @@ begin
   insert into public.invites (community_id, created_by, code, revoked_at) values
     (faro_id, admin_id, 'FARO-DEMO-REVOKED', now());
 end $$;
+
+-- Proponer scroll (PR 2): invented venues for the suggestion deck, the same
+-- list as lib/suggestions/seed/venues.json. Every name ends in "(demo)"; no
+-- real business, address, coordinates or photo. Local and preview only.
+insert into public.venues (source, source_ref, name, neighborhood, city, categories, photo_color, capacity_hint, licence) values
+  ('seed', 'v01', 'La Mesa Larga (demo)', 'Quinta Sección', 'Mendoza', array['restaurante'], '#6b3a2e', 40, '{"fictional": true}'::jsonb),
+  ('seed', 'v02', 'Cantina del Canal (demo)', 'Sexta Sección', 'Mendoza', array['restaurante', 'bar'], '#5a4632', 60, '{"fictional": true}'::jsonb),
+  ('seed', 'v03', 'Bodegón Inventado (demo)', 'Dorrego', 'Mendoza', array['restaurante'], '#4e3b2a', 30, '{"fictional": true}'::jsonb),
+  ('seed', 'v04', 'Vinoteca Piedra Bola (demo)', 'Quinta Sección', 'Mendoza', array['vinoteca'], '#5b1f2b', 12, '{"fictional": true}'::jsonb),
+  ('seed', 'v05', 'Cava Tres Hojas (demo)', 'Chacras de Coria', 'Mendoza', array['vinoteca', 'restaurante'], '#4a1c25', 20, '{"fictional": true}'::jsonb),
+  ('seed', 'v06', 'Café de la Acequia (demo)', 'Cuarta Sección', 'Mendoza', array['cafe'], '#7a5a3c', 25, '{"fictional": true}'::jsonb),
+  ('seed', 'v07', 'Café Mañanero (demo)', 'Godoy Cruz centro', 'Mendoza', array['cafe', 'libreria'], '#8a6a46', 18, '{"fictional": true}'::jsonb),
+  ('seed', 'v08', 'Librería Hoja Seca (demo)', 'Microcentro', 'Mendoza', array['libreria', 'cafe'], '#3f4a3a', 15, '{"fictional": true}'::jsonb),
+  ('seed', 'v09', 'Bar Zonda Manso (demo)', 'Arístides', 'Mendoza', array['bar'], '#2f2a40', 50, '{"fictional": true}'::jsonb),
+  ('seed', 'v10', 'Bar La Pulpería Nueva (demo)', 'Sexta Sección', 'Mendoza', array['bar'], '#3a2f2a', 45, '{"fictional": true}'::jsonb),
+  ('seed', 'v11', 'Parque Ejemplo Norte (demo)', 'Parque Central', 'Mendoza', array['parque'], '#2f4a33', null, '{"fictional": true}'::jsonb),
+  ('seed', 'v12', 'Plaza de los Álamos (demo)', 'Chacras de Coria', 'Mendoza', array['parque'], '#36503a', null, '{"fictional": true}'::jsonb),
+  ('seed', 'v13', 'Cerrito del Mirador (demo)', 'Papagayos', 'Mendoza', array['parque'], '#4a5236', null, '{"fictional": true}'::jsonb),
+  ('seed', 'v14', 'Cowork Galpón Ocho (demo)', 'Bombal', 'Mendoza', array['cowork'], '#2c3a48', 30, '{"fictional": true}'::jsonb),
+  ('seed', 'v15', 'Cowork Patio Andino (demo)', 'Microcentro', 'Mendoza', array['cowork'], '#33404d', 20, '{"fictional": true}'::jsonb),
+  ('seed', 'v16', 'Centro Cultural La Nave Chica (demo)', 'Ciudad', 'Mendoza', array['centro_cultural'], '#44333f', 80, '{"fictional": true}'::jsonb),
+  ('seed', 'v17', 'Sala Abierta Pocito (demo)', 'Godoy Cruz', 'Mendoza', array['centro_cultural', 'bar'], '#3b2e3a', 60, '{"fictional": true}'::jsonb)
+on conflict (source, source_ref) do update
+  set name = excluded.name,
+      neighborhood = excluded.neighborhood,
+      categories = excluded.categories,
+      photo_color = excluded.photo_color,
+      capacity_hint = excluded.capacity_hint,
+      licence = excluded.licence;
