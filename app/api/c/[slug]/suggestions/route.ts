@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/supabase/session-user";
 import type { MemberRole } from "@/lib/policy";
 import { parseSuggestionQuery } from "@/lib/suggestions/api";
 import { selectVenueSource } from "@/lib/suggestions/adapters";
+import { getDeckTemplates } from "@/lib/suggestions/community-purpose";
 import { SUGGESTIONS_DEFAULT_CITY } from "@/lib/suggestions/config";
 import { createSupabaseSuggestionStore, getSuggestionPage } from "@/lib/suggestions/service";
 
@@ -48,6 +49,7 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Re
   if (!membership || !community || community.suspended_at) return json({ error: "no encontramos esa comunidad" }, 404);
 
   try {
+    const templates = await getDeckTemplates(supabase, community.id);
     const page = await getSuggestionPage(
       createSupabaseSuggestionStore(supabase),
       selectVenueSource(supabase),
@@ -60,6 +62,7 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Re
       },
       query,
       new Date(),
+      templates,
     );
     return json(page);
   } catch {

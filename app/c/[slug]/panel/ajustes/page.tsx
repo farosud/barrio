@@ -9,6 +9,7 @@ import { PALETTE, PALETTE_KEYS, paletteGradientStyle } from "@/lib/communities/p
 import { requirePanelAccess } from "@/lib/panel/access";
 import {
   runTrustedHostPromotionAction,
+  setCommunityPurposeAction,
   setInviteLimitsEnabledAction,
   setTrustedHostPromotionAction,
   updateSettingsAction,
@@ -16,10 +17,14 @@ import {
 import { getCommunitySettings, type AccessMode } from "@/lib/panel/service";
 import { canEditSettings, canExportCommunity } from "@/lib/policy";
 import { TRUSTED_HOST_RULES } from "@/lib/promotion/rules";
+import { PURPOSE_MAX_LENGTH } from "@/lib/suggestions/community-ideas";
+import { getCommunityIdeas, getCommunityPurpose } from "@/lib/suggestions/community-purpose";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 // Reads the member's session and the community's settings per request - never prerendered.
 export const instant = false;
+// Saving the purpose waits for a model to write the community's ideas.
+export const maxDuration = 180;
 
 type SettingsPageProps = {
   params: Promise<{ slug: string }>;
@@ -44,6 +49,9 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
   const ctx = await requirePanelAccess(slug);
   const settings = await getCommunitySettings(ctx.supabase, ctx.communityId);
   const editable = canEditSettings(ctx.role);
+  const [purpose, ideas] = editable
+    ? await Promise.all([getCommunityPurpose(ctx.supabase, ctx.communityId), getCommunityIdeas(ctx.supabase, ctx.communityId)])
+    : [null, []];
 
   return (
     <PanelShell ctx={ctx} active="ajustes" title="ajustes" ok={ok} error={error}>
@@ -97,6 +105,44 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
           </SubmitButton>
         </form>
       )}
+
+      {settings && editable ? (
+        <section className="mt-8 space-y-3" data-testid="purpose-settings">
+          <h2 className="text-headline lowercase">de qué va la comunidad</h2>
+          <p className="text-sm text-text-muted">
+            contá qué hace la comunidad y qué busca. con ese texto armamos ideas de planes a medida, que son las que ve la gente en proponer.
+            guardar puede tardar cerca de un minuto.
+          </p>
+          <form action={setCommunityPurposeAction} className="space-y-2">
+            <input type="hidden" name="slug" value={slug} />
+            <TextareaField
+              label="qué hacen y qué buscan"
+              name="purpose"
+              rows={4}
+              defaultValue={purpose ?? ""}
+              maxLength={PURPOSE_MAX_LENGTH}
+              placeholder="por ejemplo: hacemos crecer los proyectos de ia y cripto que se arman en argentina y acompañamos a quienes emprenden."
+            />
+            <SubmitButton variant="secondary">
+              guardar
+            </SubmitButton>
+          </form>
+          {ideas.length > 0 ? (
+            <div className="space-y-2" data-testid="purpose-ideas">
+              <p className="text-sm text-text-muted">
+                {ideas.length} ideas armadas para esta comunidad. guardá de nuevo para cambiarlas.
+              </p>
+              <ul className="space-y-1">
+                {ideas.slice(0, 6).map((idea) => (
+                  <li key={idea.id} className="text-sm text-text-primary">
+                    {idea.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {settings && editable ? (
         <section className="mt-8 space-y-3" data-testid="promotion-settings">

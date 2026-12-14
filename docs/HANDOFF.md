@@ -428,3 +428,16 @@ Applied by the PM through the Management API and recorded in `supabase_migration
 ### Next (spec section 12)
 4. ~~Ideas screen~~. 5. ~~iría, dismiss and seen~~. 6. PlanSheet (remix and from scratch), plus setting `source_suggestion_id`. 7. iría notifications. 8. Ranking polish. 9. Agent API and MCP tool (D6). 10. ~~A real venue source (D8)~~ (loader + DB source landed; a scheduled refresh is still open).
 
+
+---
+
+## 15. Claude Code took over (14 Dec, evening)
+
+The Grok Bot plan ran out around 6:10 PM Mendoza. State found then: main at `9405810` (#144), and four PRs it opened but never merged: #145, #147 and #148 (interests from public X, parts 1 to 3 of 6; parts 4 to 6 were never started) and #146 (proponer right-edge rail). #134 and #130 are still open as in section 6. `design/type-case` (type pass 3/3) never reached origin. The Mac live build was rebuilt from `9405810` at 5:44 PM.
+
+### Community ideas (ticket `proponer-08-community-focus.md`)
+Admins write what the community is about in panel > ajustes ("de qué va la comunidad"). Saving it makes one model call that writes 24 plan ideas for that community from the text (`lib/suggestions/idea-generator.ts`); they are stored in `community_plan_ideas` and the proponer deck deals them instead of the general ideas (`lib/suggestions/community-purpose.ts`). No fixed categories. No purpose, or no model key, means the same general deck as before.
+
+Needs `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY` on the server (names are in `.env.example`) and migration `20261214260001_community_purpose.sql` on the database.
+
+Emi (14 Dec, evening) gave standing permission to apply database changes to the preview project and to merge PRs once `ci` and `db` are green.

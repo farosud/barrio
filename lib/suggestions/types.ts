@@ -67,6 +67,8 @@ export type SuggestionTemplate = {
   /** Used as the place when the idea has no venue. */
   placeHint: string;
   topics: readonly string[];
+  /** Written for this community from its purpose text (community-ideas.ts), not one of the general ideas. */
+  forCommunity?: boolean;
 };
 
 export type PlanCopy = { title: string; line: string; topics: string[] };

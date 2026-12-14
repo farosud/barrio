@@ -5,6 +5,9 @@ import { changeMemberRole } from "@/lib/communities/roles";
 import { revokeInvite, rotateInviteLink } from "@/lib/invites/service";
 import { isPaletteKey } from "@/lib/communities/palette";
 import type { MemberRole } from "@/lib/policy";
+import { refreshCommunityIdeas, setCommunityPurpose, type IdeasOutcome } from "@/lib/suggestions/community-purpose";
+import { SUGGESTIONS_DEFAULT_CITY } from "@/lib/suggestions/config";
+import { selectIdeaGenerator } from "@/lib/suggestions/idea-generator";
 import { requirePanelAccess } from "./access";
 import { panelErrorCode, reinstatedOkCode } from "./errors";
 import {
@@ -197,6 +200,38 @@ export async function runTrustedHostPromotionAction(formData: FormData): Promise
     () => (promoted > 0 ? "promoted_some" : "promoted_none"),
     async () => {
       promoted = await runTrustedHostPromotion(ctx.supabase, ctx.communityId);
+    },
+  );
+}
+
+const IDEAS_OK: Record<IdeasOutcome, string> = {
+  written: "purpose_ideas",
+  cleared: "purpose_cleared",
+  no_model: "purpose_no_model",
+  failed: "purpose_ideas_failed",
+};
+
+/**
+ * Admin-only: what the community is about. Saving it has a model write the
+ * community's plan ideas from the text (one call per save); the proponer deck
+ * then deals those instead of the general ideas.
+ */
+export async function setCommunityPurposeAction(formData: FormData): Promise<void> {
+  const slug = text(formData, "slug");
+  const ctx = await requirePanelAccess(slug);
+  let outcome: IdeasOutcome = "failed";
+  await run(
+    slug,
+    "/ajustes",
+    () => IDEAS_OK[outcome],
+    async () => {
+      const purpose = await setCommunityPurpose(ctx.supabase, ctx.communityId, String(formData.get("purpose") ?? ""));
+      outcome = await refreshCommunityIdeas(
+        ctx.supabase,
+        selectIdeaGenerator(),
+        { id: ctx.communityId, name: ctx.communityName, city: SUGGESTIONS_DEFAULT_CITY },
+        purpose,
+      );
     },
   );
 }

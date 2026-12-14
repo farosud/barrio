@@ -108,13 +108,14 @@ const TYPE_PLURAL: Record<EventType, string> = {
 
 /** Only true, real-data reasons (same honesty rule as rankIdeas). Never a score. */
 export function whyLine(template: SuggestionTemplate, signals: DealSignals, communityName: string): string {
-  if (signals.interests.includes(template.tag)) return `porque ${interestLike(template.tag)}`;
+  if (template.tag && signals.interests.includes(template.tag)) return `porque ${interestLike(template.tag)}`;
   if (template.locationType === "online" && (signals.modality === "online" || signals.modality === "híbrido")) {
     return `porque te copan los planes ${signals.modality}`;
   }
   if ((signals.attendedTypes[template.type] ?? 0) > 0) return `porque ya fuiste a ${TYPE_PLURAL[template.type]}`;
   const slot = availabilitySlot(template.weekday, template.time);
   if (slot && signals.availability.includes(slot)) return `porque elegiste ${slot}`;
+  if (template.forCommunity) return `pensada para lo que hace ${communityName}`;
   return `una idea para probar en ${communityName}`;
 }
 
