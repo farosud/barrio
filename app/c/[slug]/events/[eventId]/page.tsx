@@ -631,11 +631,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                   <p className="text-sm text-text-muted">todavía no se anotó nadie.</p>
                 )}
                 <div className="grid grid-cols-2 gap-2">
-                  <Link href={eventPath + "/check-in"} className={buttonClassName("primary", "sm", "w-full")}>
-                    check-in y lista
+                  <Link href={eventPath + "/check-in"} className={buttonClassName("primary", "sm", "w-full whitespace-nowrap")}>
+                    check-in
                   </Link>
                   {canSendAnnouncement ? (
-                    <a href="#avisos" className={buttonClassName("secondary", "sm", "w-full")}>
+                    <a href="#avisos" className={buttonClassName("secondary", "sm", "w-full whitespace-nowrap border border-line-strong bg-white/8")}>
                       mandar un aviso
                     </a>
                   ) : null}
