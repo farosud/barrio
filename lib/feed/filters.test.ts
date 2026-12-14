@@ -29,8 +29,8 @@ describe("feed format filters (client-side chips)", () => {
       { id: "b", type: "dinner", locationType: "online" },
       { id: "c", type: "dinner", locationType: "hybrid" },
       { id: "d", type: "workshop", locationType: "online" },
-      { id: "e", type: "talk", locationType: "in_person" },
-      { id: "f", type: "coffee", locationType: "hybrid" },
+      { id: "e", type: "home", locationType: "in_person" },
+      { id: "f", type: "trip", locationType: "hybrid" },
       { id: "g", type: "dinner", locationType: "online" },
     ];
     for (const filter of ["todos", "presencial", "online"] as const) {
