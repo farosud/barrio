@@ -10,7 +10,7 @@ test("propose -> approve -> RSVP: a verified member sees the online link only af
   const proposerPage = await proposerContext.newPage();
   await joinFaroAndVerify(proposerPage, "rsvp-flow-proposer");
 
-  await proposerPage.goto("/c/faro/propose");
+  await proposerPage.goto("/c/faro/propose/form");
   await proposerPage.getByRole("button", { name: "crear sin link" }).click();
   await proposerPage.getByLabel("nombre del plan").fill("taller online de flujo completo");
   await proposerPage.getByRole("button", { name: "taller", exact: true }).click();
@@ -52,7 +52,7 @@ test("propose -> approve -> RSVP: a verified member sees the online link only af
 
 test("the feed shows a reason line on every card and never a percentage or score", async ({ page }) => {
   await joinFaroAndVerify(page, "feed-reason");
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada para el feed e2e");
   await page.getByLabel("lugar").fill("plaza independencia");

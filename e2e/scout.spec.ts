@@ -10,7 +10,7 @@ const IDEA_TITLE = "llamada grupal corta para destrabar lo que estás armando";
 test("usar esta idea prefills the form, switches to scout, and the scout preview finds a real match", async ({ page }) => {
   await joinFaroAndVerify(page, "scout-idea");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await expect(page.getByText("planes recomendados para vos")).toBeVisible();
 
   // Loading the idea switches to "crear sin link" (no "tengo un link" copy),
@@ -45,7 +45,7 @@ test("usar esta idea prefills the form, switches to scout, and the scout preview
 test("removing a scout candidate lowers the invite count and nothing is sent for them", async ({ page }) => {
   await joinFaroAndVerify(page, "scout-remove");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByText("planes recomendados para vos").click();
   await ideaCard(page, IDEA_TITLE).getByRole("button", { name: "usar esta idea" }).click();
   await expect(page.getByText(/invitamos a 1 personas/)).toBeVisible();
@@ -66,7 +66,7 @@ test("removing a scout candidate lowers the invite count and nothing is sent for
 test("a plan sent to everyone in faro still works exactly as before", async ({ page }) => {
   await joinFaroAndVerify(page, "scout-everyone");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("asado para todos e2e scout");
   await page.getByLabel("lugar").fill("plaza independencia");

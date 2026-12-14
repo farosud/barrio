@@ -4,7 +4,7 @@ import { joinFaroAndVerify } from "./helpers";
 test("a member proposes a casual meetup with no link and it publishes immediately", async ({ page }) => {
   await joinFaroAndVerify(page, "propose-publish");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await expect(page.getByRole("heading", { name: "proponé un plan" })).toBeVisible();
 
   // "crear sin link": ticket 006 acceptance - no link field required or shown.
@@ -22,7 +22,7 @@ test("a member proposes a casual meetup with no link and it publishes immediatel
 test("a member's workshop proposal is sent to review instead of publishing", async ({ page }) => {
   await joinFaroAndVerify(page, "propose-pending");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("taller de prueba e2e");
   await page.getByRole("button", { name: "taller", exact: true }).click();
@@ -36,7 +36,7 @@ test("a member's workshop proposal is sent to review instead of publishing", asy
 test("an online event requires a valid link before it can be submitted", async ({ page }) => {
   await joinFaroAndVerify(page, "propose-online");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("llamada de prueba e2e");
   await page.getByRole("button", { name: "llamada grupal" }).click();
@@ -64,7 +64,7 @@ const PNG_1X1 = Buffer.from(
 test("the form is grouped in short sections, shows the day in Spanish with a 24h time, and asks who gets the plan", async ({ page }) => {
   await joinFaroAndVerify(page, "propose-sections");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   for (const section of ["qué", "cuándo", "dónde", "quiénes", "detalles"]) {
     await expect(page.getByRole("heading", { name: section, exact: true })).toBeVisible();
@@ -94,7 +94,7 @@ test("the form is grouped in short sections, shows the day in Spanish with a 24h
 test("a message under a field goes away as soon as the field is edited", async ({ page }) => {
   await joinFaroAndVerify(page, "propose-clear-errors");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("ponele un nombre al plan")).toBeVisible();

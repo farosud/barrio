@@ -5,7 +5,7 @@ import { joinFaroAndVerify } from "./helpers";
 test("a host sees the series on a date's plan page and cancels the whole series", async ({ page }) => {
   await joinFaroAndVerify(page, "series-host");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("running semanal e2e");
   await page.getByLabel("lugar").fill("parque central");

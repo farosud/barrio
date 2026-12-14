@@ -10,7 +10,7 @@ const PNG_1X1 = Buffer.from(
 test("a host uploads, sees and removes an event cover", async ({ page }) => {
   await joinFaroAndVerify(page, "cover-host");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   const title = `asado con portada e2e ${Date.now()}`;
   await page.getByLabel("nombre del plan").fill(title);

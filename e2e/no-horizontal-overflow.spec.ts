@@ -88,6 +88,7 @@ test("signed-in screens don't scroll sideways at 390px and 360px", async ({ page
     "/c/faro/planes/proximos",
     "/c/faro/planes/pasados",
     "/c/faro/propose",
+    "/c/faro/propose/form",
     "/avisos",
     "/profile",
     "/profile/editar/datos",

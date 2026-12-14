@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { backdateEvent, joinFaroAndVerify } from "./helpers";
 
 async function proposeAndPublish(page: import("@playwright/test").Page, title: string): Promise<string> {
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill(title);
   await page.getByLabel("lugar").fill("plaza independencia");

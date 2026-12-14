@@ -14,7 +14,7 @@ const EVENT_DETAIL_URL = /\/events\/[0-9a-f-]+$/;
 test("a host edits a plan, then cancels it", async ({ page }) => {
   await joinFaroAndVerify(page, "edit-cancel-host");
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   const originalTitle = uniqueTitle("asado original e2e");
   const editedTitle = uniqueTitle("asado editado e2e");
@@ -65,7 +65,7 @@ test("an RSVP'd member sees cancelado after the host cancels the plan", async ({
   const hostPage = await hostContext.newPage();
   await joinFaroAndVerify(hostPage, "edit-cancel-host2");
 
-  await hostPage.goto("/c/faro/propose");
+  await hostPage.goto("/c/faro/propose/form");
   await hostPage.getByRole("button", { name: "crear sin link" }).click();
   const planTitle = uniqueTitle("juntada para cancelar e2e");
   await hostPage.getByLabel("nombre del plan").fill(planTitle);

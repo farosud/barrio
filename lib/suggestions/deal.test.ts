@@ -114,6 +114,13 @@ describe("deal", () => {
     }
   });
 
+  it("doesn't repeat the same idea within 3 cards when the pool allows it", () => {
+    const head = rankPool(input({ signals: signals({ interests: ["emprender"] }) })).slice(0, 20);
+    for (let i = 2; i < head.length; i++) {
+      expect(new Set([head[i - 2].templateId, head[i - 1].templateId, head[i].templateId]).size).toBe(3);
+    }
+  });
+
   it("ranks interest matches first with an honest reason", () => {
     const { cards } = deal(input({ signals: signals({ interests: ["libros"] }) }));
     const first = plans(cards)[0];

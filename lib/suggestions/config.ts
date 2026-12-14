@@ -27,6 +27,8 @@ export const DECK = {
   dividerEvery: 6,
   /** A venue shows at most once per this many cards. */
   venueWindow: 10,
+  /** The same idea (template) at most once per this many cards. */
+  templateWindow: 3,
   defaultLimit: 10,
   maxLimit: 30,
 } as const;

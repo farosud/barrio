@@ -11,7 +11,7 @@ function queueCard(page: Page, title: string) {
 
 /** Proposes a workshop (always pending approval for a plain member) and returns its event detail URL. */
 async function proposeWorkshop(page: Page, title: string): Promise<string> {
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill(title);
   await page.getByRole("button", { name: "taller", exact: true }).click();

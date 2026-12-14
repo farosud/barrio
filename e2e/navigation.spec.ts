@@ -10,11 +10,11 @@ test("the bottom tabs navigate between semana, proponer and tu perfil, marking t
   await expect(semanaTab).toHaveAttribute("aria-current", "page");
 
   await page.getByRole("link", { name: "proponer" }).click();
-  await page.waitForURL(/\/c\/faro\/propose/);
-  // Proposing is a focused flow: no tab bar, the publish button is pinned there instead, and the back arrow leads home.
-  await expect(page.getByRole("heading", { name: "proponé un plan" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "navegación principal" })).toHaveCount(0);
-  await page.getByRole("link", { name: "volver" }).click();
+  await page.waitForURL(/\/c\/faro\/propose$/);
+  // The proponer tab is the ideas scroll now: a destination with the tab bar, not a focused flow.
+  await expect(page.getByRole("heading", { name: "ideas para vos" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "proponer" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "semana" }).click();
   await page.waitForURL(/\/c\/faro$/);
 
   await page.getByRole("link", { name: "vos" }).click();
@@ -55,7 +55,7 @@ test("mis planes próximos lists the plans you host and the ones you RSVP'd, and
   await page.getByRole("link", { name: "mirá los planes de esta semana" }).click();
   await page.waitForURL(/\/c\/faro$/);
 
-  await page.goto("/c/faro/propose");
+  await page.goto("/c/faro/propose/form");
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada de navegación e2e");
   await page.getByLabel("lugar").fill("plaza independencia");

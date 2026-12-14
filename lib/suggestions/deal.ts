@@ -233,8 +233,10 @@ const byRank = (a: Candidate, b: Candidate) =>
 
 /**
  * Greedy diversity: never two cards in a row from the same venue category,
- * and a venue at most once per DECK.venueWindow cards. When the pool can't
- * satisfy both, the venue window is relaxed first, then the category rule.
+ * the same idea at most once per DECK.templateWindow cards, and a venue at
+ * most once per DECK.venueWindow cards. When the pool can't satisfy all of
+ * them, the venue window is relaxed first, then the idea window, then the
+ * category rule.
  * Seen cards stay behind every unseen card.
  */
 function diversify(tiers: Candidate[][]): Candidate[] {
@@ -244,9 +246,12 @@ function diversify(tiers: Candidate[][]): Candidate[] {
     while (remaining.length > 0) {
       const prev = out.at(-1);
       const recentVenues = new Set(out.slice(-(DECK.venueWindow - 1)).map((c) => c.venue));
+      const recentTemplates = new Set(out.slice(-(DECK.templateWindow - 1)).map((c) => c.card.templateId));
       const categoryOk = (c: Candidate) => c.category === null || !prev || c.category !== prev.category;
       const venueOk = (c: Candidate) => c.venue === null || !recentVenues.has(c.venue);
-      let idx = remaining.findIndex((c) => categoryOk(c) && venueOk(c));
+      const templateOk = (c: Candidate) => !recentTemplates.has(c.card.templateId);
+      let idx = remaining.findIndex((c) => categoryOk(c) && venueOk(c) && templateOk(c));
+      if (idx < 0) idx = remaining.findIndex((c) => categoryOk(c) && templateOk(c));
       if (idx < 0) idx = remaining.findIndex(categoryOk);
       if (idx < 0) idx = 0;
       out.push(remaining.splice(idx, 1)[0]);
