@@ -1,7 +1,8 @@
 import { AuthError, AuthLink, AuthLinkRow, AuthNotice, AuthShell } from "@/components/auth/auth-shell";
 import { TextField } from "@/components/ui/text-field";
 import { ValidatedForm } from "@/components/ui/form-validation";
-import { resendCodeAction, verifyCodeAction } from "@/lib/auth/actions";
+import { resendCodeAction, skipEmailConfirmAction, verifyCodeAction } from "@/lib/auth/actions";
+import { isSkipEmailConfirmEnabled } from "@/lib/auth/skip-email-confirm-flag";
 import { authErrorMessage } from "@/lib/auth/messages";
 import { SubmitButton } from "@/components/ui/submit-button";
 
@@ -51,6 +52,15 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
           reenviar código
         </SubmitButton>
       </form>
+      {isSkipEmailConfirmEnabled() ? (
+        <form action={skipEmailConfirmAction}>
+          <input type="hidden" name="email" value={email} />
+          {params.invite ? <input type="hidden" name="invite" value={params.invite} /> : null}
+          <SubmitButton variant="tertiary" className="w-full" pendingLabel="saltando...">
+            saltar verificación (modo prueba)
+          </SubmitButton>
+        </form>
+      ) : null}
       <AuthLinkRow>
         <span>¿te equivocaste de email?</span>
         <AuthLink href={`/sign-up${invite}`}>empezar de nuevo</AuthLink>
