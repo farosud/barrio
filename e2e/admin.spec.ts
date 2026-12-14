@@ -34,6 +34,7 @@ test("platform staff can open /admin and suspend a member", async ({ browser }) 
 
   const targetRow = staffPage.getByTestId("admin-user-row").filter({ hasText: targetName });
   await expect(targetRow).toBeVisible();
+  await targetRow.getByText("suspender persona…").click();
   await targetRow.getByLabel("motivo").fill("reportes repetidos de otros miembros");
   await targetRow.getByRole("button", { name: "suspender persona" }).click();
 
