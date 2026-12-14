@@ -38,9 +38,10 @@ describe("SeedVenueSource", () => {
 });
 
 describe("adapters", () => {
-  it("default to seed venues and template copy", async () => {
-    expect(selectVenueSource({}).id).toBe("seed");
-    expect(selectVenueSource({ VENUE_SOURCE: "nope" }).id).toBe("seed");
+  it("default to seed venues without a client and template copy", async () => {
+    expect(selectVenueSource(undefined, {}).id).toBe("seed");
+    expect(selectVenueSource(undefined, { VENUE_SOURCE: "nope" }).id).toBe("seed");
+    expect(selectVenueSource(undefined, { VENUE_SOURCE: "db" }).id).toBe("seed");
     expect(selectPlanCopy({}).id).toBe("template");
     const t = SUGGESTION_TEMPLATES[0];
     await expect(new TemplateCopy().draft({ template: t, venue: null, communityName: "faro" })).resolves.toEqual({ title: t.title, line: t.line, topics: [...t.topics] });

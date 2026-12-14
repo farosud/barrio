@@ -97,7 +97,9 @@ insert into public.venues (source, source_ref, name, neighborhood, city, categor
   ('seed', 'v14', 'Cowork Galpón Ocho (demo)', 'Bombal', 'Mendoza', array['cowork'], '#2c3a48', 30, '{"fictional": true}'::jsonb),
   ('seed', 'v15', 'Cowork Patio Andino (demo)', 'Microcentro', 'Mendoza', array['cowork'], '#33404d', 20, '{"fictional": true}'::jsonb),
   ('seed', 'v16', 'Centro Cultural La Nave Chica (demo)', 'Ciudad', 'Mendoza', array['centro_cultural'], '#44333f', 80, '{"fictional": true}'::jsonb),
-  ('seed', 'v17', 'Sala Abierta Pocito (demo)', 'Godoy Cruz', 'Mendoza', array['centro_cultural', 'bar'], '#3b2e3a', 60, '{"fictional": true}'::jsonb)
+  ('seed', 'v17', 'Sala Abierta Pocito (demo)', 'Godoy Cruz', 'Mendoza', array['centro_cultural', 'bar'], '#3b2e3a', 60, '{"fictional": true}'::jsonb),
+  ('seed', 'v18', 'Bodega Ejemplo del Valle (demo)', 'Luján de Cuyo', 'Mendoza', array['bodega'], '#5b1f2b', 40, '{"fictional": true}'::jsonb),
+  ('seed', 'v19', 'Plaza del Ensayo (demo)', 'Quinta Sección', 'Mendoza', array['plaza'], '#36503a', null, '{"fictional": true}'::jsonb)
 on conflict (source, source_ref) do update
   set name = excluded.name,
       neighborhood = excluded.neighborhood,

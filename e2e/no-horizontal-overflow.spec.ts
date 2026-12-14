@@ -76,6 +76,8 @@ test("onboarding screens don't scroll sideways at 390px and 360px", async ({ pag
 });
 
 test("signed-in screens don't scroll sideways at 390px and 360px", async ({ page }) => {
+  // Visits ~20 screens at two widths, each waiting for network idle (was ~59 s against a 60 s limit).
+  test.setTimeout(150_000);
   const email = await joinFaroAndVerify(page, "overflow-member");
   await completeOnboarding(page, "overflow-member");
   await promoteToAdmin(email, "faro");

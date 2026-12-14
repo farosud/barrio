@@ -27,8 +27,11 @@ export const DECK = {
   dividerEvery: 6,
   /** A venue shows at most once per this many cards. */
   venueWindow: 10,
+  /** A venue category at most twice per this many cards, so it isn't all restaurants. */
+  categoryWindow: 6,
+  categoryMaxPerWindow: 2,
   /** The same idea (template) at most once per this many cards. */
-  templateWindow: 3,
+  templateWindow: 4,
   defaultLimit: 10,
   maxLimit: 30,
 } as const;
@@ -49,6 +52,19 @@ export const RANKING_WEIGHTS = {
   /** A dismissal reason doubles the weight of the matching dimension. */
   dismissReasonMultiplier: 2,
   dismissDecayDays: 28,
+} as const;
+
+/**
+ * Venue quality (lib/suggestions/venue-rank.ts): well-rated places with
+ * enough reviews go ahead of the rest. Tune here.
+ */
+export const VENUE_QUALITY = {
+  topRating: 4.3,
+  topMinReviews: 50,
+  topBoost: 1.5,
+  goodRating: 4.0,
+  goodMinReviews: 20,
+  goodBoost: 0.5,
 } as const;
 
 export const SUGGESTION_COPY = {

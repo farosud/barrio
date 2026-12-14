@@ -121,6 +121,32 @@ describe("deal", () => {
     }
   });
 
+  it("mixes venue categories and puts well-rated places first", () => {
+    const cats = ["restaurante", "cafe", "bar", "bodega", "plaza", "parque"] as const;
+    const venues = cats.flatMap((cat, i) =>
+      [0, 1, 2].map((n) => ({
+        source: "test",
+        sourceRef: "faro-test-" + String(i * 10 + n).padStart(3, "0"),
+        name: cat + " " + n,
+        neighborhood: "Centro",
+        city: "Mendoza",
+        categories: [cat],
+        photo: null,
+        color: "#222222",
+        capacityHint: null,
+        rating: n === 0 ? 4.7 : 3.9,
+        ratingCount: n === 0 ? 500 : 30,
+      })),
+    );
+    const byRef = new Map(venues.map((v) => ["test:" + v.sourceRef, v]));
+    const head = rankPool(input({ venues, signals: signals({ interests: ["emprender"] }) }))
+      .filter((c) => c.venue)
+      .slice(0, 8)
+      .map((c) => byRef.get(c.venue!.ref)!);
+    expect(new Set(head.map((v) => v.categories[0])).size).toBeGreaterThanOrEqual(4);
+    expect(head.slice(0, 4).every((v) => v.rating === 4.7)).toBe(true);
+  });
+
   it("ranks interest matches first with an honest reason", () => {
     const { cards } = deal(input({ signals: signals({ interests: ["libros"] }) }));
     const first = plans(cards)[0];

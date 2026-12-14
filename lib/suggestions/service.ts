@@ -112,7 +112,7 @@ export async function getSuggestionPage(
     store.history(viewer.userId, viewer.communityId, since),
     store.weekPlanCount(viewer.communityId, now),
     store.communitySuggestions(viewer.communityId),
-    venueSource.listForCity({ city: viewer.city, limit: 200 }),
+    venueSource.listForCity({ city: viewer.city, limit: 500 }),
   ]);
 
   const keyById = new Map(existing.map((row) => [row.id, suggestionKey(viewer.communityId, row.template_id, refOf(row.venue))]));

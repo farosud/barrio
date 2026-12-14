@@ -50,7 +50,7 @@ export async function GET(request: Request, { params }: RouteParams): Promise<Re
   try {
     const page = await getSuggestionPage(
       createSupabaseSuggestionStore(supabase),
-      selectVenueSource(),
+      selectVenueSource(supabase),
       {
         userId: user.id,
         communityId: community.id,

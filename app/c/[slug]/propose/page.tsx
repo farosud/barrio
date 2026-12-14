@@ -29,7 +29,7 @@ export default async function ProposePage({ params }: ProposePageProps) {
   try {
     initialPage = await getSuggestionPage(
       createSupabaseSuggestionStore(ctx.supabase),
-      selectVenueSource(),
+      selectVenueSource(ctx.supabase),
       { userId: ctx.userId, communityId: ctx.communityId, communityName: ctx.communityName, role: ctx.role, city: SUGGESTIONS_DEFAULT_CITY },
       { cursor: 0, limit: 10, exclude: [] },
       new Date(),
