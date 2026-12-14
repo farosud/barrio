@@ -14,6 +14,8 @@ Barrio is a community app where long-term communities share a weekly event calen
 
 The product summary and the decisions Emi approved on 12 Dec 2026 are in `docs/brief.md`. The P0a tickets are in `docs/tickets/`, and progress is tracked in `docs/STATUS.md`.
 
+Handoff for a new session (state, environments, open PRs, next steps, rules): `docs/HANDOFF.md`.
+
 ## Phasing (approved)
 
 - **P0a (build now):** sign-in, onboarding with the optional agent paste, profile, Faro as one invite-only community, fixed default roles and permissions, proposing events (including a simple "repeat weekly" option and Luma link import), approval queue, RSVP and waitlist, weekly feed v0 with reason lines, post-event feedback, email reminders and ICS, report and block, and a small **read-only MCP server**.
