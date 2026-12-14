@@ -29,6 +29,13 @@ describe("buildMyDataExport", () => {
     expect(Object.keys(result.data)).toEqual(EXPORT_SOURCES.map(([table]) => table));
   });
 
+  it("includes the interests read from their public X, and where from", async () => {
+    const { client, calls } = fakeSupabase();
+    const result = await buildMyDataExport(client, "me");
+    expect(Object.keys(result.data)).toEqual(expect.arrayContaining(["member_interests", "member_interest_sources"]));
+    expect(calls.find((c) => c.table === "member_interests")?.column).toBe("user_id");
+  });
+
   it("never reads reliability data or token secrets", async () => {
     const { client, calls } = fakeSupabase();
     await buildMyDataExport(client, "me");

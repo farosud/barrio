@@ -25,6 +25,8 @@ export const EXPORT_SOURCES = [
   ["agent_tokens", "name, token_prefix, created_at, expires_at, revoked_at, last_used_at", "user_id"],
   ["suggestion_interest", "suggestion_id, created_at", "user_id"],
   ["suggestion_events", "suggestion_id, kind, reason, created_at", "user_id"],
+  ["member_interests", "source, label, kind, weight, hidden, created_at, updated_at", "user_id"],
+  ["member_interest_sources", "source, handle, status, last_synced_at, muted_labels", "user_id"],
 ] as const;
 
 export type MyDataExport = {
