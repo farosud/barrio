@@ -389,26 +389,29 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                 </details>
               ) : null}
 
-              <details className="rounded-2xl bg-bg-raised">
-                <summary className={SHEET_ROW_CLASS + " cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>reportar este plan</summary>
-                <form action={reportEventAction} className="space-y-3 px-4 pb-4">
-                  <input type="hidden" name="event_id" value={event.id} />
-                  <input type="hidden" name="slug" value={slug} />
-                  <input type="hidden" name="community_id" value={event.communityId} />
-                  <div className="flex flex-col">
-                    {REPORT_REASONS.map((r) => (
-                      <label key={r.value} className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
-                        <input type="radio" name="reason" value={r.value} required />
-                        {r.label}
-                      </label>
-                    ))}
-                  </div>
-                  <textarea name="details" aria-label="contanos más sobre el reporte" placeholder="contanos más (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
-                  <SubmitButton variant="secondary" className="w-full">
-                    enviar reporte
-                  </SubmitButton>
-                </form>
-              </details>
+              {/* Nobody reports their own plan; co-hosts, organizers and admins still can. */}
+              {!isHost ? (
+                <details className="rounded-2xl bg-bg-raised">
+                  <summary className={SHEET_ROW_CLASS + " cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>reportar este plan</summary>
+                  <form action={reportEventAction} className="space-y-3 px-4 pb-4">
+                    <input type="hidden" name="event_id" value={event.id} />
+                    <input type="hidden" name="slug" value={slug} />
+                    <input type="hidden" name="community_id" value={event.communityId} />
+                    <div className="flex flex-col">
+                      {REPORT_REASONS.map((r) => (
+                        <label key={r.value} className="flex min-h-11 items-center gap-3 text-sm text-text-primary">
+                          <input type="radio" name="reason" value={r.value} required />
+                          {r.label}
+                        </label>
+                      ))}
+                    </div>
+                    <textarea name="details" aria-label="contanos más sobre el reporte" placeholder="contanos más (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
+                    <SubmitButton variant="secondary" className="w-full">
+                      enviar reporte
+                    </SubmitButton>
+                  </form>
+                </details>
+              ) : null}
 
               {/* "report a person" and "block" (mockup 17, ticket 010) - targets whoever organizes this plan. */}
               {!isHost ? (
