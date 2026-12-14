@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PanelShell } from "@/components/panel/panel-shell";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Chip } from "@/components/ui/chip";
 import { TextareaField } from "@/components/ui/textarea";
 import { requirePanelAccess } from "@/lib/panel/access";
@@ -37,19 +39,19 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
     <Card className="space-y-2" data-testid="report-card">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-0.5">
-          <p className="text-sm font-semibold">
+          <p className="text-[16px] font-semibold">
             {report.targetType === "event" ? "plan" : "persona"}:{" "}
             <Link href={targetHref} className="text-highlight underline">
               {memberLabel(report.targetLabel)}
             </Link>
           </p>
-          <p className="text-xs text-text-muted">
+          <p className="text-meta text-text-sub">
             {reasonLabel(report.reason)} · de {memberLabel(report.reporterName)} ·{" "}
             {formatPanelDateTime(report.createdAt, timeZone)}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1 text-xs">
-          <span className="rounded-full bg-bg-sheet px-2 py-0.5">{reportStatusLabel(report.status)}</span>
+          <Badge tone={report.status === "resuelto" ? "success" : report.status === "en_revision" ? "warning" : "neutral"}>{reportStatusLabel(report.status)}</Badge>
           {report.adminOnly ? <span className="text-warning">solo admins</span> : null}
         </div>
       </div>
@@ -120,7 +122,7 @@ export default async function PanelReportsPage({ params, searchParams }: Reports
           </Link>
         ))}
       </div>
-      {reports.length === 0 ? <p className="text-text-muted">no hay reportes acá.</p> : null}
+      {reports.length === 0 ? <EmptyState title="no hay reportes acá" description="cuando alguien reporte un plan o una persona, lo ves en esta lista." /> : null}
       <div className="space-y-3">
         {reports.map((report) => (
           <ReportCard key={report.reportId} report={report} slug={slug} timeZone={ctx.communityTimeZone} />

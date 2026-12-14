@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { SELECT_CLASS } from "@/components/ui/select";
 import { PanelShell } from "@/components/panel/panel-shell";
-import { Card } from "@/components/ui/card";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/text-field";
 import { roleLabel } from "@/lib/communities/role-labels";
 import { requirePanelAccess } from "@/lib/panel/access";
@@ -13,7 +15,7 @@ import {
   suspendMemberAction,
 } from "@/lib/panel/actions";
 import { formatPanelDate } from "@/lib/panel/format";
-import { memberLabelWithId } from "@/lib/profile/labels";
+import { memberLabelWithId, nameOrNull } from "@/lib/profile/labels";
 import { getPanelMembers, getRemovedMembers, type PanelMember } from "@/lib/panel/service";
 import { assignableRoles, canLiftSuspension, canRemoveMember, suspensionOptions, type MemberRole } from "@/lib/policy";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -45,29 +47,33 @@ function MemberCard(props: {
   const hasActions = roles.length > 0 || days.length > 0 || canLift || canRemove;
 
   return (
-    <Card className="space-y-2" data-testid="member-card">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <Link href={`/c/${slug}/members/${member.userId}`} className="text-sm font-semibold text-highlight underline">
+    <li className="py-1" data-testid="member-card">
+      <div className="flex min-h-[64px] items-center gap-3.5 py-2">
+        <Avatar name={nameOrNull(member.displayName) ?? "?"} seed={member.userId} size={40} />
+        <div className="min-w-0 flex-1">
+          <Link href={`/c/${slug}/members/${member.userId}`} className="block text-[16px] leading-snug font-semibold break-words text-text-primary underline-offset-4 hover:underline">
             {memberLabelWithId(member.displayName, member.userId)}
           </Link>
-          <p className="text-xs text-text-muted">
+          <p className="text-meta text-text-sub">
             {roleLabel(member.role)} · desde {formatPanelDate(member.joinedAt, timeZone)}
           </p>
         </div>
         {suspended && member.suspendedUntil ? (
-          <span className="rounded-full bg-warning-surface px-2 py-0.5 text-xs text-warning">
-            suspendido hasta {formatPanelDate(member.suspendedUntil, timeZone)}
-          </span>
+          <Badge tone="warning">suspendido hasta {formatPanelDate(member.suspendedUntil, timeZone)}</Badge>
         ) : null}
       </div>
 
       {hasActions ? (
-        <details className="space-y-3">
-          <summary className="cursor-pointer text-sm text-highlight">gestionar</summary>
+        <details className="group space-y-3 pb-2">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full text-[15px] font-semibold text-accent-reason focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            gestionar
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
 
           {roles.length > 0 ? (
-            <form action={changeRoleAction} className="space-y-2">
+            <form action={changeRoleAction} className="space-y-3 rounded-2xl border border-line bg-bg-card p-4">
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
@@ -89,7 +95,7 @@ function MemberCard(props: {
           ) : null}
 
           {days.length > 0 && !suspended ? (
-            <form action={suspendMemberAction} className="space-y-2">
+            <form action={suspendMemberAction} className="space-y-3 rounded-2xl border border-line bg-bg-card p-4">
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
@@ -111,7 +117,7 @@ function MemberCard(props: {
           ) : null}
 
           {canLift ? (
-            <form action={liftSuspensionAction} className="space-y-2">
+            <form action={liftSuspensionAction} className="space-y-3 rounded-2xl border border-line bg-bg-card p-4">
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
@@ -123,7 +129,7 @@ function MemberCard(props: {
           ) : null}
 
           {canRemove ? (
-            <form action={removeMemberAction} className="space-y-2">
+            <form action={removeMemberAction} className="space-y-3 rounded-2xl border border-line bg-bg-card p-4">
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
@@ -135,7 +141,7 @@ function MemberCard(props: {
           ) : null}
         </details>
       ) : null}
-    </Card>
+    </li>
   );
 }
 
@@ -158,26 +164,29 @@ export default async function PanelMembersPage({ params, searchParams }: Members
 
   return (
     <PanelShell ctx={ctx} active="miembros" title="miembros" ok={ok} error={error}>
-      <form method="get" className="space-y-2">
-        <TextField label="buscar por nombre" name="q" defaultValue={q ?? ""} />
-        <SubmitButton variant="secondary">
+      <form method="get" className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <TextField label="buscar por nombre" name="q" defaultValue={q ?? ""} />
+        </div>
+        <SubmitButton variant="secondary" className="shrink-0">
           buscar
         </SubmitButton>
       </form>
-      {members.length === 0 ? <p className="text-text-muted">no encontramos a nadie con ese nombre.</p> : null}
-      <div className="space-y-3">
+      {members.length === 0 ? <EmptyState title="no encontramos a nadie" description="no hay miembros con ese nombre." /> : null}
+      <ul className="divide-y divide-line">
         {members.map((member) => (
           <MemberCard key={member.userId} member={member} slug={slug} q={q ?? ""} actorId={ctx.userId} actorRole={ctx.role} timeZone={ctx.communityTimeZone} now={now} />
         ))}
-      </div>
+      </ul>
       {removed.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold lowercase">removidos</h2>
-          <p className="text-xs text-text-muted">no pueden volver a entrar hasta que los habilites de nuevo.</p>
+          <h2 className="text-headline lowercase">removidos</h2>
+          <p className="text-meta text-text-sub">no pueden volver a entrar hasta que los habilites de nuevo.</p>
+          <ul className="divide-y divide-line">
           {removed.map((person) => (
-            <Card key={person.userId} className="space-y-2" data-testid="removed-card">
-              <p className="text-sm font-semibold">{memberLabelWithId(person.displayName, person.userId)}</p>
-              <p className="text-xs text-text-muted">
+            <li key={person.userId} className="space-y-2 py-3" data-testid="removed-card">
+              <p className="text-[16px] font-semibold">{memberLabelWithId(person.displayName, person.userId)}</p>
+              <p className="text-meta text-text-sub">
                 {formatPanelDate(person.removedAt, ctx.communityTimeZone)} · {person.reason}
               </p>
               <form action={reinstateMemberAction} className="space-y-2">
@@ -189,8 +198,9 @@ export default async function PanelMembersPage({ params, searchParams }: Members
                   habilitar de nuevo
                 </SubmitButton>
               </form>
-            </Card>
+            </li>
           ))}
+          </ul>
         </section>
       ) : null}
     </PanelShell>
