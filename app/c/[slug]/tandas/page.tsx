@@ -3,7 +3,10 @@ import { SELECT_CLASS } from "@/components/ui/select";
 import Link from "next/link";
 import { CopyButton } from "@/components/invites/copy-button";
 import { BottomTabBar } from "@/components/ui/bottom-tab-bar";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { roleLabel } from "@/lib/communities/role-labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
@@ -68,7 +71,7 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
       <div className="flex flex-1 flex-col">
         <BackBar href={`/c/${slug}/panel`} />
         <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
-          <h1 className="text-title-2 lowercase">tandas</h1>
+          <h1 className="text-title-1 lowercase">tandas</h1>
           <Card>
             <p className="text-text-primary">las tandas son solo para admins. ahora sos {roleLabel(ctx.role)}.</p>
           </Card>
@@ -90,8 +93,8 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
       <BackBar href={`/c/${slug}/panel`} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">tandas</h1>
-          <p className="text-text-muted">
+          <h1 className="text-title-1 lowercase">tandas</h1>
+          <p className="text-body text-text-sub">
             abrí {ctx.communityName} de a tandas: cada una con su etiqueta, su tamaño y sus links. los links de una tanda que no abrió no funcionan.
           </p>
         </header>
@@ -100,47 +103,18 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
         {shownMessage ? <FormError message={shownMessage} /> : null}
         {error ? <FormError message="no pudimos hacer eso. probá de nuevo." /> : null}
 
-        <Card className="space-y-3">
-          <h2 className="text-lg font-medium">nueva tanda</h2>
-          <form action={createWaveAction} className="space-y-3">
-            <input type="hidden" name="slug" value={slug} />
-            <input type="hidden" name="community_id" value={ctx.communityId} />
-            <label className="block space-y-1.5">
-              <span className="text-sm text-text-muted">nombre de la tanda</span>
-              <input name="name" required maxLength={60} placeholder="ej. tanda 1" className={inputClass} />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm text-text-muted">etiqueta del grupo</span>
-              <input name="cohort_tag" required maxLength={30} placeholder="ej. founders, devs, runners" className={inputClass} />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm text-text-muted">tamaño (cuánta gente entra)</span>
-              <input name="size" type="number" required min={1} max={WAVE_SIZE_MAX} defaultValue={200} className={inputClass} />
-            </label>
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm text-text-muted">fecha de apertura (opcional, hora de Argentina)</legend>
-              <div className="flex gap-2">
-                <input name="opens_on" aria-label="día de apertura (dd/mm)" placeholder="dd/mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
-                <input name="opens_time" aria-label="hora de apertura (hh:mm, 24 h)" placeholder="hh:mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
-              </div>
-            </fieldset>
-            <SubmitButton variant="primary" className="w-full">
-              crear tanda
-            </SubmitButton>
-          </form>
-        </Card>
-
-        {waves.length === 0 ? <p className="text-text-muted">todavía no hay tandas.</p> : null}
+        {waves.length === 0 ? <EmptyState title="todavía no hay tandas" description="armá la primera abajo: nombre, etiqueta, tamaño y links." /> : null}
 
         {waves.map((wave) => {
           const links = invites.filter((invite) => invite.waveId === wave.id);
           return (
             <Card key={wave.id} className="space-y-3" data-testid={`wave-${wave.name}`}>
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-lg font-medium">{wave.name}</h2>
-                <p className="text-sm text-text-muted">{WAVE_STATUS_LABELS[wave.status]}</p>
+                <h2 className="text-headline">{wave.name}</h2>
+                <Badge tone={wave.status === "open" ? "success" : wave.status === "scheduled" ? "warning" : "neutral"}>{WAVE_STATUS_LABELS[wave.status]}</Badge>
               </div>
-              <p className="text-sm text-text-muted">
+              <ProgressBar value={wave.joined} max={wave.size} />
+              <p className="text-meta text-text-sub">
                 etiqueta {wave.cohortTag} · entraron {wave.joined} de {wave.size}
                 {wave.status === "scheduled" ? ` · abre ${formatDate(wave.opensAt)}` : ""}
               </p>
@@ -215,6 +189,36 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
             </Card>
           );
         })}
+
+        <Card className="space-y-3">
+          <h2 className="text-headline">nueva tanda</h2>
+          <form action={createWaveAction} className="space-y-3">
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="community_id" value={ctx.communityId} />
+            <label className="block space-y-1.5">
+              <span className="text-body text-text-sub">nombre de la tanda</span>
+              <input name="name" required maxLength={60} placeholder="ej. tanda 1" className={inputClass} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-body text-text-sub">etiqueta del grupo</span>
+              <input name="cohort_tag" required maxLength={30} placeholder="ej. founders, devs, runners" className={inputClass} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-body text-text-sub">tamaño (cuánta gente entra)</span>
+              <input name="size" type="number" required min={1} max={WAVE_SIZE_MAX} defaultValue={200} className={inputClass} />
+            </label>
+            <fieldset className="space-y-1.5">
+              <legend className="text-body text-text-sub">fecha de apertura (opcional, hora de Argentina)</legend>
+              <div className="flex gap-2">
+                <input name="opens_on" aria-label="día de apertura (dd/mm)" placeholder="dd/mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
+                <input name="opens_time" aria-label="hora de apertura (hh:mm, 24 h)" placeholder="hh:mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
+              </div>
+            </fieldset>
+            <SubmitButton variant="primary" className="w-full">
+              crear tanda
+            </SubmitButton>
+          </form>
+        </Card>
 
         <Link href={`/c/${slug}/invites`} className="block text-center text-sm text-text-muted underline">
           ver todas las invitaciones

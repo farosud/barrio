@@ -14,6 +14,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { httpUrlOrNull, linkLabel } from "@/lib/approvals/link";
 import { memberLabel } from "@/lib/profile/labels";
 import { BackBar } from "@/components/ui/page-header";
+import { Avatar } from "@/components/ui/avatar";
+import { EmptyState } from "@/components/ui/empty-state";
 
 // Reads the member's session, community and queue per request - never prerendered.
 export const instant = false;
@@ -62,9 +64,11 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
     <div className="flex flex-1 flex-col">
       <BackBar href={`/c/${slug}/panel`} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
-        <div className="flex items-baseline justify-between">
-          <h1 className="text-title-2 lowercase">para aprobar</h1>
-          <p className="text-text-muted">{queue.length}</p>
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="text-title-1 lowercase">para aprobar</h1>
+          <p className="text-headline text-text-sub" aria-label={`${queue.length} en la cola`}>
+            {queue.length}
+          </p>
         </div>
 
         {decided ? <FormNotice message="listo, guardamos tu decisión." /> : null}
@@ -86,7 +90,7 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
         </div>
 
         {queue.length === 0 ? (
-          <p className="text-text-muted">todo al día. no hay nada para aprobar.</p>
+          <EmptyState title="todo al día" description="todo al día. no hay nada para aprobar." />
         ) : (
           <div className="space-y-3">
             {queue.map((item) => {
@@ -101,17 +105,20 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
 
               return (
                 <Card key={item.eventId} className="space-y-3">
-                  <div>
-                    <p className="text-lg font-medium">
-                      <Link href={`/c/${slug}/events/${item.eventId}`} className="underline">
-                        {item.title}
-                      </Link>
-                    </p>
-                    <p className="text-sm text-text-muted">
-                      {formatDay(startDate, ctx.communityTimeZone, { day: "numeric", month: "long" })} ·{" "}
-                      {formatClock(startDate, ctx.communityTimeZone)} ·{" "}
-                      {LOCATION_TYPE_LABELS[item.locationType]} · {item.maxPeople} cupos
-                    </p>
+                  <div className="flex items-start gap-3.5">
+                    <Avatar name={EVENT_TYPE_LABELS[item.type]} seed={item.type} size={56} shape="tile" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-headline leading-snug break-words">
+                        <Link href={`/c/${slug}/events/${item.eventId}`} className="underline-offset-4 hover:underline">
+                          {item.title}
+                        </Link>
+                      </p>
+                      <p className="text-meta text-text-sub">
+                        {formatDay(startDate, ctx.communityTimeZone, { day: "numeric", month: "long" })} ·{" "}
+                        {formatClock(startDate, ctx.communityTimeZone)} ·{" "}
+                        {LOCATION_TYPE_LABELS[item.locationType]} · {item.maxPeople} cupos
+                      </p>
+                    </div>
                   </div>
                   {item.description ? (
                     <p className="text-sm whitespace-pre-line text-text-primary" data-testid="queue-description">
@@ -153,12 +160,13 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                     <input type="hidden" name="event_id" value={item.eventId} />
                     <textarea
                       name="reason"
-                      placeholder="nota para quien propuso (obligatoria para rechazar o pedir cambios)"
-                      className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
-                      rows={2}
+                      placeholder="nota para quien propuso"
+                      className="field-sizing-content min-h-11 w-full resize-none rounded-field border border-line-strong bg-bg-base px-4 py-2.5 text-body text-text-primary placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+                      rows={1}
                       aria-invalid={noteMissing ? true : undefined}
                       aria-describedby={noteMissing ? `note-error-${item.eventId}` : undefined}
                     />
+                    <p className="text-meta text-text-muted">la nota es obligatoria para rechazar o pedir cambios.</p>
                     {noteMissing ? (
                       <p id={`note-error-${item.eventId}`} role="alert" className="text-sm text-warning">
                         {NOTE_REQUIRED_MESSAGE}
