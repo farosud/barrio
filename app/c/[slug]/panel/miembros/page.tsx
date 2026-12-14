@@ -51,7 +51,7 @@ function MemberCard(props: {
       <div className="flex min-h-[64px] items-center gap-3.5 py-2">
         <Avatar name={nameOrNull(member.displayName) ?? "?"} seed={member.userId} size={40} />
         <div className="min-w-0 flex-1">
-          <Link href={`/c/${slug}/members/${member.userId}`} className="block text-[16px] leading-snug font-semibold break-words text-text-primary underline-offset-4 hover:underline">
+          <Link href={`/c/${slug}/members/${member.userId}`} className="relative block text-[16px] leading-snug font-semibold break-words text-text-primary underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline">
             {memberLabelWithId(member.displayName, member.userId)}
           </Link>
           <p className="text-meta text-text-sub">

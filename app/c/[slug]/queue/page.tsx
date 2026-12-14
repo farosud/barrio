@@ -109,7 +109,7 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                     <Avatar name={EVENT_TYPE_LABELS[item.type]} seed={item.type} size={56} shape="tile" />
                     <div className="min-w-0 flex-1">
                       <p className="text-headline leading-snug break-words">
-                        <Link href={`/c/${slug}/events/${item.eventId}`} className="underline-offset-4 hover:underline">
+                        <Link href={`/c/${slug}/events/${item.eventId}`} className="relative underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline">
                           {item.title}
                         </Link>
                       </p>

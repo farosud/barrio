@@ -220,10 +220,10 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
           </form>
         </Card>
 
-        <Link href={`/c/${slug}/invites`} className="block text-center text-sm text-text-muted underline">
+        <Link href={`/c/${slug}/invites`} className="flex min-h-11 items-center justify-center text-sm text-text-muted underline">
           ver todas las invitaciones
         </Link>
-        <Link href={`/c/${slug}`} className="block text-center text-sm text-text-muted underline">
+        <Link href={`/c/${slug}`} className="flex min-h-11 items-center justify-center text-sm text-text-muted underline">
           volver a la semana
         </Link>
       </main>
