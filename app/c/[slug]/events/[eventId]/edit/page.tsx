@@ -1,6 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { CommunitySwitcher } from "@/components/communities/community-switcher";
+import { CoverSection } from "@/components/events/cover-section";
 import { EditEventForm } from "@/components/events/edit-event-form";
+import { isCoverPath } from "@/lib/events/cover";
+import { getCoverSignedUrl } from "@/lib/events/cover-url";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail, getHostRole, isEventCohost } from "@/lib/events/service";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
@@ -44,10 +47,19 @@ export default async function EditEventPage({ params }: EditEventPageProps) {
     redirect(`/c/${slug}/events/${eventId}`);
   }
 
+  const coverUrl = await getCoverSignedUrl(ctx.supabase, event.coverUrl);
+
   return (
     <div className="flex flex-1 flex-col">
       <CommunitySwitcher communities={communities} currentSlug={slug} />
       <EditEventForm communitySlug={slug} eventId={eventId} event={event} hostRole={hostRole} goingCount={goingCount} timeZone={ctx.communityTimeZone} />
+      <CoverSection
+        slug={slug}
+        communityId={ctx.communityId}
+        eventId={eventId}
+        currentPath={isCoverPath(event.coverUrl) ? event.coverUrl : null}
+        currentUrl={coverUrl}
+      />
     </div>
   );
 }

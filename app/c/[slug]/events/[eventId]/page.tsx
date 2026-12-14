@@ -10,6 +10,7 @@ import { AnnouncementForm } from "@/components/events/announcement-form";
 import { RsvpButtons } from "@/components/events/rsvp-buttons";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { getEventDetail, isEventCohost } from "@/lib/events/service";
+import { getCoverSignedUrl } from "@/lib/events/cover-url";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/events/labels";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { cancelPlanFormAction } from "@/lib/events/actions";
@@ -197,11 +198,16 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   const reason = pickReason(feedShape, breakdown);
 
   const startDate = new Date(event.startAt);
+  const coverUrl = await getCoverSignedUrl(ctx.supabase, event.coverUrl);
 
   return (
     <div className="flex flex-1 flex-col">
       <CommunitySwitcher communities={communities} currentSlug={slug} />
       <main className="flex-1 space-y-4 px-5 pt-2 pb-10">
+        {coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed URL from a private bucket, nothing for next/image to optimize
+          <img src={coverUrl} alt="" className="aspect-[16/9] w-full rounded-2xl object-cover" />
+        ) : null}
         <header className="space-y-1">
           <p className="font-mono text-xs tracking-widest text-text-muted uppercase">{EVENT_TYPE_LABELS[event.type]}</p>
           <h1 className="text-2xl font-semibold tracking-tight lowercase">{event.title}</h1>
