@@ -69,20 +69,48 @@ export function FeedSkeleton() {
   );
 }
 
-/** A plan page: hero image, title, facts and the main button (mockup 05). */
+/** A plan page (mockup 05, #106): a full-bleed hero with the back and "..." buttons, chips, title and host line, then the 2x2 facts card, who is going and the main button. */
 export function PlanSkeleton() {
   return (
-    <SkeletonScreen label="cargando el plan">
-      <Skeleton className="-mx-[22px] h-64 rounded-none" />
-      <TitleSkeleton width="w-3/4" />
-      <div className="space-y-3">
-        <Skeleton className="h-4 w-1/2" />
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="h-4 w-1/3" />
+    <div className="flex flex-1 flex-col" aria-busy="true" aria-label="cargando el plan" role="status">
+      <section className="relative flex min-h-[300px] flex-col justify-end gap-3 bg-white/4 px-[22px] pt-[max(72px,calc(env(safe-area-inset-top)+64px))] pb-5">
+        <Skeleton className="absolute top-[max(12px,env(safe-area-inset-top))] left-[22px] h-11 w-11 rounded-full" />
+        <Skeleton className="absolute top-[max(12px,env(safe-area-inset-top))] right-[22px] h-11 w-11 rounded-full" />
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-20 rounded-full" />
+          <Skeleton className="h-8 w-24 rounded-full" />
+        </div>
+        <Skeleton className="h-9 w-4/5" />
+        <Skeleton className="h-9 w-1/2" />
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="h-7 w-7 rounded-full" />
+          <Skeleton className="h-4 w-40" />
+        </div>
+      </section>
+      <main className="flex-1 space-y-4 px-[22px] pt-4 pb-6">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-card border border-line bg-bg-card p-5">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="h-3 w-12" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex -space-x-2">
+            {Array.from({ length: 3 }, (_, i) => (
+              <Skeleton key={i} className="h-9 w-9 rounded-full ring-2 ring-bg-base" />
+            ))}
+          </div>
+          <Skeleton className="h-4 w-28" />
+        </div>
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-14 w-full rounded-full" />
+      </main>
+      <div aria-hidden="true" inert>
+        <BottomTabBar />
       </div>
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-14 w-full rounded-full" />
-    </SkeletonScreen>
+    </div>
   );
 }
 
