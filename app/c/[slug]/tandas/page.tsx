@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { FIELD_CLASS } from "@/components/ui/field-styles";
 import { SELECT_CLASS } from "@/components/ui/select";
 import Link from "next/link";
 import { CopyButton } from "@/components/invites/copy-button";
@@ -41,7 +42,8 @@ const DONE_MESSAGES: Record<string, string> = {
   attached: "listo, el link quedó en la tanda.",
 };
 
-const inputClass = SELECT_CLASS;
+/** Text inputs get the plain field; only the real <select> wears the chevron. */
+const inputClass = FIELD_CLASS;
 
 function formatDate(iso: string | null): string {
   if (!iso) return "sin fecha";
@@ -138,10 +140,12 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
               ) : null}
 
               {wave.status !== "closed" && freeInvites.length > 0 ? (
-                <form action={attachInviteAction} className="flex gap-2">
+                <form action={attachInviteAction} className="space-y-1.5">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="wave_id" value={wave.id} />
-                  <select name="invite_id" aria-label={`sumar un link a ${wave.name}`} className={inputClass + " min-w-0 flex-1"}>
+                  <p className="text-meta text-text-muted">o sumá un link que ya tenías</p>
+                  <div className="flex gap-2">
+                  <select name="invite_id" aria-label={`sumar un link a ${wave.name}`} className={SELECT_CLASS + " min-w-0 flex-1"}>
                     {freeInvites.map((invite) => (
                       <option key={invite.id} value={invite.id}>
                         {invite.code}
@@ -151,16 +155,19 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                   <SubmitButton variant="secondary">
                     sumar
                   </SubmitButton>
+                  </div>
                 </form>
               ) : null}
 
               {wave.status === "scheduled" ? (
-                <form action={rescheduleWaveAction} className="flex gap-2">
+                <form action={rescheduleWaveAction} className="space-y-2">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="wave_id" value={wave.id} />
-                  <input name="opens_on" aria-label={`nuevo día de ${wave.name} (dd/mm)`} placeholder="dd/mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
-                  <input name="opens_time" aria-label={`nueva hora de ${wave.name} (hh:mm, 24 h)`} placeholder="hh:mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
-                  <SubmitButton variant="secondary">
+                  <div className="flex gap-2">
+                    <input name="opens_on" aria-label={`nuevo día de ${wave.name} (dd/mm)`} placeholder="dd/mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
+                    <input name="opens_time" aria-label={`nueva hora de ${wave.name} (hh:mm, 24 h)`} placeholder="hh:mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
+                  </div>
+                  <SubmitButton variant="secondary" className="w-full">
                     cambiar fecha
                   </SubmitButton>
                 </form>
