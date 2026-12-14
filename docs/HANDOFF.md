@@ -147,11 +147,11 @@ Runs on every PR and on pushes to main.
 
 ### Mac live build
 
-- Folder: \`~/Documents/Barrio-live\` on Emi's MacBook Air. It is a plain copy, not a git clone.
+- Folder: \`~/Documents/Barrio-live\` on Emi's MacBook Air. It is now a git repo with \`origin\` (changed after this doc was first written).
 - Served by \`next start\` on **port 4300** (process started 14 Dec 11:25 AM Mendoza), exposed with a **cloudflared quick tunnel** (\`cloudflared tunnel --url http://127.0.0.1:4300\`, started 11:27 AM). It only works while the Mac is awake.
 - The build is from about 11:25 AM on 14 Dec, so it predates the type foundation (#133) and the drift fix (#135), both now on main. Exact commit **(unverified)**.
 - \`.env.local\` there holds these names: \`NEXT_PUBLIC_SUPABASE_URL\`, \`NEXT_PUBLIC_SUPABASE_ANON_KEY\`, \`WEB_PUSH_VAPID_PUBLIC_KEY\`, \`WEB_PUSH_VAPID_PRIVATE_KEY\`, \`WEB_PUSH_SUBJECT\`.
-- To rebuild: copy current \`main\` into that folder (keep \`.env.local\`), \`COREPACK_ENABLE_STRICT=0 npx -y pnpm@10.34.5 install\`, then \`... build\`, restart \`next start -p 4300\`. A quick tunnel gets a new URL each time it restarts. Give Emi the link only in chat with him.
+- To rebuild: \`git fetch && git checkout -f origin/main\` in that folder (keeps \`.env.local\`, which is gitignored), \`COREPACK_ENABLE_STRICT=0 npx -y pnpm@10.34.5 install\`, then \`... build\`, restart \`next start -p 4300\`. A quick tunnel gets a new URL each time it restarts. Give Emi the link only in chat with him.
 - Demo sign-in accounts exist for testing. Their passwords are secrets: never paste them into chat, docs or PRs. Ask Emi, or read them from his own local files if he points you there.
 
 ### Background jobs
@@ -219,6 +219,8 @@ Where the critiques are: on the PM's box in \`/workspace/barrio-qa/design-crit-1
 ### Ordered next-PR queue
 
 **Do these first:**
+
+0. After the feed filter speed-up (see "Feed filter speed-up" below) merges, #134 also conflicts with it: #134 restyles the feed hero, rows, empty state, socials nudge and day strip, and that markup now lives in \`components/feed/week-feed.tsx\` (client) and \`components/feed/day-strip.tsx\` (buttons with \`onSelect\`, no \`hrefFor\`). When merging main into #134, keep the client-side filtering and move #134's class changes onto \`week-feed.tsx\` / \`day-strip.tsx\`. Also carry over #134's \`RsvpPill variant="hero"\` and the hero gradient overlay.
 
 1. **Update #134 (type sweep, 2/3) with main** (merge main into \`design/type-sweep\`; don't rebase and force-push). It is open and was green, but it conflicts with main since #135 merged. Worktree \`/workspace/barrio-work/type-1214\`, branch \`design/type-sweep\` (that worktree is on the PM's box; on the Mac use a normal clone). Resolve conflicts, push (counts toward the two-push limit), wait for \`ci\` and \`db\`.
 2. **Open PR 3/3, the casing fix**, from local branch \`design/type-case\`, after #134. Body: \`/workspace/barrio-work/type-1214-pr3-body.md\` (PM box). Spec: \`docs/design-spec.md\`.
@@ -365,3 +367,24 @@ Product invariants:
 - Emi's Mac: \`~/Documents/Barrio-live\` listing (env names only) and running processes.
 - Design critiques and SPEC.md in \`/workspace/barrio-qa/design-crit-1214/\`; \`~/Documents/Barrio/barrio-full-spec.md\`.
 - PM notes passed with this task. The PM's chat transcript itself was not readable from here, so decisions come from \`docs/STATUS.md\`, \`docs/brief.md\` and those notes.
+
+
+---
+
+## 13. Feed filter speed-up (14 Dec, afternoon)
+
+Emi (14 Dec, 1:39 PM Mendoza): the feed's "todos / presencial / online" toggle "takes way too long to switch". Cause, confirmed in code: each format chip and each day in the week strip was a \`next/link\` to \`?format=...\` / \`?day=...\`, so every tap did a client navigation that re-rendered \`/c/[slug]\` on the server and re-ran its Supabase reads. On Emi's Mac the request also goes through the cloudflared tunnel.
+
+Fix: the server now loads the whole week once, every format, in ranked order (\`listWeeklyFeedRanked\`, which is \`listWeeklyFeed\` before the type-diversity reorder). A new client component, \`components/feed/week-feed.tsx\`, holds the day strip, format chips, hero and rows. Tapping a chip or day filters in memory (\`selectFormat\` in \`lib/feed/filters.ts\` applies the format filter and then the diversity rule, so the order matches the old server-side result) and updates the URL with \`history.pushState\`. No server round trip and no skeleton. Deep links with \`?format=\` / \`?day=\` still render filtered on first load, and back/forward restore the earlier filter through \`popstate\`. The chips and days are now \`<button>\`s instead of links, with the same \`aria-current\` and classes.
+
+Measured with Playwright on a production build (\`next build\` + \`next start\`) on the PM's box, signed in as the invented \`demo-admin@example.test\`, feed \`/c/faro\`, time from tap until the list changed:
+
+| | before (median) | after (median) |
+|---|---|---|
+| format chips, no throttling | about 1,055 ms | about 3 ms |
+| format chips, 150 ms latency + 4x CPU | about 1,200 ms | about 11 ms |
+| day strip, 150 ms latency + 4x CPU | about 1,100 ms | about 12 ms |
+
+Before, every tap made one RSC request to \`/c/faro?...\`; after, none. 9 of 9 deep-link URLs rendered identically before and after, and click sequences plus back/forward matched the old server-rendered output.
+
+Tests: \`lib/feed/filters.test.ts\` (unit) and \`e2e/feed-filters.spec.ts\` (switching sends no request to \`/c/faro\` and no navigation, back/forward work, \`?format=\` deep links).
