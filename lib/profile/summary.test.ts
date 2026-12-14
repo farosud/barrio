@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProfileSummary } from "./summary";
+import { buildProfileSummary, toYou } from "./summary";
 
 const EMPTY = { archetypeLabel: null, goalTags: [], planGroupSize: null, planEnergy: null, availability: {} };
 
@@ -31,5 +31,13 @@ describe("buildProfileSummary", () => {
       "tranqui",
       "sábados de día",
     ]);
+  });
+
+  it("speaks to the member: 'mi carrera' becomes 'tu carrera'", () => {
+    expect(toYou("mi carrera")).toBe("tu carrera");
+    expect(toYou("mis amistades")).toBe("tus amistades");
+    expect(toYou("aprender algo nuevo")).toBe("aprender algo nuevo");
+    const summary = buildProfileSummary({ ...EMPTY, goalTags: ["mi carrera", "mi propio proyecto"] });
+    expect(plain(summary)).toBe("querés empujar tu carrera y tu propio proyecto.");
   });
 });

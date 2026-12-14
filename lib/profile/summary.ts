@@ -10,6 +10,11 @@ export type ProfileSummaryInput = {
   availability: Readonly<Record<string, boolean>>;
 };
 
+/** The goal chips are written in the member's voice ("mi carrera"); the summary speaks to them, so "tu carrera". */
+export function toYou(goal: string): string {
+  return goal.replace(/^mi /, "tu ").replace(/^mis /, "tus ");
+}
+
 function listOf(items: readonly string[]): SummarySegment[] {
   const segments: SummarySegment[] = [];
   items.forEach((item, index) => {
@@ -33,7 +38,7 @@ export function buildProfileSummary(input: ProfileSummaryInput): SummarySegment[
     sentences.push([{ text: "te leímos como " }, { text: input.archetypeLabel, mark: true }]);
   }
 
-  const goals = input.goalTags.slice(0, 3);
+  const goals = input.goalTags.slice(0, 3).map(toYou);
   if (goals.length > 0) sentences.push([{ text: "querés empujar " }, ...listOf(goals)]);
 
   const format: string[] = [];
