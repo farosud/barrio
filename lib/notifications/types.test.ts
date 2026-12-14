@@ -20,18 +20,21 @@ describe("in-app preference types (ticket 021)", () => {
     ]);
   });
 
-  it("adds scout_invite, plan_decision and announcement (ticket 025) as in-app-only types, each with a label", () => {
+  it("adds scout_invite, plan_decision, announcement (ticket 025), wave_open (ticket 018) and weekly_digest (P0G-13) as in-app-only types, each with a label", () => {
     expect(IN_APP_PREFERENCE_TYPES).toEqual([
       ...NOTIFICATION_PREFERENCE_TYPES,
       "scout_invite",
       "plan_decision",
       "announcement",
       "wave_open",
+      "weekly_digest",
     ]);
     expect(isInAppPreferenceType("announcement")).toBe(true);
     expect(isInAppPreferenceType("wave_open")).toBe(true);
+    expect(isInAppPreferenceType("weekly_digest")).toBe(true);
     expect(isEmailPreferenceType("wave_open")).toBe(false);
     expect(isEmailPreferenceType("announcement")).toBe(false);
+    expect(isEmailPreferenceType("weekly_digest")).toBe(false);
     for (const type of IN_APP_PREFERENCE_TYPES) {
       expect(IN_APP_PREFERENCE_LABELS[type]).toBeTruthy();
     }

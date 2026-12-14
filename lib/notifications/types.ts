@@ -69,7 +69,9 @@ export type InboxNotificationType =
   // Ticket 025: a host's announcement to the guests of a plan.
   | "announcement"
   // Ticket 018: a wave opened and the person had asked to be told ("ya entrás").
-  | "wave_open";
+  | "wave_open"
+  // P0G-13: the Monday weekly digest - one combined notice per member, in-app + push only.
+  | "weekly_digest";
 
 /**
  * notification_preferences.type for the "en la app" switch: ticket 010's
@@ -84,7 +86,8 @@ export type InAppPreferenceType =
   | "scout_invite"
   | "plan_decision"
   | "announcement"
-  | "wave_open";
+  | "wave_open"
+  | "weekly_digest";
 
 export const IN_APP_PREFERENCE_TYPES: InAppPreferenceType[] = [
   ...NOTIFICATION_PREFERENCE_TYPES,
@@ -92,6 +95,7 @@ export const IN_APP_PREFERENCE_TYPES: InAppPreferenceType[] = [
   "plan_decision",
   "announcement",
   "wave_open",
+  "weekly_digest",
 ];
 
 export const IN_APP_PREFERENCE_LABELS: Record<InAppPreferenceType, string> = {
@@ -100,6 +104,7 @@ export const IN_APP_PREFERENCE_LABELS: Record<InAppPreferenceType, string> = {
   plan_decision: "respuesta a un plan que propusiste (aprobado, rechazado o con cambios)",
   announcement: "avisos de quien organiza un plan al que vas o quizás vas",
   wave_open: "aviso de que se abrió la tanda de una comunidad a la que querés entrar",
+  weekly_digest: "tu resumen semanal de planes, los lunes",
 };
 
 /** True for the five types that also have an email (ticket 010). */

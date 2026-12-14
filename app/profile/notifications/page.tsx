@@ -6,7 +6,9 @@ import { getNotificationSettings } from "@/lib/notifications/preferences";
 import { IN_APP_PREFERENCE_LABELS, IN_APP_PREFERENCE_TYPES } from "@/lib/notifications/types";
 import { toggleNotificationPreferenceAction } from "@/lib/notifications/actions";
 import { PushDeviceCard } from "@/components/notifications/push-device-card";
+import { DigestPreview } from "@/components/notifications/digest-preview";
 import { getPublicPushConfig } from "@/lib/push/config";
+import { buildDigestContent } from "@/lib/digest/content";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 
 // Reads the member's session and saved preferences per request - never prerendered.
@@ -36,6 +38,8 @@ export default async function NotificationPreferencesPage() {
   const settings = await getNotificationSettings(supabase, data.user.id);
   // Off unless WEB_PUSH_ENABLED=true and a VAPID public key is set: the card then says so and registers nothing.
   const pushConfig = getPublicPushConfig();
+  // P0G-13: computed live every time this page renders - never a stored draft.
+  const digestContent = await buildDigestContent(supabase, data.user.id);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -104,6 +108,8 @@ export default async function NotificationPreferencesPage() {
             );
           })}
         </div>
+
+        <DigestPreview content={digestContent} enabled={settings.weekly_digest.inApp} />
 
         <div className="space-y-2 text-sm">
           <Link href="/avisos" className="block text-highlight underline">

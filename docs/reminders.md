@@ -58,6 +58,7 @@ The preview (https://barrio-seven.vercel.app) runs the jobs on a schedule, free,
 | `/api/cron/reminders` | in-app reminders (24 h, 2 h), feedback requests, email send (off) | GitHub Actions `scheduled-jobs` | hourly, minute 07 |
 | `/api/cron/push` | web push send (off on the preview, answers `enabled: false`) | GitHub Actions | hourly |
 | `/api/cron/link-resync` | re-reads the public page of upcoming imported plans and pulls in a changed start or end time (at most 20 per run, each plan about every 6 hours) | GitHub Actions | hourly |
+| `/api/cron/digest` | the weekly digest (`job:digest`) - sends to whoever's local time is currently Monday 09:00 | GitHub Actions | hourly |
 | `/api/cron/waves` and `/api/cron/no-shows` | same as the daily ones, so a wave or a no-show does not wait for the next morning | GitHub Actions | hourly |
 
 Vercel Hobby crons run at most once a day and may start up to an hour late. `CRON_SECRET` is a sensitive Vercel env var, and Vercel sends it by itself. The routes need `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, which the preview already has.
@@ -203,3 +204,45 @@ tests never send at all (they use a fake sender).
 
 The job scripts read the `WEB_PUSH_*` names from `.env.local` themselves, and only those names;
 every other variable still comes from the real environment as described above.
+
+## Weekly digest (P0G-13)
+
+In-app + push only, like every other notification kind in this repo - no email. Spec 3.10: one
+combined notice per member, Monday 09:00 *local*, deduped per ISO week.
+
+"Local" is the member's community's time zone, unless their profile has set one of its own
+(`profile_private.time_zone`, nullable - no settings screen writes it yet), in which case the
+profile wins (`lib/digest/zone.ts`). Because members are spread across time zones, there is no
+single UTC moment to fire at: `/api/cron/digest` (`pnpm job:digest` locally) runs **hourly** and
+only actually sends to whoever's resolved zone currently reads Monday 09:00-09:59
+(`lib/digest/due.ts`). The send still goes through the exact same 23:00-08:00 quiet-hours check
+(`lib/push/quiet-hours.ts`) as every other push, even though 09:00 is never inside it, for
+consistency with the rest of the send path.
+
+Content (`lib/digest/content.ts`): up to 3 picks per community from the member's own weekly feed
+(`lib/feed/service.ts`'s `listWeeklyFeed()` - the same ranking and reason lines, never
+re-derived), a count of the rest, one idea from `lib/scout/ideas.ts`'s `rankIdeas()` (the same
+"planes recomendados para vos" list the propose screen shows - the nearest thing this app has to
+an "idea needing a host"), and a "ver la semana" link. A member in several communities gets one
+notice with a section per community, not one notice each.
+
+Dedupe: one notice per `(member, ISO week)`, via `notifications.dedupe_key =
+'weekly_digest:<user_id>:<iso_year>-<iso_week>'` and the existing unique index (ticket 010) - an
+hourly cron landing twice in the same due hour, or any retry, sends nothing twice. No new table,
+no new SECURITY DEFINER function: the job's own reads/writes are plain table access under the
+service role (same style as `lib/events/resync-job.ts`), and building one member's actual content
+runs under *that member's own RLS* through a short-lived JWT minted the same way `lib/mcp/auth.ts`
+already does for the MCP server (ticket 011) - reused, not a second impersonation path.
+
+Off switch and preview: `weekly_digest` is a `notification_preferences` type like any other
+(in-app + push, no email, default on) - `/profile/notifications`'s existing per-type switches
+cover it with no new UI, and the same page shows a live preview of what next Monday's digest would
+look like right now (`components/notifications/digest-preview.tsx`), computed on every render,
+never a stored draft. Turning "en la app" off for this type is this ticket's "turn the digest off
+entirely": the job checks it first and skips the member outright, rather than writing a notice
+nobody will see.
+
+```sh
+pnpm job:digest                             # now
+pnpm job:digest --now=2026-12-21T12:00:00Z  # a specific instant, like job:reminders
+```

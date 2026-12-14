@@ -16,6 +16,11 @@ export type ProfileRow = {
 
 export type ProfilePrivateRow = {
   city: string | null;
+  // P0G-13: the member's own time zone override for "local time" (spec
+  // 3.10's weekly digest) - null unless they've set one; no settings
+  // screen writes this yet, so it is always null today. See
+  // lib/digest/zone.ts's resolveMemberTimeZone().
+  time_zone: string | null;
   zones: string[];
   availability: Record<string, boolean>;
   agent_summary: string | null;
@@ -60,7 +65,7 @@ export async function getProfilePrivate(
   const { data } = await supabase
     .from("profile_private")
     .select(
-      "city, zones, availability, agent_summary, preferences, scout_suggestions_enabled, x_handle, github_handle, linkedin_handle, x_visible, github_visible, linkedin_visible, onboarding_step, onboarding_completed_at, socials_nudge_dismissed_at",
+      "city, time_zone, zones, availability, agent_summary, preferences, scout_suggestions_enabled, x_handle, github_handle, linkedin_handle, x_visible, github_visible, linkedin_visible, onboarding_step, onboarding_completed_at, socials_nudge_dismissed_at",
     )
     .eq("user_id", userId)
     .single();

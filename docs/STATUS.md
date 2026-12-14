@@ -207,7 +207,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
 | Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |
 | Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
-| Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
+| Weekly digest Monday 09:00, digest preview (3.10) | built on `feat/weekly-digest` (ticket p0g-13), not merged | In-app + push only, no email (this product has no email send path). Hourly scan-and-send-if-due job (`/api/cron/digest`), "local" = community zone unless the profile sets its own, deduped per member per ISO week. Live preview and an on/off switch in perfil > avisos (`notification_preferences` type `weekly_digest`, same generic switches as every other type). |
 | Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
 | Waitlist and confirmations (3.6, 3.9) | partial | The waitlist auto-promotes right away. No 6-hour claim window, no 24-hour "¿seguís yendo?" ask, no reserved seats for new members, no overbooking. |
 | Local time when different (3.21) | built (#61) | A muted "tu hora" line under the time when the device's zone differs from the community's. Computed in the browser; no saved profile zone. |
