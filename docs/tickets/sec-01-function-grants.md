@@ -127,6 +127,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `set_invite_limits_enabled` | panel/service | checks `auth.uid()` and `is_community_admin()` inside (P0 gap, invite limits) |
 | `set_rsvp` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |
 | `set_trusted_host_promotion` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `request_event_help` | in-event help (P0G-15), plan page "necesito ayuda" | checks membership, a going RSVP, an in-person plan and the check-in window inside; only writes notices for the plan's managers |
 | `submit_feedback` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `suspend_member` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `sync_event_waitlist` | waitlist (P0G-14), event detail page's on-demand freshness check | checks membership in the plan's own community inside - resolves only objective queue state, nothing private |

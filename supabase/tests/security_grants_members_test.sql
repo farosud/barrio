@@ -93,6 +93,7 @@ select is(
     'remove_event_cohost',
     'remove_member',
     'request_account_deletion',
+    'request_event_help',
     'request_to_join',
     'reschedule_wave',
     'revoke_invite',

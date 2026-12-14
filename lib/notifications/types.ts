@@ -70,6 +70,10 @@ export type InboxNotificationType =
   | "waitlist_offer"
   | "going_confirmation_prompt"
   | "going_confirmation_expired"
+  // P0 gap (spec 3.16): a member going to a plan that is happening now tapped
+  // "necesito ayuda"; sent to the host, co-hosts, organizers and admins. No
+  // switch (always shown), and never held by quiet hours (type starts with "safety").
+  | "safety_help_request"
   | "join_request_approved"
   | "join_request_declined"
   // Ticket 025: a host's announcement to the guests of a plan.
