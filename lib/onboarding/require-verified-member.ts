@@ -18,9 +18,14 @@ export async function requireVerifiedMember(): Promise<{ supabase: SupabaseServe
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at")
+    .select("email_verified_at, platform_suspended_at")
     .eq("id", data.user.id)
     .single();
+
+  // Ticket p0g-11: blocked immediately, same as lib/events/require-community-member.ts.
+  if (userRow?.platform_suspended_at) {
+    redirect("/suspendido");
+  }
 
   if (!userRow?.email_verified_at) {
     redirect("/onboarding");

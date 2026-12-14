@@ -16,6 +16,7 @@ export type Community = {
   name: string;
   timeZone: string;
   locale: string;
+  suspendedAt: string | null;
 };
 
 /**
@@ -58,11 +59,18 @@ export async function getMemberCommunities(supabase: SupabaseServerClient): Prom
 export async function getCommunityBySlug(supabase: SupabaseServerClient, slug: string): Promise<Community | null> {
   const { data, error } = await supabase
     .from("communities")
-    .select("id, slug, name, time_zone, locale")
+    .select("id, slug, name, time_zone, locale, suspended_at")
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
 
-  return { id: data.id, slug: data.slug, name: data.name, timeZone: data.time_zone, locale: data.locale };
+  return {
+    id: data.id,
+    slug: data.slug,
+    name: data.name,
+    timeZone: data.time_zone,
+    locale: data.locale,
+    suspendedAt: data.suspended_at,
+  };
 }

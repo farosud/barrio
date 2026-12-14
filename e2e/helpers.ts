@@ -382,3 +382,28 @@ export async function insertUserReport(reporterEmail: string, targetEmail: strin
     await client.end();
   }
 }
+
+/**
+ * Ticket p0g-11: there is no browser path to becoming platform staff on
+ * purpose (staff are granted by direct SQL, see the ticket file) - this is
+ * the e2e equivalent of that SQL snippet, same direct-Postgres approach as
+ * promoteToOrganizer.
+ */
+export async function addPlatformStaff(email: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `insert into public.platform_staff (user_id)
+       select id from auth.users where email = $1
+       on conflict (user_id) do nothing`,
+      [email],
+    );
+  } finally {
+    await client.end();
+  }
+}

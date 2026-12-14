@@ -29,9 +29,24 @@ export default async function Home() {
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at, conduct_accepted_at")
+    .select("email_verified_at, conduct_accepted_at, platform_suspended_at")
     .eq("id", data.user.id)
     .single();
+
+  // Ticket p0g-11: a platform-wide suspension (platform_staff, spec 3.22)
+  // comes before even the email-verification message - the clearest
+  // possible screen, immediately, matching how ticket 023's per-community
+  // suspension already works below.
+  if (userRow?.platform_suspended_at) {
+    return (
+      <AuthShell title="tu cuenta está suspendida" subtitle={data.user.email ?? undefined}>
+        <p className="text-text-primary">
+          el equipo de barrio suspendió tu cuenta. si pensás que es un error, escribinos.
+        </p>
+        <SignOutButton />
+      </AuthShell>
+    );
+  }
 
   if (!userRow?.email_verified_at) {
     return (
