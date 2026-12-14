@@ -281,7 +281,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
               </Link>
               {canSendAnnouncement ? (
                 <a href="#avisos" className="text-highlight underline">
-                  avisar a los invitados →
+                  mandar un aviso →
                 </a>
               ) : null}
             </div>
