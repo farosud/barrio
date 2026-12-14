@@ -39,3 +39,8 @@ export function feedbackNotReadyMessage(event: EventTiming, timeZone: string, no
   }
   return `${FEEDBACK_NOT_READY_MESSAGE}: ${rule}.`;
 }
+
+/** The tags the guests picked, most picked first (ties alphabetical), so the host reads what stood out before what barely did. */
+export function sortedTagCounts(tagCounts: Record<string, number>): [string, number][] {
+  return Object.entries(tagCounts).sort(([tagA, countA], [tagB, countB]) => countB - countA || tagA.localeCompare(tagB, "es"));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedbackNotReadyMessage, isAggregateReady } from "./aggregate";
+import { feedbackNotReadyMessage, isAggregateReady, sortedTagCounts } from "./aggregate";
 
 describe("isAggregateReady", () => {
   const event = { startAt: "2026-12-19T20:00:00Z", endAt: "2026-12-19T22:00:00Z" }; // ends 22:00, ready at 22:00 + 24h
@@ -40,5 +40,20 @@ describe("feedbackNotReadyMessage", () => {
 
   it("never says how many responses there are so far", () => {
     expect(feedbackNotReadyMessage(event, zone, new Date("2026-12-25T00:00:00Z"))).not.toMatch(/faltan|\d+ de \d+/);
+  });
+});
+
+describe("sortedTagCounts", () => {
+  it("puts the most picked tag first and breaks ties alphabetically", () => {
+    expect(sortedTagCounts({ "el lugar": 1, "buena gente": 4, "buena charla": 1, "muy largo": 2 })).toEqual([
+      ["buena gente", 4],
+      ["muy largo", 2],
+      ["buena charla", 1],
+      ["el lugar", 1],
+    ]);
+  });
+
+  it("is empty for no tags", () => {
+    expect(sortedTagCounts({})).toEqual([]);
   });
 });
