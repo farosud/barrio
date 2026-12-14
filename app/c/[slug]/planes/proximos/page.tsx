@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PlanesSubtabs } from "@/components/planes/planes-subtabs";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
+import { HostedPlanList } from "@/components/planes/hosted-plan-list";
+import { listHostedPlans } from "@/lib/events/hosted";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listUpcomingRsvps } from "@/lib/rsvp/service";
 import type { RsvpStatus } from "@/lib/policy";
@@ -26,9 +28,14 @@ const STATUS_LABELS: Record<RsvpStatus, string> = {
 export default async function UpcomingPlansPage({ params }: UpcomingPlansPageProps) {
   const { slug } = await params;
   const ctx = await requireCommunityMember(slug);
-  const [upcoming] = await Promise.all([
+  const [rsvps, hosted] = await Promise.all([
     listUpcomingRsvps(ctx.supabase, ctx.userId, ctx.communityId),
+    listHostedPlans(ctx.supabase, ctx.userId, ctx.communityId),
   ]);
+  // A plan the member hosts is listed once, under "los que organizás".
+  const hostedIds = new Set([...hosted.pending, ...hosted.upcoming].map((event) => event.id));
+  const upcoming = rsvps.filter((rsvp) => !hostedIds.has(rsvp.eventId));
+  const hostsAnything = hosted.pending.length + hosted.upcoming.length > 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -39,14 +46,32 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
 
         <PlanesSubtabs communitySlug={slug} active="proximos" />
 
+        {hosted.pending.length > 0 ? (
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold lowercase">esperando aprobación</h2>
+            <HostedPlanList communitySlug={slug} timeZone={ctx.communityTimeZone} events={hosted.pending} />
+          </section>
+        ) : null}
+
+        {hosted.upcoming.length > 0 ? (
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold lowercase">los que organizás</h2>
+            <HostedPlanList communitySlug={slug} timeZone={ctx.communityTimeZone} events={hosted.upcoming} />
+          </section>
+        ) : null}
+
+        {hostsAnything && upcoming.length > 0 ? <h2 className="text-lg font-semibold lowercase">a los que vas</h2> : null}
+
         {upcoming.length === 0 ? (
-          <p className="text-text-muted">
-            todavía no te anotaste a ningún plan.{" "}
-            <Link href={`/c/${slug}`} className="text-highlight underline">
-              mirá los planes de esta semana
-            </Link>
-            .
-          </p>
+          hostsAnything ? null : (
+            <p className="text-text-muted">
+              todavía no te anotaste a ningún plan.{" "}
+              <Link href={`/c/${slug}`} className="text-highlight underline">
+                mirá los planes de esta semana
+              </Link>
+              .
+            </p>
+          )
         ) : (
           <div className="space-y-3">
             {upcoming.map((rsvp) => (
