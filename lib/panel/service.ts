@@ -1,6 +1,7 @@
 import type { createClient } from "@/lib/supabase/server";
 import type { MemberRole } from "@/lib/policy";
 import type { PaletteKey } from "@/lib/communities/palette";
+import { nameOrNull } from "@/lib/profile/labels";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -45,6 +46,11 @@ export type HistoryEntry = {
 
 export type RemovedMember = { userId: string; displayName: string | null; reason: string; removedAt: string };
 
+/** A role change from a role to the same role says nothing, so the history leaves it out. */
+function isNoOpRoleChange(entry: HistoryEntry): boolean {
+  return entry.kind === "role_change" && entry.details?.from !== undefined && entry.details.from === entry.details.to;
+}
+
 export type MySuspension = { communityId: string; communitySlug: string; communityName: string; suspendedUntil: string };
 
 export type CommunitySettings = {
@@ -85,7 +91,7 @@ export async function getPanelMembers(supabase: SupabaseServerClient, communityI
   const rows = await rpcRows(supabase, "get_panel_members", { p_community_id: communityId, p_search: search?.trim() || null });
   return rows.map((row) => ({
     userId: row.user_id as string,
-    displayName: (row.display_name as string | null) ?? null,
+    displayName: nameOrNull(row.display_name as string | null),
     role: row.role as MemberRole,
     joinedAt: row.joined_at as string,
     suspendedUntil: (row.suspended_until as string | null) ?? null,
@@ -98,12 +104,12 @@ export async function getReportQueue(supabase: SupabaseServerClient, communityId
     reportId: row.report_id as string,
     targetType: row.target_type as "user" | "event",
     targetId: row.target_id as string,
-    targetLabel: (row.target_label as string | null) ?? null,
+    targetLabel: nameOrNull(row.target_label as string | null),
     reason: row.reason as string,
     details: (row.details as string | null) ?? null,
     status: row.status as ReportStatus,
     createdAt: row.created_at as string,
-    reporterName: (row.reporter_name as string | null) ?? null,
+    reporterName: nameOrNull(row.reporter_name as string | null),
     adminOnly: Boolean(row.admin_only),
     resolutionNote: (row.resolution_note as string | null) ?? null,
     resolvedAt: (row.resolved_at as string | null) ?? null,
@@ -127,15 +133,17 @@ export async function setReportStatus(
 
 export async function getPanelHistory(supabase: SupabaseServerClient, communityId: string, limit = 20): Promise<HistoryEntry[]> {
   const rows = await rpcRows(supabase, "get_panel_history", { p_community_id: communityId, p_limit: limit });
-  return rows.map((row) => ({
-    entryId: row.entry_id as string,
-    kind: row.kind as string,
-    actorName: (row.actor_name as string | null) ?? null,
-    targetName: (row.target_name as string | null) ?? null,
-    reason: (row.reason as string | null) ?? null,
-    details: (row.details as Record<string, unknown> | null) ?? null,
-    createdAt: row.created_at as string,
-  }));
+  return rows
+    .map((row) => ({
+      entryId: row.entry_id as string,
+      kind: row.kind as string,
+      actorName: nameOrNull(row.actor_name as string | null),
+      targetName: nameOrNull(row.target_name as string | null),
+      reason: nameOrNull(row.reason as string | null),
+      details: (row.details as Record<string, unknown> | null) ?? null,
+      createdAt: row.created_at as string,
+    }))
+    .filter((entry) => !isNoOpRoleChange(entry));
 }
 
 export async function suspendMember(
@@ -226,12 +234,25 @@ export async function getMySuspensions(supabase: SupabaseServerClient): Promise<
   }));
 }
 
+export type MyRemoval = { communityId: string; communitySlug: string; communityName: string; removedAt: string };
+
+/** The communities that removed the signed-in person (a removed person cannot read community_removals themselves). */
+export async function getMyRemovals(supabase: SupabaseServerClient): Promise<MyRemoval[]> {
+  const rows = await rpcRows(supabase, "get_my_removals", {});
+  return rows.map((row) => ({
+    communityId: row.community_id as string,
+    communitySlug: row.community_slug as string,
+    communityName: row.community_name as string,
+    removedAt: row.removed_at as string,
+  }));
+}
+
 /** Admin-only: people removed from the community (they cannot rejoin until reinstated). */
 export async function getRemovedMembers(supabase: SupabaseServerClient, communityId: string): Promise<RemovedMember[]> {
   const rows = await rpcRows(supabase, "get_removed_members", { p_community_id: communityId });
   return rows.map((row) => ({
     userId: row.user_id as string,
-    displayName: (row.display_name as string | null) ?? null,
+    displayName: nameOrNull(row.display_name as string | null),
     reason: row.reason as string,
     removedAt: row.removed_at as string,
   }));

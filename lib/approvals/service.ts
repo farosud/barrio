@@ -15,6 +15,12 @@ export type ApprovalQueueItem = {
   hostId: string;
   hostDisplayName: string | null;
   hostRole: MemberRole | null;
+  description: string | null;
+  /** The street address for an in-person plan, "online" plans have none. */
+  address: string | null;
+  zone: string | null;
+  /** The plan's own link (online room, or the page it was imported from); organizers may read it. */
+  linkUrl: string | null;
   needsSafetyChecklist: boolean;
   approvalStatus: ApprovalDecisionStatus;
   reason: string | null;
@@ -49,7 +55,7 @@ export async function listApprovalQueue(
 
   let eventsQuery = supabase
     .from("events")
-    .select("id, type, title, start_at, max_people, location_type, host_id")
+    .select("id, type, title, start_at, max_people, location_type, host_id, description, address, zone, source_url")
     .eq("community_id", communityId)
     .in("id", [...approvalByEventId.keys()])
     .order("start_at", { ascending: true });
@@ -61,10 +67,12 @@ export async function listApprovalQueue(
 
   const hostIds = [...new Set(eventRows.map((e) => e.host_id as string))];
 
-  const [{ data: membershipRows }, { data: profileRows }] = await Promise.all([
+  const [{ data: membershipRows }, { data: profileRows }, { data: linkRows }] = await Promise.all([
     supabase.from("memberships").select("user_id, role").eq("community_id", communityId).in("user_id", hostIds),
     supabase.from("profiles").select("user_id, display_name").in("user_id", hostIds),
+    supabase.from("event_online_links").select("event_id, online_url").in("event_id", eventRows.map((e) => e.id as string)),
   ]);
+  const onlineUrlByEventId = new Map((linkRows ?? []).map((l) => [l.event_id as string, l.online_url as string]));
 
   const roleByHostId = new Map((membershipRows ?? []).map((m) => [m.user_id as string, m.role as MemberRole]));
   const nameByHostId = new Map((profileRows ?? []).map((p) => [p.user_id as string, p.display_name as string | null]));
@@ -80,8 +88,12 @@ export async function listApprovalQueue(
       maxPeople: event.max_people as number,
       locationType: event.location_type as LocationType,
       hostId: event.host_id as string,
-      hostDisplayName: nameByHostId.get(event.host_id as string) ?? null,
+      hostDisplayName: nameByHostId.get(event.host_id as string)?.trim() || null,
       hostRole,
+      description: (event.description as string | null)?.trim() || null,
+      address: (event.address as string | null)?.trim() || null,
+      zone: (event.zone as string | null)?.trim() || null,
+      linkUrl: onlineUrlByEventId.get(event.id as string) ?? (event.source_url as string | null) ?? null,
       needsSafetyChecklist: hostRole !== null && requiresSafetyChecklist(hostRole, event.type as EventType),
       approvalStatus: approval?.status ?? "pending",
       reason: approval?.reason ?? null,

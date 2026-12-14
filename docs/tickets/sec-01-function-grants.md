@@ -93,6 +93,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `get_mutual_see_again` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_my_blocks` | safety/blocks | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_my_reliability_outcomes` | reliability | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_my_removals` | panel/service | returns only the caller's own removals (`auth.uid()`), so the join page can explain why they cannot join |
 | `get_my_suspensions` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_or_create_my_checkin_token` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_panel_counts` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |

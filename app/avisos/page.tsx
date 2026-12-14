@@ -9,6 +9,7 @@ import { describeNotice, formatNoticeAge, unreadLabel } from "@/lib/notification
 import { getUnreadCount, listInbox } from "@/lib/notifications/inbox-service";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { PendingSubmit } from "@/components/ui/pending-submit";
+import { BackBar } from "@/components/ui/page-header";
 
 // Reads the member's session and their own notices per request - never prerendered.
 export const instant = false;
@@ -38,10 +39,10 @@ export default async function InboxPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="flex-1 space-y-4 px-5 pt-10 pb-6">
+      <BackBar href={"/profile"} />
+      <main className="flex-1 space-y-4 px-[22px] pt-2 pb-6">
         <header className="space-y-1">
-          <p className="font-mono text-xs tracking-widest text-text-muted uppercase">barrio</p>
-          <h1 className="text-3xl font-semibold tracking-tight lowercase">avisos</h1>
+          <h1 className="text-title-1 lowercase">avisos</h1>
           <p className="text-text-muted" data-testid="inbox-unread-summary">
             {unreadCount > 0 ? `tenés ${unreadLabel(unreadCount)}.` : "estás al día."}
           </p>

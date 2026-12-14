@@ -13,6 +13,7 @@ import {
   suspendMemberAction,
 } from "@/lib/panel/actions";
 import { formatPanelDate } from "@/lib/panel/format";
+import { memberLabelWithId } from "@/lib/profile/labels";
 import { getPanelMembers, getRemovedMembers, type PanelMember } from "@/lib/panel/service";
 import { assignableRoles, canLiftSuspension, canRemoveMember, suspensionOptions, type MemberRole } from "@/lib/policy";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -48,7 +49,7 @@ function MemberCard(props: {
       <div className="flex items-start justify-between gap-3">
         <div>
           <Link href={`/c/${slug}/members/${member.userId}`} className="text-sm font-semibold text-highlight underline">
-            {member.displayName ?? "sin nombre"}
+            {memberLabelWithId(member.displayName, member.userId)}
           </Link>
           <p className="text-xs text-text-muted">
             {roleLabel(member.role)} · desde {formatPanelDate(member.joinedAt, timeZone)}
@@ -175,7 +176,7 @@ export default async function PanelMembersPage({ params, searchParams }: Members
           <p className="text-xs text-text-muted">no pueden volver a entrar hasta que los habilites de nuevo.</p>
           {removed.map((person) => (
             <Card key={person.userId} className="space-y-2" data-testid="removed-card">
-              <p className="text-sm font-semibold">{person.displayName ?? "sin nombre"}</p>
+              <p className="text-sm font-semibold">{memberLabelWithId(person.displayName, person.userId)}</p>
               <p className="text-xs text-text-muted">
                 {formatPanelDate(person.removedAt, ctx.communityTimeZone)} · {person.reason}
               </p>

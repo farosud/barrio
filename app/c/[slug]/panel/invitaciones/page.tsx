@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { requirePanelAccess } from "@/lib/panel/access";
 import { revokePanelInviteAction, rotatePanelInviteAction } from "@/lib/panel/actions";
 import { formatPanelDate } from "@/lib/panel/format";
+import { memberLabelWithId } from "@/lib/profile/labels";
 import { getPanelMembers } from "@/lib/panel/service";
 import { inviteStatus, inviteStatusLabel, inviteUrl, listInvites } from "@/lib/invites/service";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -31,7 +32,7 @@ export default async function PanelInvitesPage({ params, searchParams }: Invites
     listInvites(ctx.supabase, ctx.communityId),
     getPanelMembers(ctx.supabase, ctx.communityId, undefined),
   ]);
-  const nameById = new Map(members.map((m) => [m.userId, m.displayName ?? "sin nombre"]));
+  const nameById = new Map(members.map((m) => [m.userId, memberLabelWithId(m.displayName, m.userId)]));
   const origin = (await headers()).get("origin") ?? "http://127.0.0.1:3000";
   const now = new Date();
 
