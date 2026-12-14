@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import { notFound } from "next/navigation";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -120,6 +121,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   // nothing for a plan that is not published and never throws; the reads it can change wait for it.
   const waitlistSynced = syncEventWaitlist(ctx.supabase, eventId);
   const eventRequest = getEventDetail(ctx.supabase, eventId, ctx.userId);
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": also asked for now
   void getUnreadCount(); // the tab bar reads the same cached value; ask for it now instead of when it renders
 
   const goingCountRequest = waitlistSynced.then(() => getGoingCount(ctx.supabase, eventId));

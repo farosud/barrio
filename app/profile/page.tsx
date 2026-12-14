@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
@@ -77,6 +78,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   // into, but /profile has none in its own URL - use the member's
   // current/first one (communitySlug falls back to "/" when there is none).
   // The unread count is the same cached read the tab bar below uses (ticket 021).
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": ask now, not when the bar renders
   const [profile, profilePrivate, communities, reliability, unreadCount] = await Promise.all([
     getProfile(supabase, user.id),
     getProfilePrivate(supabase, user.id),

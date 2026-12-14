@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import Link from "next/link";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
@@ -29,6 +30,7 @@ export default async function InboxPage() {
   const user = await getSessionUser(supabase);
   if (!user) redirect("/welcome");
 
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": ask now, not when the bar renders
   const [entries, unreadCount, communities] = await Promise.all([
     listInbox(supabase),
     getUnreadCount(),

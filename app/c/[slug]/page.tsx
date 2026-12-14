@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPendingApprovalCount } from "@/lib/approvals/pending-count";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { InboxBell } from "@/components/notifications/inbox-bell";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
@@ -83,6 +84,7 @@ export default async function CommunityFeedPage({ params, searchParams }: Commun
   const dayFilter = day && dayKeys.some((d) => d.key === day) ? day : undefined;
 
   // Same cached read the tab bar below uses (ticket 021) - one query per request.
+  void getPendingApprovalCount(); // the tab bar's dot on "vos": ask now, not when the bar renders
   const [communities, unreadCount, profilePrivate, communityRules, events] = await Promise.all([
     communitiesRequest,
     getUnreadCount(),

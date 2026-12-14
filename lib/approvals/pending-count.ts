@@ -2,9 +2,9 @@
 // where they can approve (organizers and admins). Runs as the member (RLS),
 // so it only ever counts what their own approval queue would show.
 import { cache } from "react";
-import { getMemberCommunities } from "@/lib/communities/service";
-import { canApprove } from "@/lib/policy";
+import { canApprove, type MemberRole } from "@/lib/policy";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session-user";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -32,14 +32,14 @@ export async function countPendingApprovals(supabase: SupabaseServerClient, comm
 /** Total for the tab bar's dot on "vos". 0 for members who can't approve anywhere, without querying approvals. */
 export const getPendingApprovalCount = cache(async (): Promise<number> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return 0;
-  const approverCommunities = (await getMemberCommunities(supabase, data.user.id)).filter((c) => canApprove(c.role));
-  if (approverCommunities.length === 0) return 0;
-  const counts = await countPendingApprovals(
-    supabase,
-    approverCommunities.map((c) => c.id),
-  );
+  const user = await getSessionUser(supabase);
+  if (!user) return 0;
+  // Only the member's own membership rows are needed (no community names): one plain read scoped to them.
+  const { data: memberships, error } = await supabase.from("memberships").select("community_id, role").eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  const approverCommunityIds = (memberships ?? []).filter((m) => canApprove(m.role as MemberRole)).map((m) => m.community_id as string);
+  if (approverCommunityIds.length === 0) return 0;
+  const counts = await countPendingApprovals(supabase, approverCommunityIds);
   let total = 0;
   for (const n of counts.values()) total += n;
   return total;
