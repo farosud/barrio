@@ -40,7 +40,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at, conduct_accepted_at")
+    .select("email_verified_at, conduct_accepted_at, is_adult_confirmed")
     .eq("id", data.user.id)
     .single();
 
@@ -58,7 +58,9 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   // Ticket 016: same retroactive conduct gate as app/page.tsx - sign-in
   // always lands here (lib/auth/actions.ts), so this is the other place a
   // pre-existing member without an acceptance gets prompted.
-  if (!userRow.conduct_accepted_at) {
+  // P0 gap (spec 3.1): the same gate also holds anyone who never confirmed they
+  // are 18+ (a Google sign-in never saw the sign-up checkbox).
+  if (!userRow.conduct_accepted_at || !userRow.is_adult_confirmed) {
     redirect("/conducta?next=%2Fonboarding");
   }
 

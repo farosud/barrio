@@ -30,7 +30,7 @@ export default async function Home() {
 
   const { data: userRow } = await supabase
     .from("users")
-    .select("email_verified_at, conduct_accepted_at, platform_suspended_at, deletion_requested_at")
+    .select("email_verified_at, conduct_accepted_at, is_adult_confirmed, platform_suspended_at, deletion_requested_at")
     .eq("id", data.user.id)
     .single();
 
@@ -101,7 +101,8 @@ export default async function Home() {
   // their next visit, before reaching the feed - a brand new sign-up
   // already accepted at sign-up itself (lib/auth/actions.ts), so this
   // never fires for them.
-  if (!userRow.conduct_accepted_at) {
+  // P0 gap (spec 3.1): same gate for anyone who never confirmed they are 18+.
+  if (!userRow.conduct_accepted_at || !userRow.is_adult_confirmed) {
     redirect("/conducta?next=%2F");
   }
 

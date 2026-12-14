@@ -15,6 +15,7 @@ import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS, REPORT_REASONS } from "@/lib/e
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { cancelPlanFormAction } from "@/lib/events/actions";
 import { reportEventAction, reportUserAction } from "@/lib/events/reports";
+import { isCheckinWindowOpen } from "@/lib/checkin/window";
 import { getApprovalStatus } from "@/lib/approvals/service";
 import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
@@ -319,6 +320,18 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             <Card className="space-y-1">
               <p className="text-sm font-semibold">mi entrada</p>
               <p className="text-highlight">ver mi código para el check-in →</p>
+            </Card>
+          </Link>
+        ) : null}
+
+        {event.status === "published" &&
+        myRsvp === "going" &&
+        event.locationType !== "online" &&
+        isCheckinWindowOpen({ startAt: event.startAt, endAt: event.endAt }) ? (
+          <Link href={`/c/${slug}/events/${event.id}/ayuda`} data-testid="help-button">
+            <Card className="space-y-1 border border-warning/40">
+              <p className="text-sm font-semibold">necesito ayuda</p>
+              <p className="text-warning">911 y aviso a quienes organizan →</p>
             </Card>
           </Link>
         ) : null}

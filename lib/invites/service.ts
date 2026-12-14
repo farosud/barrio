@@ -12,7 +12,8 @@ export type Invite = {
   expiresAt: string | null;
   revokedAt: string | null;
   createdAt: string;
-  createdBy: string;
+  /** Null once the person who made the link has deleted their account. */
+  createdBy: string | null;
   /** The wave this link is attached to (ticket 018), or null. */
   waveId: string | null;
 };
@@ -26,7 +27,7 @@ type InviteRow = {
   expires_at: string | null;
   revoked_at: string | null;
   created_at: string;
-  created_by: string;
+  created_by: string | null;
   wave_id?: string | null;
 };
 

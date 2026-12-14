@@ -21,6 +21,10 @@ describe("quiet hours (23:00-08:00 Mendoza)", () => {
     expect(shouldHoldForQuietHours("event_cancelled", at(5))).toBe(false);
   });
 
+  it("never holds a safety help request, even at 03:00", () => {
+    expect(shouldHoldForQuietHours("safety_help_request", at(6))).toBe(false);
+  });
+
   it("sends everything during the day", () => {
     expect(shouldHoldForQuietHours("scout_invite", at(15))).toBe(false);
   });

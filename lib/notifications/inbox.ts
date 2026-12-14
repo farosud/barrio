@@ -108,6 +108,14 @@ function copyFor(type: string, plan: string, payload: Record<string, unknown>, e
       return { title: `se liberó un lugar en ${plan}`, detail: "tenés unas horas para decirnos. si no contestás, pasa a la próxima persona en espera." };
     case "going_confirmation_prompt":
       return { title: `¿seguís yendo a ${plan}?`, detail: "hay gente en espera - contestá así liberás tu lugar si ya no podés ir." };
+    case "safety_help_request": {
+      const who = textField(payload, "requester_name") ?? "alguien";
+      const place = textField(payload, "place");
+      return {
+        title: `${who} pidió ayuda en ${plan}`,
+        detail: `${place ? `lugar del plan: ${place}. ` : ""}buscá a esa persona ya. si es una emergencia, llamá al 911.`,
+      };
+    }
     case "going_confirmation_expired":
       return { title: `te pasamos a "quizás" en ${plan}`, detail: "no contestaste a tiempo y había gente en espera, así que le dimos tu lugar a la próxima persona." };
     case "plan_declined": {

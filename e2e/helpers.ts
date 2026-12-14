@@ -236,6 +236,26 @@ export async function clearConductAcceptance(email: string): Promise<void> {
   }
 }
 
+/** P0 gap (spec 3.1): simulates a Google sign-in, which never ticks the sign-up age checkbox. */
+export async function clearAgeConfirmation(email: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.users set is_adult_confirmed = false
+         from auth.users au
+        where public.users.id = au.id and au.email = $1`,
+      [email],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
 /**
  * Ticket 020: check-in's window opens 2h before an event starts, but the
  * propose form only ever accepts a future date/time (same constraint

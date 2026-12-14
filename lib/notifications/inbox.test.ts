@@ -40,6 +40,15 @@ describe("describeNotice copy per type", () => {
     expect(describeNotice(notice(type), event).title).toBe(title);
   });
 
+  it("safety_help_request names the person, the place and 911", () => {
+    const view = describeNotice(notice("safety_help_request", { requester_name: "ana", place: "plaza independencia" }), event);
+    expect(view.title).toBe('ana pidió ayuda en "asado en el parque"');
+    expect(view.detail).toContain("plaza independencia");
+    expect(view.detail).toContain("911");
+    expect(view.href).toBe(EVENT_HREF);
+    expect(describeNotice(notice("safety_help_request"), event).title).toBe('alguien pidió ayuda en "asado en el parque"');
+  });
+
   it("is lowercase rioplatense copy for every known type", () => {
     const lowerEvent = { ...event, title: "asado" };
     for (const type of [
@@ -57,6 +66,7 @@ describe("describeNotice copy per type", () => {
       "waitlist_offer",
       "going_confirmation_prompt",
       "going_confirmation_expired",
+      "safety_help_request",
     ]) {
       const view = describeNotice(notice(type, { reason: "falta el cupo", note: "llueve" }), lowerEvent);
       const text = `${view.title} ${view.detail ?? ""} ${view.linkLabel}`;
