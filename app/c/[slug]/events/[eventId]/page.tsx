@@ -16,6 +16,7 @@ import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { cancelPlanFormAction } from "@/lib/events/actions";
 import { reportEventAction, reportUserAction } from "@/lib/events/reports";
 import { isCheckinWindowOpen } from "@/lib/checkin/window";
+import { isHelpButtonEnabled } from "@/lib/safety/help-flag";
 import { getApprovalStatus } from "@/lib/approvals/service";
 import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
@@ -324,7 +325,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Link>
         ) : null}
 
-        {event.status === "published" &&
+        {isHelpButtonEnabled() &&
+        event.status === "published" &&
         myRsvp === "going" &&
         event.locationType !== "online" &&
         isCheckinWindowOpen({ startAt: event.startAt, endAt: event.endAt }) ? (

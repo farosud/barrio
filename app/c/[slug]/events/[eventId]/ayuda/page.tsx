@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { isCheckinWindowOpen } from "@/lib/checkin/window";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { isUuid } from "@/lib/events/ids";
+import { isHelpButtonEnabled } from "@/lib/safety/help-flag";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { getEventDetail } from "@/lib/events/service";
 import { getMyRsvp } from "@/lib/rsvp/service";
@@ -40,6 +41,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 export default async function EventHelpPage({ params, searchParams }: AyudaPageProps) {
   const { slug, eventId } = await params;
   const { sent, error } = await searchParams;
+  // Hidden for now (Emi, 14 Dec 2026): 404 while HELP_BUTTON_ENABLED is not "true".
+  if (!isHelpButtonEnabled()) notFound();
   if (!isUuid(eventId)) notFound();
   const ctx = await requireCommunityMember(slug);
   const [communities, event] = await Promise.all([

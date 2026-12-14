@@ -38,6 +38,8 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         WEB_PUSH_ENABLED: "false",
+        // "necesito ayuda" stays at its default (hidden) on this server.
+        HELP_BUTTON_ENABLED: "",
         WEB_PUSH_VAPID_PUBLIC_KEY: "",
         NEXT_DIST_DIR: ".next-e2e-push-off",
       },
