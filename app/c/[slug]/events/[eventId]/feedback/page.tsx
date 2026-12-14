@@ -68,7 +68,6 @@ export default async function FeedbackPage({ params }: FeedbackPageProps) {
         eventEndAt={event.endAt}
         attendees={attendees}
       />
-      <MemberTabBar communitySlug={slug} />
     </div>
   );
 }
