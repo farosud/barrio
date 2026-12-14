@@ -2,7 +2,7 @@
 // local Supabase stack's Mailpit catcher the same way
 // lib/auth/service.integration.test.ts does, since ticket 004's onboarding
 // starts only after a member verifies their email.
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { Client as PgClient } from "pg";
 
 const MAILPIT_URL = process.env.SUPABASE_MAILPIT_URL;
@@ -311,6 +311,23 @@ export async function getUserIdByEmail(email: string): Promise<string> {
     return rows[0].id;
   } finally {
     await client.end();
+  }
+}
+
+/**
+ * A published plan hosted by a different, freshly signed-up member (inserted
+ * directly, like createPublishedGoingEvent) - for specs where the member under
+ * test needs to RSVP to a plan that is not their own: hosts no longer RSVP to
+ * their own plans (they get a host summary instead). Returns the event id.
+ */
+export async function createPlanByAnotherMember(browser: Browser, communitySlug: string, title: string): Promise<string> {
+  const context = await browser.newContext();
+  try {
+    const hostPage = await context.newPage();
+    const hostEmail = await joinFaroAndVerify(hostPage, "other-host");
+    return await createPublishedGoingEvent(hostEmail, communitySlug, title);
+  } finally {
+    await context.close();
   }
 }
 
