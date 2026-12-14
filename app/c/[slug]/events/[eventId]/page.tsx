@@ -22,7 +22,7 @@ import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
 import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
 import { canAnnounce, canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
-import { feedbackNotReadyMessage } from "@/lib/feedback/aggregate";
+import { feedbackNotReadyMessage, sortedTagCounts } from "@/lib/feedback/aggregate";
 import { getEventAttendees, getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
@@ -716,7 +716,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                     </p>
                     {Object.keys(feedbackAggregate.tagCounts).length > 0 ? (
                       <div className="flex flex-wrap gap-2">
-                        {Object.entries(feedbackAggregate.tagCounts).map(([tag, count]) => (
+                        {sortedTagCounts(feedbackAggregate.tagCounts).map(([tag, count]) => (
                           <Badge key={tag}>
                             {tag} · {count}
                           </Badge>
