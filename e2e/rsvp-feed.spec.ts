@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { joinFaroAndVerify, promoteToOrganizer } from "./helpers";
+import { createPlanByAnotherMember, joinFaroAndVerify, promoteToOrganizer } from "./helpers";
 
 function queueCard(page: Page, title: string) {
   return page.locator('[data-slot="card"]').filter({ hasText: title });
@@ -68,16 +68,11 @@ test("the feed shows a reason line on every card and never a percentage or score
   expect(bodyText).not.toMatch(/%/);
 });
 
-test("a member can RSVP going and then change to not going", async ({ page }) => {
+test("a member can RSVP going and then change to not going", async ({ page, browser }) => {
   await joinFaroAndVerify(page, "rsvp-change");
-  await page.goto("/c/faro/propose");
-  await page.getByRole("button", { name: "crear sin link" }).click();
-  await page.getByLabel("nombre del plan").fill("juntada para cambiar rsvp e2e");
-  await page.getByLabel("lugar").fill("plaza independencia");
-  await page.getByText("mandar a todos").click();
-  await page.getByRole("button", { name: "publicar en faro" }).click();
-  await page.getByRole("link", { name: "ver mi propuesta" }).click();
-  await page.waitForURL(/\/events\//);
+  // Hosts don't RSVP to their own plans, so the plan comes from another member.
+  const eventId = await createPlanByAnotherMember(browser, "faro", "juntada para cambiar rsvp e2e");
+  await page.goto(`/c/faro/events/${eventId}`);
 
   await page.getByRole("button", { name: "voy" }).click();
   await expect(page.getByText("voy ✓")).toBeVisible();

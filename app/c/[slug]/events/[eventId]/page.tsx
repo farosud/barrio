@@ -38,6 +38,7 @@ import { hideFromFeedAction } from "@/lib/feed/hide-actions";
 import { lessOfTypeAction } from "@/lib/feed/less-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
+import { getHostSummary } from "@/lib/events/host-summary";
 import { SeriesSection } from "@/components/events/series-section";
 import { listSeriesDates } from "@/lib/events/series";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
@@ -187,6 +188,10 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     canEditOrCancel && cohostQuery.trim().length >= 2 ? searchCohostCandidates(ctx.supabase, event.id, cohostQuery) : Promise.resolve([]),
   ]);
   const seriesDates = event.repeatGroupId ? await listSeriesDates(ctx.supabase, ctx.communityId, event.repeatGroupId) : [];
+  // Host and co-hosts see a summary of their guests instead of the member RSVP buttons and the
+  // "por qué te recomendamos" card (organizers/admins keep the member view, they can RSVP too).
+  const organizesThis = isHost || isCohost;
+  const hostSummary = event.status === "published" && Boolean(managesEventResult.data) ? await getHostSummary(ctx.supabase, event.id) : null;
   const renderedAt = new Date();
 
   const feedShape = {
@@ -252,12 +257,36 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
             <p className="text-sm text-highlight">te invitamos a este plan</p>
             <p className="text-text-primary">{myScoutInvite.reason}</p>
           </Card>
-        ) : (
+        ) : organizesThis ? null : (
           <Card className="space-y-2">
             <p className="text-sm text-highlight">por qué te recomendamos este plan</p>
             <p className="text-text-primary">{reason}</p>
           </Card>
         )}
+
+        {hostSummary ? (
+          <Card className="space-y-2" data-testid="host-summary">
+            <p className="text-sm font-semibold">tu plan en números</p>
+            <p className="text-text-primary">
+              {hostSummary.going} de {event.maxPeople} van · {hostSummary.maybe} quizás · {hostSummary.waitlist} en espera
+            </p>
+            {hostSummary.guestNames.length > 0 ? (
+              <p className="text-sm text-text-muted">van: {hostSummary.guestNames.join(", ")}</p>
+            ) : (
+              <p className="text-sm text-text-muted">todavía no se anotó nadie.</p>
+            )}
+            <div className="flex flex-wrap gap-4 text-sm">
+              <Link href={`/c/${slug}/events/${event.id}/check-in`} className="text-highlight underline">
+                check-in y lista de invitados →
+              </Link>
+              {canSendAnnouncement ? (
+                <a href="#avisos" className="text-highlight underline">
+                  avisar a los invitados →
+                </a>
+              ) : null}
+            </div>
+          </Card>
+        ) : null}
 
         {isHost && scoutSummary ? (
           <Card className="space-y-1">
@@ -268,7 +297,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Card>
         ) : null}
 
-        {event.status === "published" ? (
+        {event.status === "published" && !organizesThis ? (
           <RsvpButtons
             // P0G-14: a claim/answer form redirects back to this same,
             // still-published page with a freshly-computed myRsvp - without
@@ -353,17 +382,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Link>
         ) : null}
 
-        {event.status === "published" && Boolean(managesEventResult.data) ? (
-          <Link href={`/c/${slug}/events/${event.id}/check-in`}>
-            <Card className="space-y-1">
-              <p className="text-sm font-semibold">check-in</p>
-              <p className="text-highlight">escanear entradas y lista de invitados →</p>
-            </Card>
-          </Link>
-        ) : null}
-
         {announcements.length > 0 || canSendAnnouncement ? (
-          <Card className="space-y-3" data-testid="announcements">
+          <Card id="avisos" className="space-y-3" data-testid="announcements">
             <p className="text-sm font-semibold">avisos de quien organiza</p>
             {announcements.length > 0 ? (
               <ul className="space-y-3">
