@@ -124,6 +124,7 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
     <main className="flex flex-1 flex-col px-[22px] pt-2">
       <header className="space-y-1.5">
         <h1 className="text-title-1 lowercase">editar plan</h1>
+        {event.repeatGroupId ? <p className="text-sm text-text-muted">es parte de una serie semanal: los cambios valen solo para esta fecha.</p> : null}
       </header>
 
       <div className="mt-6 space-y-6 pb-8">
