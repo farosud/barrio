@@ -39,6 +39,7 @@ select is(
     'clear_no_show',
     'close_wave',
     'community_slug_available',
+    'confirm_adult',
     'create_community',
     'create_invite',
     'create_organizer_invite',

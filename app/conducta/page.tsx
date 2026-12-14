@@ -14,6 +14,7 @@ type ConductPageProps = {
 
 const ERROR_MESSAGES: Record<string, string> = {
   conduct_not_accepted: "tenés que tildar la casilla para seguir.",
+  age_not_confirmed: "tenés que confirmar que sos mayor de 18 años para seguir.",
   conduct_failed: "no pudimos guardarlo. probá de nuevo.",
 };
 
@@ -32,9 +33,15 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
   const { data } = await supabase.auth.getUser();
 
   let conductAcceptedAt: string | null = null;
+  let adultConfirmed = true;
   if (data.user) {
-    const { data: userRow } = await supabase.from("users").select("conduct_accepted_at").eq("id", data.user.id).single();
+    const { data: userRow } = await supabase
+      .from("users")
+      .select("conduct_accepted_at, is_adult_confirmed")
+      .eq("id", data.user.id)
+      .single();
     conductAcceptedAt = (userRow?.conduct_accepted_at as string | null) ?? null;
+    adultConfirmed = Boolean(userRow?.is_adult_confirmed);
   }
 
   return (
@@ -82,13 +89,21 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
           </p>
         </section>
 
-        {data.user && !conductAcceptedAt ? (
+        {data.user && (!conductAcceptedAt || !adultConfirmed) ? (
           <form action={acceptConductAction} className="space-y-3 rounded-2xl border border-white/10 p-4">
             <FormError message={error ? ERROR_MESSAGES[error] ?? null : null} />
-            <label className="flex items-start gap-2 text-sm text-text-primary">
-              <input type="checkbox" name="conduct_accepted" className="mt-1 size-4" required />
-              <span>leí y acepto el código de conducta.</span>
-            </label>
+            {!adultConfirmed ? (
+              <label className="flex items-start gap-2 text-sm text-text-primary">
+                <input type="checkbox" name="age_confirmed" className="mt-1 size-4" required />
+                <span>confirmo que tengo 18 años o más.</span>
+              </label>
+            ) : null}
+            {!conductAcceptedAt ? (
+              <label className="flex items-start gap-2 text-sm text-text-primary">
+                <input type="checkbox" name="conduct_accepted" className="mt-1 size-4" required />
+                <span>leí y acepto el código de conducta.</span>
+              </label>
+            ) : null}
             <input type="hidden" name="next" value={next ?? "/"} />
             <SubmitButton variant="primary" className="w-full">
               aceptar y continuar
