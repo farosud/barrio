@@ -11,6 +11,7 @@ async function proposeCasualMeetup(page: Page, title: string): Promise<string> {
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill(title);
   await page.getByLabel("lugar").fill("club de barrio");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
 
   await expect(page.getByText("publicado en faro")).toBeVisible();

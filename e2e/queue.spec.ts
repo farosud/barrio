@@ -16,6 +16,7 @@ async function proposeWorkshop(page: Page, title: string): Promise<string> {
   await page.getByLabel("nombre del plan").fill(title);
   await page.getByRole("button", { name: "taller", exact: true }).click();
   await page.getByLabel("lugar").fill("cowork centro");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "enviar a revisión" }).click();
   await expect(page.getByText("enviado a revisión")).toBeVisible();
 

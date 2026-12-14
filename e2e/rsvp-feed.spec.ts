@@ -16,6 +16,7 @@ test("propose -> approve -> RSVP: a verified member sees the online link only af
   await proposerPage.getByRole("button", { name: "taller", exact: true }).click();
   await proposerPage.getByRole("button", { name: "online", exact: true }).click();
   await proposerPage.getByLabel("link online").fill("https://meet.example/flujo-completo");
+  await proposerPage.getByText("mandar a todos").click();
   await proposerPage.getByRole("button", { name: "enviar a revisión" }).click();
   await expect(proposerPage.getByText("enviado a revisión")).toBeVisible();
 
@@ -55,6 +56,7 @@ test("the feed shows a reason line on every card and never a percentage or score
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada para el feed e2e");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("publicado en faro")).toBeVisible();
 
@@ -72,6 +74,7 @@ test("a member can RSVP going and then change to not going", async ({ page }) =>
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada para cambiar rsvp e2e");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/events\//);

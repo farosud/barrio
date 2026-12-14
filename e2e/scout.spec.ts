@@ -15,6 +15,7 @@ test("usar esta idea prefills the form, switches to scout, and the scout preview
 
   // Loading the idea switches to "crear sin link" (no "tengo un link" copy),
   // preselects online (this idea's locationType) and prefills the fields.
+  await page.getByText("planes recomendados para vos").click();
   await ideaCard(page, IDEA_TITLE).getByRole("button", { name: "usar esta idea" }).click();
   await expect(page.getByText("idea cargada")).toBeVisible();
   await expect(page.getByLabel("nombre del plan")).toHaveValue(IDEA_TITLE);
@@ -45,6 +46,7 @@ test("removing a scout candidate lowers the invite count and nothing is sent for
   await joinFaroAndVerify(page, "scout-remove");
 
   await page.goto("/c/faro/propose");
+  await page.getByText("planes recomendados para vos").click();
   await ideaCard(page, IDEA_TITLE).getByRole("button", { name: "usar esta idea" }).click();
   await expect(page.getByText(/invitamos a 1 personas/)).toBeVisible();
 
@@ -68,6 +70,7 @@ test("a plan sent to everyone in faro still works exactly as before", async ({ p
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("asado para todos e2e scout");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("publicado en faro")).toBeVisible();
 
