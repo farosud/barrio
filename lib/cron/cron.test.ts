@@ -9,6 +9,15 @@ const jobs = vi.hoisted(() => ({
   enqueueDueReminders: vi.fn(async () => [{ kind: "reminder_24h", insertedCount: 1 }]),
   sendPendingEmails: vi.fn(async () => ({ sent: 0, skippedByPreference: 0, skippedDisabled: true })),
   resyncImportedEvents: vi.fn(async () => ({ checked: 2, changed: 1, unchanged: 1, failed: 0 })),
+  sendWeeklyDigests: vi.fn(async () => ({
+    scanned: 5,
+    due: 1,
+    sent: 1,
+    skippedDisabled: 0,
+    skippedAlreadySent: 0,
+    heldForQuietHours: 0,
+    skippedNoCommunity: 0,
+  })),
   hardDeleteDueAccounts: vi.fn(async () => ({ due: 2, deleted: 2, failed: 0 })),
   createClient: vi.fn(() => ({ fake: "service-role-client" })),
 }));
@@ -19,6 +28,7 @@ vi.mock("@/lib/account/hard-delete-job", () => ({ hardDeleteDueAccounts: jobs.ha
 vi.mock("@/lib/promotion/job", () => ({ promoteTrustedHosts: jobs.promoteTrustedHosts }));
 vi.mock("@/lib/push/job", () => ({ sendPendingPushes: jobs.sendPendingPushes }));
 vi.mock("@/lib/notifications/job", () => ({ enqueueDueReminders: jobs.enqueueDueReminders, sendPendingEmails: jobs.sendPendingEmails }));
+vi.mock("@/lib/digest/job", () => ({ sendWeeklyDigests: jobs.sendWeeklyDigests }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: jobs.createClient }));
 
 import { isAuthorizedCronRequest } from "./auth";
@@ -30,6 +40,7 @@ import { GET as linkResyncGet } from "@/app/api/cron/link-resync/route";
 import { GET as accountDeletionGet } from "@/app/api/cron/account-deletion/route";
 import { GET as pushGet } from "@/app/api/cron/push/route";
 import { GET as remindersGet } from "@/app/api/cron/reminders/route";
+import { GET as digestGet } from "@/app/api/cron/digest/route";
 
 // A made-up value, not a real secret.
 const SECRET = "test-cron-secret-not-real";
@@ -42,6 +53,11 @@ const routes = {
   "link-resync": { get: linkResyncGet, job: jobs.resyncImportedEvents, result: { checked: 2, changed: 1, unchanged: 1, failed: 0 } },
   "account-deletion": { get: accountDeletionGet, job: jobs.hardDeleteDueAccounts, result: { due: 2, deleted: 2, failed: 0 } },
   reminders: { get: remindersGet, job: jobs.enqueueDueReminders, result: undefined },
+  digest: {
+    get: digestGet,
+    job: jobs.sendWeeklyDigests,
+    result: { scanned: 5, due: 1, sent: 1, skippedDisabled: 0, skippedAlreadySent: 0, heldForQuietHours: 0, skippedNoCommunity: 0 },
+  },
 } as const;
 
 function request(path: string, authorization?: string): Request {

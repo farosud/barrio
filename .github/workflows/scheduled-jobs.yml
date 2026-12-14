@@ -31,7 +31,7 @@ jobs:
             exit 1
           fi
           failed=0
-          for job in reminders push waves no-shows link-resync account-deletion; do
+          for job in reminders push waves no-shows link-resync digest account-deletion; do
             code=$(curl -sS --max-time 90 -o "$RUNNER_TEMP/out.json" -w '%{http_code}' \
               -H "Authorization: Bearer $CRON_SECRET" \
               -H "x-vercel-protection-bypass: $BYPASS_SECRET" \
