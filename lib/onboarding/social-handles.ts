@@ -72,7 +72,12 @@ export function normalizeSocialHandle(network: SocialNetwork, raw: string): Norm
         ? /^[a-z0-9_]{1,15}$/i.test(value)
         : /^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(value);
 
-  if (!isValid) return { value: "", error: GENERIC_ERROR };
+  if (!isValid) {
+    if (network === "x" && /^[a-z0-9_]+$/i.test(value) && value.length > 15) {
+      return { value: "", error: "los usuarios de X tienen hasta 15 caracteres. revisá que sea el tuyo." };
+    }
+    return { value: "", error: GENERIC_ERROR };
+  }
 
   return { value, error: null };
 }

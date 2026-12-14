@@ -7,7 +7,7 @@ test("a member can sign out from their profile and is sent back to the welcome s
   await page.goto("/profile");
   await page.getByRole("button", { name: "cerrar sesión" }).click();
   await page.waitForURL(/\/welcome/);
-  await expect(page.getByRole("heading", { name: "bienvenido a barrio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "tu comunidad, fuera de la pantalla" })).toBeVisible();
 
   // The session is gone: a protected page bounces back to the welcome screen.
   await page.goto("/c/faro");

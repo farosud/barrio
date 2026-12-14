@@ -1,7 +1,6 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { ChipInput } from "@/components/ui/chip-checkbox";
 import { TextField } from "@/components/ui/text-field";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingGroup, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveCityAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { CITIES } from "@/lib/onboarding/taxonomy";
@@ -21,11 +20,12 @@ export default async function CityStepPage() {
       subtitle="para mostrarte planes cerca. el barrio es opcional."
       backHref="/onboarding/format"
     >
-      <form action={saveCityAction} className="space-y-6">
-        <div className="flex flex-wrap gap-2">
+      <OnboardingForm action={saveCityAction}>
+        <OnboardingGroup>
           {CITIES.map((city) => (
             <ChipInput
               key={city}
+              size="lg"
               type="radio"
               name="city"
               value={city}
@@ -33,17 +33,14 @@ export default async function CityStepPage() {
               defaultChecked={profilePrivate?.city === city}
             />
           ))}
-        </div>
+        </OnboardingGroup>
         <TextField
           label="barrio (opcional)"
           name="barrio"
           placeholder="ej. quinta sección"
           defaultValue={profilePrivate?.zones?.[0] ?? ""}
         />
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

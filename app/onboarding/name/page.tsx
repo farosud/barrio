@@ -1,6 +1,5 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { TextField } from "@/components/ui/text-field";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveNameAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { getProfile } from "@/lib/profile/service";
@@ -19,18 +18,16 @@ export default async function NameStepPage() {
       subtitle="así te van a ver en los planes. podés cambiarlo después."
       backHref={null}
     >
-      <form action={saveNameAction} className="space-y-6">
+      <OnboardingForm action={saveNameAction}>
         <TextField
           label="nombre o apodo"
           name="display_name"
           placeholder="ej. sofi"
           defaultValue={profile?.display_name ?? ""}
           maxLength={60}
+          autoComplete="nickname"
         />
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

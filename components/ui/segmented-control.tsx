@@ -12,7 +12,7 @@ export function SegmentedControl({ items, active, label }: { items: SegmentedIte
             <span
               key={item.key}
               aria-current="page"
-              className="inline-flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-white px-4 text-sm font-semibold text-bg-base"
+              className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-white px-4 text-sm font-semibold text-bg-base"
             >
               {item.label}
             </span>
@@ -20,7 +20,7 @@ export function SegmentedControl({ items, active, label }: { items: SegmentedIte
             <Link
               key={item.key}
               href={item.href}
-              className="inline-flex h-9 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-sm text-text-muted transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+              className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-sm text-text-muted transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
             >
               {item.label}
             </Link>
