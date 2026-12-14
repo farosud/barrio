@@ -19,7 +19,7 @@ export default async function CityStepPage() {
       step="city"
       title="¿dónde andás?"
       subtitle="para mostrarte planes cerca. el barrio es opcional."
-      backHref="/onboarding/interests"
+      backHref="/onboarding/format"
     >
       <form action={saveCityAction} className="space-y-6">
         <div className="flex flex-wrap gap-2">

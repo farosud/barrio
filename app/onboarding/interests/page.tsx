@@ -19,7 +19,7 @@ export default async function InterestsStepPage() {
       step="interests"
       title="¿qué te gusta hacer?"
       subtitle="elegí todo lo que quieras. con esto armamos tus sugerencias, y siempre te decimos por qué."
-      backHref={null}
+      backHref="/onboarding/status"
     >
       <form action={saveInterestsAction} className="space-y-6">
         <div className="flex flex-wrap gap-2">
