@@ -46,7 +46,7 @@ export default async function PanelInvitesPage({ params, searchParams }: Invites
               <p className="font-mono text-sm text-text-primary">{invite.code}</p>
               <p className="text-sm text-text-muted">{inviteStatusLabel(invite, now)}</p>
               <p className="text-xs text-text-muted">
-                de {nameById.get(invite.createdBy) ?? "alguien que ya no está"} · {formatPanelDate(invite.createdAt, ctx.communityTimeZone)}
+                de {(invite.createdBy ? nameById.get(invite.createdBy) : null) ?? "alguien que ya no está"} · {formatPanelDate(invite.createdAt, ctx.communityTimeZone)}
               </p>
               {status !== "revoked" ? (
                 <div className="space-y-2">
