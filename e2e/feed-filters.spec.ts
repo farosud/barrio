@@ -1,18 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { completeOnboarding } from "./helpers";
 
-/** Requests that would mean the feed page was fetched again (a navigation or an RSC payload for /c/faro). */
+/** Requests that would mean the feed page was fetched again (a document load or an RSC payload for /c/faro). */
 function trackFeedFetches(page: Page) {
   const fetches: string[] = [];
-  const navigations: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (url.pathname === "/c/faro") fetches.push(request.method() + " " + url.pathname + url.search);
   });
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) navigations.push(frame.url());
-  });
-  return { fetches, navigations };
+  return fetches;
 }
 
 const formatChip = (page: Page, label: string) => page.locator('nav[aria-label="formato"]').getByRole("button", { name: label, exact: true });
@@ -22,7 +18,11 @@ test("switching todos / presencial / online and days filters in the browser, wit
   await page.goto("/c/faro");
   await expect(formatChip(page, "todos")).toHaveAttribute("aria-current", "true");
 
-  const tracker = trackFeedFetches(page);
+  const fetches = trackFeedFetches(page);
+  // A full navigation would replace the document; same-document URL updates (pushState) keep it.
+  await page.evaluate(() => {
+    (window as unknown as { __feedDocMarker?: string }).__feedDocMarker = "same-document";
+  });
 
   await formatChip(page, "online").click();
   await expect(page).toHaveURL(/\/c\/faro\?format=online$/);
@@ -53,8 +53,8 @@ test("switching todos / presencial / online and days filters in the browser, wit
 
   // Let any late prefetch or refresh show up before checking.
   await page.waitForTimeout(1000);
-  expect(tracker.fetches).toEqual([]);
-  expect(tracker.navigations).toEqual([]);
+  expect(fetches).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { __feedDocMarker?: string }).__feedDocMarker)).toBe("same-document");
 });
 
 test("a ?format= deep link renders filtered on first load", async ({ page }) => {
