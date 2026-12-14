@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SELECT_CLASS } from "@/components/ui/select";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/text-field";
@@ -24,8 +25,6 @@ type MembersPageProps = {
   searchParams: Promise<{ q?: string; ok?: string; error?: string }>;
 };
 
-const SELECT_CLASS =
-  "h-12 w-full rounded-xl border border-white/10 bg-bg-sheet px-4 text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-warm";
 
 function MemberCard(props: {
   member: PanelMember;

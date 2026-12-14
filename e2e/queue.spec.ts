@@ -6,7 +6,7 @@ import { joinFaroAndVerify, promoteToOrganizer } from "./helpers";
 // so every assertion/action below is scoped to the right card rather than
 // to the page as a whole.
 function queueCard(page: Page, title: string) {
-  return page.locator(".rounded-2xl.bg-bg-card").filter({ hasText: title });
+  return page.locator('[data-slot="card"]').filter({ hasText: title });
 }
 
 /** Proposes a workshop (always pending approval for a plain member) and returns its event detail URL. */

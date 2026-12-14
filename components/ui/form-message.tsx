@@ -2,10 +2,13 @@
 // kept as its own small component so onboarding and profile pages don't
 // have to import from the auth feature to show an inline message.
 
+export const ERROR_MESSAGE_CLASS = "rounded-2xl border border-warning-line bg-warning-surface px-4 py-3 text-sm text-warning";
+export const NOTICE_MESSAGE_CLASS = "rounded-2xl bg-success-surface px-4 py-3 text-sm text-success";
+
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-xl bg-warning-surface px-3 py-2 text-sm text-warning">
+    <p role="alert" className={ERROR_MESSAGE_CLASS}>
       {message}
     </p>
   );
@@ -14,7 +17,7 @@ export function FormError({ message }: { message: string | null }) {
 export function FormNotice({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="status" className="rounded-xl bg-success-surface px-3 py-2 text-sm text-success">
+    <p role="status" className={NOTICE_MESSAGE_CLASS}>
       {message}
     </p>
   );

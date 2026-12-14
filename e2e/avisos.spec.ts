@@ -160,7 +160,7 @@ test("the proposer gets a notice when an organizer approves their plan", async (
 
   await organizerPage.goto("/c/faro/queue");
   await organizerPage
-    .locator(".rounded-2xl.bg-bg-card")
+    .locator('[data-slot="card"]')
     .filter({ hasText: "taller de avisos e2e" })
     .getByRole("button", { name: "aprobar" })
     .click();

@@ -121,14 +121,14 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                       className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
                       rows={2}
                     />
-                    <div className="flex gap-2">
-                      <SubmitButton formAction={declineProposalAction} variant="secondary" className="flex-1">
+                    <div className="grid grid-cols-3 gap-2">
+                      <SubmitButton formAction={declineProposalAction} variant="secondary" size="md" className="min-w-0 px-2">
                         rechazar
                       </SubmitButton>
-                      <SubmitButton formAction={requestChangesAction} variant="secondary" className="flex-[1.2]">
+                      <SubmitButton formAction={requestChangesAction} variant="secondary" size="md" className="min-w-0 px-2 leading-tight">
                         pedir cambios
                       </SubmitButton>
-                      <SubmitButton formAction={approveProposalAction} variant="primary" className="flex-1">
+                      <SubmitButton formAction={approveProposalAction} variant="primary" size="md" className="min-w-0 px-2">
                         aprobar
                       </SubmitButton>
                     </div>
