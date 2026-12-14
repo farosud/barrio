@@ -38,6 +38,7 @@ import { isUuid } from "@/lib/events/ids";
 import { hideFromFeedAction } from "@/lib/feed/hide-actions";
 import { lessOfTypeAction } from "@/lib/feed/less-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
+import { AnnounceJump } from "@/components/events/announce-jump";
 import { CohostsSection } from "@/components/events/cohosts-section";
 import { getHostSummary } from "@/lib/events/host-summary";
 import { SeriesSection } from "@/components/events/series-section";
@@ -696,9 +697,9 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                     check-in
                   </Link>
                   {canSendAnnouncement ? (
-                    <a href="#avisos" className={buttonClassName("secondary", "sm", "min-h-11 w-full whitespace-nowrap border border-line-strong bg-white/8")}>
+                    <AnnounceJump className={buttonClassName("secondary", "sm", "min-h-11 w-full whitespace-nowrap border border-line-strong bg-white/8")}>
                       mandar un aviso
-                    </a>
+                    </AnnounceJump>
                   ) : null}
                 </div>
               </div>

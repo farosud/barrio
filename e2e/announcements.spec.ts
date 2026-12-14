@@ -103,6 +103,18 @@ test("a host announces, and a going guest sees it on the event page and in /avis
   await guestContext.close();
 });
 
+test("'mandar un aviso' in tu plan opens the compose form", async ({ page }) => {
+  await joinFaroAndVerify(page, "aviso-jump-host");
+  const eventUrl = await proposeCasualMeetup(page, "asado e2e salto al aviso");
+
+  await page.goto(eventUrl);
+  const textbox = page.getByLabel("aviso para quienes van o quizás van");
+  await expect(textbox).toBeHidden();
+  await page.getByRole("link", { name: "mandar un aviso" }).click();
+  await expect(textbox).toBeVisible();
+  await expect(textbox).toBeFocused();
+});
+
 test("a member who does not manage the plan sees no compose form and no announcements", async ({ browser }) => {
   const hostContext = await browser.newContext();
   const hostPage = await hostContext.newPage();
