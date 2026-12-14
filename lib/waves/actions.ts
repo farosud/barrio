@@ -11,7 +11,7 @@ import {
   rescheduleWave,
   waitForWave,
 } from "./service";
-import { parseCreateWaveForm, parseOpensAt, WAVE_DATABASE_MESSAGES, WAVE_FORM_ERROR_MESSAGES } from "./validation";
+import { parseCreateWaveForm, readOpensAt, WAVE_DATABASE_MESSAGES, WAVE_FORM_ERROR_MESSAGES } from "./validation";
 
 function text(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "").trim();
@@ -55,7 +55,7 @@ export async function rescheduleWaveAction(formData: FormData): Promise<void> {
   const slug = text(formData, "slug");
   const supabase = await requireUser();
 
-  const opensAt = parseOpensAt(formData.get("opens_at"));
+  const opensAt = readOpensAt(formData);
   if (!opensAt.ok) return back(slug, `msg=${encodeURIComponent(WAVE_FORM_ERROR_MESSAGES.date)}`);
 
   try {
