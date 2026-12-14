@@ -14,6 +14,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { StickyCta } from "@/components/ui/sticky-cta";
 import { FormError } from "@/components/ui/form-message";
 import { TextareaField } from "@/components/ui/textarea";
 import { TextField } from "@/components/ui/text-field";
@@ -260,11 +261,11 @@ export function CreateCommunityWizard() {
   if (done) {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     return (
-      <div className="flex flex-1 flex-col px-5 py-8">
-        <div className="mx-auto w-full max-w-sm space-y-5">
-          <div className="text-3xl text-success">✓</div>
-          <h1 className="text-title-2 lowercase">listo, tu comunidad está creada</h1>
-          <p className="text-text-muted">compartí el link de invitación para sumar gente.</p>
+      <div className="flex flex-1 flex-col px-[22px] pt-[max(32px,env(safe-area-inset-top))] pb-8">
+        <div className="space-y-5">
+          <div aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-success-surface text-2xl text-success">✓</div>
+          <h1 className="text-title-1 lowercase">listo, tu comunidad está creada</h1>
+          <p className="text-body text-text-sub">compartí el link de invitación para sumar gente.</p>
 
           <Card className="space-y-2">
             <p className="text-sm font-semibold">invitación para miembros</p>
@@ -319,10 +320,12 @@ export function CreateCommunityWizard() {
           {slugCheck.status === "taken" ? <FormError message={slugCheck.message} /> : null}
           {slugCheck.status === "invalid" ? <FormError message={slugCheck.message} /> : null}
         </div>
+        <StickyCta>
         <FormError message={stepError} />
         <Button type="button" variant="primary" className="w-full" onClick={() => void handleStep1Continue()}>
           seguir
         </Button>
+        </StickyCta>
       </CreateCommunityShell>
     );
   }
@@ -339,15 +342,17 @@ export function CreateCommunityWizard() {
               aria-label={PALETTE[key].label}
               aria-pressed={accentKey === key}
               onClick={() => setAccentKey(key)}
-              className={`h-12 w-full rounded-xl ${accentKey === key ? "ring-2 ring-white ring-offset-2 ring-offset-bg-card" : ""}`}
+              className={`h-14 w-full rounded-2xl ${accentKey === key ? "ring-2 ring-white ring-offset-2 ring-offset-bg-base" : ""}`}
               style={paletteGradientStyle(key)}
             />
           ))}
         </div>
+        <StickyCta>
         <FormError message={stepError} />
         <Button type="button" variant="primary" className="w-full" onClick={handleStep2Continue}>
           seguir
         </Button>
+        </StickyCta>
       </CreateCommunityShell>
     );
   }
@@ -360,18 +365,20 @@ export function CreateCommunityWizard() {
           {ACCESS_MODE_OPTIONS.map((option) => (
             <Card
               key={option.value}
-              className={`cursor-pointer p-3 ${accessMode === option.value ? "border border-white" : ""}`}
+              className={`cursor-pointer space-y-0.5 px-4 py-3.5 ${accessMode === option.value ? "border-white/70 bg-bg-raised" : ""}`}
               onClick={() => setAccessMode(option.value)}
             >
-              <p className="text-sm font-semibold">{option.label}</p>
-              <p className="text-xs text-text-muted">{option.hint}</p>
+              <p className="text-[16px] font-semibold">{option.label}</p>
+              <p className="text-meta text-text-sub">{option.hint}</p>
             </Card>
           ))}
         </div>
+        <StickyCta>
         <FormError message={stepError} />
         <Button type="button" variant="primary" className="w-full" onClick={handleStep3Continue}>
           seguir
         </Button>
+        </StickyCta>
       </CreateCommunityShell>
     );
   }
@@ -391,10 +398,12 @@ export function CreateCommunityWizard() {
             ? "podés generar links de organizador más adelante."
             : `se generan ${organizerInvites} link${organizerInvites > 1 ? "s" : ""} de un solo uso, listos para compartir.`}
         </p>
+        <StickyCta>
         <FormError message={stepError} />
         <Button type="button" variant="primary" className="w-full" onClick={handleStep4Continue}>
           seguir
         </Button>
+        </StickyCta>
       </CreateCommunityShell>
     );
   }
@@ -410,11 +419,13 @@ export function CreateCommunityWizard() {
       <p className="text-right text-xs text-text-muted">
         {rules.length} / {MAX_RULES_LENGTH}
       </p>
+      <StickyCta>
       <FormError message={stepError} />
       <FormError message={submitError} />
       <Button type="button" variant="primary" className="w-full" onClick={handleSubmit} disabled={submitting}>
         {submitting ? "creando..." : "crear comunidad"}
       </Button>
+      </StickyCta>
     </CreateCommunityShell>
   );
 }
