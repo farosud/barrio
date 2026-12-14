@@ -156,7 +156,7 @@ export default async function InboxPage() {
         )}
       </main>
 
-      <MemberTabBar communitySlug={communitySlug} />
+      <MemberTabBar active="avisos" communitySlug={communitySlug} />
     </div>
   );
 }

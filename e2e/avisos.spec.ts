@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createPlanByAnotherMember, createPublishedGoingEvent, insertNotice, joinFaroAndVerify, promoteToOrganizer } from "./helpers";
 
-// Ticket 021: the in-app inbox at /avisos, the unread badge on the "vos"
+// Ticket 021: the in-app inbox at /avisos, the unread badge on the "avisos"
 // tab and the feed's bell, mark as read (one / all), and the per-type "en
 // la app" switch in /profile/notifications.
 
@@ -14,7 +14,7 @@ test("a member gets a notice, sees the badge, opens the plan from /avisos, marks
 
   // Nothing yet: no badge, plain labels, an empty inbox.
   await page.goto("/c/faro");
-  await expect(page.getByRole("link", { name: "avisos", exact: true })).toBeVisible();
+  await expect(page.getByTestId("inbox-bell")).toBeVisible();
   await expect(page.getByTestId("unread-badge")).toHaveCount(0);
 
   // A real notice from a real producer: RSVPing "voy" writes rsvp_confirmation (set_rsvp).
@@ -27,10 +27,10 @@ test("a member gets a notice, sees the badge, opens the plan from /avisos, marks
 
   // The badge: on the "vos" tab and on the feed's bell.
   await page.goto("/c/faro");
-  await expect(page.getByRole("link", { name: "vos, 1 aviso sin leer", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "navegación principal" }).getByRole("link", { name: "avisos, 1 aviso sin leer", exact: true })).toBeVisible();
   await expect(page.getByTestId("unread-badge")).toHaveText("1");
 
-  await page.getByRole("link", { name: "avisos, 1 aviso sin leer", exact: true }).click();
+  await page.getByTestId("inbox-bell").click();
   await page.waitForURL(/\/avisos$/);
   await expect(page.getByRole("heading", { name: "avisos", exact: true })).toBeVisible();
   await expect(page.getByTestId("inbox-unread-summary")).toHaveText("tenés 1 aviso sin leer.");
@@ -52,10 +52,10 @@ test("a member gets a notice, sees the badge, opens the plan from /avisos, marks
   await expect(rsvpNotice).toHaveAttribute("data-unread", "false");
   await expect(rsvpNotice.getByRole("button", { name: "marcar como leído" })).toHaveCount(0);
   await expect(page.getByTestId("unread-badge")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "vos", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "navegación principal" }).getByRole("link", { name: "avisos", exact: true })).toBeVisible();
 
   await page.goto("/c/faro");
-  await expect(page.getByRole("link", { name: "avisos", exact: true })).toBeVisible();
+  await expect(page.getByTestId("inbox-bell")).toBeVisible();
   await expect(page.getByTestId("bell-badge")).toHaveCount(0);
 });
 
@@ -75,7 +75,7 @@ test("marcar todos como leídos clears every unread notice, and a notice whose p
   await page.goto("/avisos");
   await expect(page.getByTestId("inbox-unread-summary")).toHaveText("tenés 3 avisos sin leer.");
   await expect(page.locator('[data-testid="notice"][data-unread="true"]')).toHaveCount(3);
-  await expect(page.getByRole("link", { name: "vos, 3 avisos sin leer", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "navegación principal" }).getByRole("link", { name: "avisos, 3 avisos sin leer", exact: true })).toBeVisible();
 
   await expect(notice(page, '"plan con cambios e2e" cambió').getByRole("link", { name: "ver el plan" })).toHaveAttribute(
     "href",
@@ -122,7 +122,7 @@ test("switching a type off in settings hides it from the inbox and the badge, an
   await expect(page.getByTestId("inbox-unread-summary")).toHaveText("tenés 1 aviso sin leer.");
   await expect(notice(page, "falta un día para")).toHaveCount(0);
   await expect(notice(page, '"plan de ajustes e2e" cambió')).toHaveCount(1);
-  await expect(page.getByRole("link", { name: "vos, 1 aviso sin leer", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "navegación principal" }).getByRole("link", { name: "avisos, 1 aviso sin leer", exact: true })).toBeVisible();
 
   // Back on: the notice was only hidden, never deleted.
   await page.goto("/profile/notifications");
@@ -166,7 +166,7 @@ test("the proposer gets a notice when an organizer approves their plan", async (
   const approved = notice(proposerPage, 'aprobaron tu plan "taller de avisos e2e"');
   await expect(approved).toHaveAttribute("data-unread", "true");
   await expect(approved).toContainText("ya está publicado.");
-  await expect(proposerPage.getByRole("link", { name: "vos, 1 aviso sin leer", exact: true })).toBeVisible();
+  await expect(proposerPage.getByRole("navigation", { name: "navegación principal" }).getByRole("link", { name: "avisos, 1 aviso sin leer", exact: true })).toBeVisible();
 
   await approved.getByRole("link", { name: "ver el plan" }).click();
   await proposerPage.waitForURL(/\/c\/faro\/events\//);

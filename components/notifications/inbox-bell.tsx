@@ -12,6 +12,7 @@ export function InboxBell({ unreadCount = 0, className = "" }: { unreadCount?: n
   return (
     <Link
       href="/avisos"
+      data-testid="inbox-bell"
       aria-label={badge ? `avisos, ${unreadLabel(unreadCount)}` : "avisos"}
       className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-bg-card text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none ${className}`}
     >
