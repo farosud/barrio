@@ -44,6 +44,8 @@ test("a host edits a plan, then cancels it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible();
 
   // Cancel: confirmation plus an optional note.
+  // Secondary actions live in the plan's "más opciones" sheet (design-04).
+  await page.getByRole("button", { name: "más opciones" }).click();
   await page.getByText("cancelar plan", { exact: true }).click();
   await page.getByPlaceholder("nota para quienes se anotaron (opcional)").fill("se canceló por lluvia");
   await page.getByRole("button", { name: "sí, cancelar plan" }).click();
@@ -83,6 +85,8 @@ test("an RSVP'd member sees cancelado after the host cancels the plan", async ({
   await expect(attendeePage.getByText("voy ✓")).toBeVisible();
 
   await hostPage.goto(eventUrl);
+  // Secondary actions live in the plan's "más opciones" sheet (design-04).
+  await hostPage.getByRole("button", { name: "más opciones" }).click();
   await hostPage.getByText("cancelar plan", { exact: true }).click();
   await hostPage.getByRole("button", { name: "sí, cancelar plan" }).click();
   await hostPage.waitForURL(/[?&]cancelled=1/);

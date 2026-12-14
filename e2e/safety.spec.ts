@@ -83,6 +83,8 @@ test("report a person from the member profile page shows up in mis reportes", as
   await joinFaroAndVerify(reporterPage, "safety-reporter");
   await reporterPage.goto(eventUrl);
 
+  // Secondary actions live in the plan's "más opciones" sheet (design-04).
+  await reporterPage.getByRole("button", { name: "más opciones" }).click();
   await reporterPage.getByText("reportar o bloquear a quien organiza", { exact: true }).click();
   await reporterPage.getByRole("radio", { name: "acoso" }).check();
   await reporterPage.getByRole("button", { name: "reportar a quien organiza" }).click();

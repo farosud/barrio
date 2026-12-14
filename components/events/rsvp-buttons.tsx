@@ -80,7 +80,7 @@ export function RsvpButtons({ eventId, initialStatus, maxPeople, initialGoingCou
         </Button>
         <Button
           type="button"
-          variant={status === "going" || status === "waitlist" ? "primary" : "secondary"}
+          variant="primary"
           disabled={submitting}
           onClick={() => choose("going")}
           className="flex-[2]"
