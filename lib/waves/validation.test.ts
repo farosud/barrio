@@ -6,6 +6,8 @@ import {
   normalizeCohortTag,
   parseCreateWaveForm,
   parseOpensAt,
+  parseOpensOn,
+  readOpensAt,
   WAVE_LINK_MESSAGES,
   WAIT_OUTCOMES,
 } from "./validation";
@@ -42,6 +44,44 @@ describe("parseOpensAt", () => {
 
   it.each(["mañana", "2026-12-20", "2026-13-40T10:00", "2026-12-20T25:00"])("rejects %j", (raw) => {
     expect(parseOpensAt(raw)).toEqual({ ok: false });
+  });
+});
+
+describe("parseOpensOn", () => {
+  const now = new Date("2026-12-14T12:00:00Z"); // 09:00 in Mendoza
+
+  it("reads empty fields as no date", () => {
+    expect(parseOpensOn("", "")).toEqual({ ok: true, value: null });
+    expect(parseOpensOn(undefined, undefined)).toEqual({ ok: true, value: null });
+  });
+
+  it("reads dd/mm and 24-hour hh:mm as Argentina time", () => {
+    expect(parseOpensOn("20/12", "18:30", now)).toEqual({ ok: true, value: "2026-12-20T21:30:00.000Z" });
+    expect(parseOpensOn("5/1/2027", "9:05", now)).toEqual({ ok: true, value: "2027-01-05T12:05:00.000Z" });
+  });
+
+  it("without a year, a day that already passed this year means next year", () => {
+    expect(parseOpensOn("01/03", "10:00", now)).toEqual({ ok: true, value: "2027-03-01T13:00:00.000Z" });
+  });
+
+  it.each([
+    ["12/20", "10:00"],
+    ["31/02", "10:00"],
+    ["20/12", "24:00"],
+    ["20/12", "6 pm"],
+    ["20/12", ""],
+    ["", "10:00"],
+    ["mañana", "10:00"],
+  ])("rejects %j %j", (day, time) => {
+    expect(parseOpensOn(day, time, now)).toEqual({ ok: false });
+  });
+});
+
+describe("readOpensAt", () => {
+  it("uses the day and time fields, or the older single value", () => {
+    expect(readOpensAt(form({ opens_on: "20/12/2030", opens_time: "18:30" }))).toEqual({ ok: true, value: "2030-12-20T21:30:00.000Z" });
+    expect(readOpensAt(form({ opens_at: "2030-12-20T18:30" }))).toEqual({ ok: true, value: "2030-12-20T21:30:00.000Z" });
+    expect(readOpensAt(form({}))).toEqual({ ok: true, value: null });
   });
 });
 
