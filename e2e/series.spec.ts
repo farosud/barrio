@@ -16,6 +16,12 @@ test("a host sees the series on a date's plan page and cancels the whole series"
 
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/events\//);
+  // Editing one date does not touch the others, and the form says so.
+  const planUrl = page.url();
+  await page.goto(planUrl + "/edit");
+  await expect(page.getByText("los cambios valen solo para esta fecha")).toBeVisible();
+  await page.goto(planUrl);
+
   const series = page.getByTestId("series");
   await expect(series.getByText("serie semanal · 8 fechas")).toBeVisible();
   // Closed at first so "tu plan" is not pushed down the page; the summary row opens the list of dates.

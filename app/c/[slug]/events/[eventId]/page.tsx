@@ -378,7 +378,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                     <input type="hidden" name="event_id" value={event.id} />
                     <input type="hidden" name="slug" value={slug} />
                     <p className="text-sm text-text-muted">
-                      esto cancela el plan para todos.{" "}
+                      {seriesDates.length > 1 ? "esto cancela solo esta fecha para todos; las otras de la serie siguen." : "esto cancela el plan para todos."}{" "}
                       {goingCount > 0 ? "ya hay " + goingCount + " " + (goingCount === 1 ? "persona anotada" : "personas anotadas") + " - les avisamos." : ""}
                     </p>
                     <textarea name="note" aria-label="nota para quienes se anotaron" placeholder="nota para quienes se anotaron (opcional)" className={FIELD_CLASS + " h-auto min-h-[88px] py-3"} />
