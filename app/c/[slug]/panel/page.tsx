@@ -1,6 +1,8 @@
-import Link from "next/link";
 import { PanelShell } from "@/components/panel/panel-shell";
-import { Card } from "@/components/ui/card";
+import { StatTile } from "@/components/panel/stat-tile";
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListRow } from "@/components/ui/list-row";
 import { listApprovalQueue } from "@/lib/approvals/service";
 import { requirePanelAccess } from "@/lib/panel/access";
 import { formatPanelDateTime, historyReason, historySentence } from "@/lib/panel/format";
@@ -21,9 +23,10 @@ type PanelPageProps = {
 };
 
 /**
- * Ticket 023: panel home for organizers and admins - the numbers that need
- * attention, links to the four tools (approvals already existed, ticket
- * 007), and the latest entries of the audit trail.
+ * Ticket 023 + design-08 (mockup 09): panel home for organizers and admins.
+ * Four stat tiles with the counts that matter, then one row per thing that
+ * needs a person, links to the two smaller tools, and the latest entries of
+ * the audit trail.
  */
 export default async function PanelHomePage({ params, searchParams }: PanelPageProps) {
   const { slug } = await params;
@@ -41,75 +44,136 @@ export default async function PanelHomePage({ params, searchParams }: PanelPageP
   const pendingRequests = requests.length;
   const openWaves = waves.filter((wave) => wave.status === "open").length;
   const scheduledWaves = waves.filter((wave) => wave.status === "scheduled").length;
+  const showRequests = settings?.accessMode === "request" || pendingRequests > 0;
   const base = `/c/${slug}/panel`;
 
   return (
     <PanelShell ctx={ctx} active="inicio" title="panel" ok={ok} error={error}>
       <div className="grid grid-cols-2 gap-3">
-        <Link href={`/c/${slug}/queue`}>
-          <Card className="space-y-1">
-            <p className="text-sm font-semibold">para aprobar</p>
-            <p className="text-xs text-text-muted" data-testid="pending-approvals">
-              {pendingApprovals === 0 ? "nada esperando tu OK" : plural(pendingApprovals, "plan esperando tu OK", "planes esperando tu OK")}
-            </p>
-          </Card>
-        </Link>
-        <Link href={`${base}/reportes`}>
-          <Card className="space-y-1">
-            <p className="text-sm font-semibold">reportes</p>
-            <p className="text-xs text-text-muted" data-testid="open-reports">
-              {plural(counts.openReports, "abierto", "abiertos")}
-            </p>
-          </Card>
-        </Link>
-        <Link href={`${base}/miembros`}>
-          <Card className="space-y-1">
-            <p className="text-sm font-semibold">miembros</p>
-            <p className="text-xs text-text-muted">
-              {plural(counts.members, "persona", "personas")}
-              {counts.suspended > 0 ? " · " + plural(counts.suspended, "suspendida", "suspendidas") : ""}
-            </p>
-          </Card>
-        </Link>
-        <Link href={`${base}/invitaciones`}>
-          <Card className="space-y-1">
-            <p className="text-sm font-semibold">invitaciones</p>
-            <p className="text-xs text-text-muted">{plural(counts.activeInvites, "link activo", "links activos")}</p>
-          </Card>
-        </Link>
-        {settings?.accessMode === "request" || pendingRequests > 0 ? (
+        <StatTile
+          href={`/c/${slug}/queue`}
+          value={pendingApprovals}
+          label="para aprobar"
+          note={pendingApprovals === 0 ? "nada esperando tu OK" : pendingApprovals === 1 ? "plan esperando tu OK" : "planes esperando tu OK"}
+          attention={pendingApprovals > 0}
+          noteTestId="pending-approvals"
+        />
+        {showRequests ? (
           // Ticket 019's request queue (and the question admins set) lives at /solicitudes; the panel only links to it.
-          <Link href={`/c/${slug}/solicitudes`} className="col-span-2">
-            <Card className="space-y-1" data-testid="join-requests-link">
-              <p className="text-sm font-semibold">solicitudes de ingreso</p>
-              <p className="text-xs text-text-muted" data-testid="pending-requests">
-                {plural(pendingRequests, "pendiente", "pendientes")} · aprobá o rechazá a quienes piden entrar
-              </p>
-            </Card>
-          </Link>
+          <StatTile
+            href={`/c/${slug}/solicitudes`}
+            value={pendingRequests}
+            label="solicitudes"
+            note={pendingRequests === 0 ? "ninguna pendiente" : pendingRequests === 1 ? "pendiente" : "pendientes"}
+            attention={pendingRequests > 0}
+            noteTestId="pending-requests"
+            testId="join-requests-link"
+          />
         ) : null}
-        <Link href={`/c/${slug}/tandas`} className="col-span-2">
-          <Card className="space-y-1" data-testid="waves-link">
-            <p className="text-sm font-semibold">tandas</p>
-            <p className="text-xs text-text-muted" data-testid="wave-counts">
-              {waves.length === 0
-                ? "todavía no hay tandas"
-                : plural(openWaves, "abierta", "abiertas") + " · " + plural(scheduledWaves, "programada", "programadas")}
-            </p>
-          </Card>
-        </Link>
+        <StatTile
+          href={`/c/${slug}/tandas`}
+          value={waves.length}
+          label="tandas"
+          note={
+            waves.length === 0
+              ? "todavía no hay tandas"
+              : plural(openWaves, "abierta", "abiertas") + " · " + plural(scheduledWaves, "programada", "programadas")
+          }
+          noteTestId="wave-counts"
+          testId="waves-link"
+        />
+        <StatTile
+          href={`${base}/miembros`}
+          value={counts.members}
+          label="miembros"
+          note={counts.suspended > 0 ? plural(counts.suspended, "suspendida", "suspendidas") : "activos"}
+        />
+        {!showRequests ? (
+          <StatTile
+            href={`${base}/reportes`}
+            value={counts.openReports}
+            label="reportes"
+            note={counts.openReports === 1 ? "abierto" : "abiertos"}
+            attention={counts.openReports > 0}
+            noteTestId="open-reports"
+          />
+        ) : null}
       </div>
 
+      {pendingApprovals > 0 || pendingRequests > 0 || counts.openReports > 0 ? (
+        <section aria-label="para atender" className="space-y-1">
+          <h2 className="text-headline lowercase">para atender</h2>
+          <ul className="divide-y divide-line">
+            {pendingApprovals > 0 ? (
+              <li>
+                <ListRow
+                  title={plural(pendingApprovals, "plan espera aprobación", "planes esperan aprobación")}
+                  trailing={
+                    <ButtonLink href={`/c/${slug}/queue`} variant="primary" size="sm">
+                      revisar
+                    </ButtonLink>
+                  }
+                />
+              </li>
+            ) : null}
+            {pendingRequests > 0 ? (
+              <li>
+                <ListRow
+                  title={plural(pendingRequests, "persona pide entrar", "personas piden entrar")}
+                  trailing={
+                    <ButtonLink href={`/c/${slug}/solicitudes`} variant="secondary" size="sm">
+                      revisar
+                    </ButtonLink>
+                  }
+                />
+              </li>
+            ) : null}
+            {counts.openReports > 0 ? (
+              <li>
+                <ListRow
+                  title={plural(counts.openReports, "reporte abierto", "reportes abiertos")}
+                  trailing={
+                    <ButtonLink href={`${base}/reportes`} variant="secondary" size="sm">
+                      ver
+                    </ButtonLink>
+                  }
+                />
+              </li>
+            ) : null}
+          </ul>
+        </section>
+      ) : null}
+
+      <ul className="divide-y divide-line">
+        {showRequests ? (
+          <li>
+            <ListRow
+              href={`${base}/reportes`}
+              title="reportes"
+              meta={<span data-testid="open-reports">{plural(counts.openReports, "abierto", "abiertos")}</span>}
+            />
+          </li>
+        ) : null}
+        <li>
+          <ListRow href={`${base}/invitaciones`} title="invitaciones" meta={plural(counts.activeInvites, "link activo", "links activos")} />
+        </li>
+      </ul>
+
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold lowercase">últimos movimientos</h2>
-        {history.length === 0 ? <p className="text-sm text-text-muted">todavía no hubo movimientos.</p> : null}
-        {history.map((entry) => (
-          <Card key={`${entry.kind}-${entry.entryId}`} className="space-y-1">
-            <p className="text-sm text-text-primary">{historySentence(entry)}</p>
-            {historyReason(entry) ? <p className="text-xs text-text-muted">{historyReason(entry)}</p> : null}
-            <p className="text-xs text-text-muted">{formatPanelDateTime(entry.createdAt, ctx.communityTimeZone)}</p>
-          </Card>
-        ))}
+        <h2 className="text-headline lowercase">últimos movimientos</h2>
+        {history.length === 0 ? (
+          <EmptyState title="todavía no hubo movimientos" description="los cambios de rol, suspensiones y ajustes van a aparecer acá." />
+        ) : (
+          <ul className="divide-y divide-line">
+            {history.map((entry) => (
+              <li key={`${entry.kind}-${entry.entryId}`} className="space-y-0.5 py-3">
+                <p className="text-body text-text-primary">{historySentence(entry)}</p>
+                {historyReason(entry) ? <p className="text-meta text-text-sub">{historyReason(entry)}</p> : null}
+                <p className="text-meta text-text-muted">{formatPanelDateTime(entry.createdAt, ctx.communityTimeZone)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </PanelShell>
   );
