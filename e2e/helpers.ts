@@ -65,6 +65,33 @@ export async function promoteToOrganizer(email: string, communitySlug: string): 
 }
 
 /**
+ * P0 gap (community export): the export route and the ajustes section are
+ * admin-only, organizers excluded - same reasoning as promoteToOrganizer
+ * above (every browser sign-up/invite path only ever creates a plain
+ * member), one step further since this needs admin specifically.
+ */
+export async function promoteToAdmin(email: string, communitySlug: string): Promise<void> {
+  const connectionString = process.env.SUPABASE_DB_URL;
+  if (!connectionString) {
+    throw new Error("Missing SUPABASE_DB_URL - run via `pnpm test:e2e`, not playwright directly.");
+  }
+  const client = new PgClient({ connectionString });
+  await client.connect();
+  try {
+    await client.query(
+      `update public.memberships m
+         set role = 'admin'
+         from auth.users u, public.communities c
+        where m.user_id = u.id and m.community_id = c.id
+          and u.email = $1 and c.slug = $2`,
+      [email, communitySlug],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/**
  * Ticket 009: feedback only opens once a plan has ended, and the propose
  * form only ever accepts a future date/time (lib/events/validation.ts) -
  * there is no way to create an already-ended plan through the UI. Same

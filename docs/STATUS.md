@@ -205,7 +205,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Invite limits per month (3.5) | missing | Any member can create unlimited invite links. The spec allows 5 per month for members and 20 for trusted hosts. |
 | Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No age minimum or cover upload. |
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
-| Data export (3.5) | partial | "Descargar mis datos" built (#57). No community export for admins yet. |
+| Data export (3.5) | built | "Descargar mis datos" built (#57). Full community export (members/attendance/feedback CSVs, admin-only) built on `feat/community-export` (ticket `p0g-12-community-export.md`, not merged, no PR yet). |
 | Account deletion with 14-day grace (3.1) | built (`feat/account-deletion`, ticket p0g-11) | "eliminar mi cuenta" (perfil → confirm screen) sets a 14-day grace, hidden from other members meanwhile; signing back in restores it automatically ("¡ey! recuperamos tu cuenta"), or an explicit "cancelar eliminación" button; an hourly job hard-deletes profile/onboarding/agent/social/token/push data after 14 days, keeping RSVPs and hosted events anonymized. Known gap: a few other FKs into `users` (role changes, invites, approvals, reports...) have no delete action yet, so an account with that kind of history would fail to hard-delete - see the ticket. |
 | Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
 | Onboarding (3.2) | built (P0G-11, branch `feat/onboarding-full`, not merged) | All 9 screens now exist (name, status, interests, goals, format, city, availability, socials, agent paste, organize), one question per screen, in a single ordered step list Emi can trim or reorder later. The review card ("esto entendimos de vos") shows every saved answer as an editable, removable chip, and the flow ends on 3 first-week picks pulled from the member's own ranked weekly feed, each with "voy" or "ahora no". Voice input stays out of scope by decision. Personal-data stripping is still regex only (no name or model pass, unchanged from ticket 004). |
@@ -216,7 +216,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Account security (3.1) | decided for P0 | No 2FA in P0 and reset links stay at 15 minutes, by decision (13 Dec). Still no device and session list, no 5-failure cooldown, and no breached-password check (that needs Supabase Pro, skipped to stay free). |
 | Platform admin basics (2, 3.22) | missing | No staff role, health overview or moderation console. |
 | Roles and permissions screen (2, mockup 11) | differs from spec | Permissions are fixed by decision (brief). Roles change from panel > miembros. |
-| Community admin (2) | partial | Ajustes has the description and rules. No cover or accent colour, no integrations, no data export. |
+| Community admin (2) | partial | Ajustes has the description and rules. No cover or accent colour, no integrations. Data export now built (see the "Data export" row above). |
 | Safety: emergency info, "necesito ayuda" (2, 3.16) | missing | No emergency info screen and no help button on the event. |
 | Google sign-in (3.1) | partial | Built but off until Emi provides OAuth keys. |
 
