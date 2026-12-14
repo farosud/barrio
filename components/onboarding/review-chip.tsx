@@ -8,7 +8,7 @@ export function ReviewChipButton({ chip }: { chip: ReviewChip }) {
     <form action={removeReviewItemAction} className="inline-block">
       <input type="hidden" name="category" value={chip.category} />
       {chip.value ? <input type="hidden" name="value" value={chip.value} /> : null}
-      <Chip type="submit" selected className="h-11 px-5 text-[15px]" aria-label={`quitar ${chip.label}`} title="tocá para sacarla">
+      <Chip type="submit" selected className="h-11 px-5 text-row" aria-label={`quitar ${chip.label}`} title="tocá para sacarla">
         {chip.label} ×
       </Chip>
     </form>

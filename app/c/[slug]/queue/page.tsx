@@ -44,7 +44,7 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
       <div className="flex flex-1 flex-col">
         <BackBar href={`/c/${slug}/panel`} />
         <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
-          <h1 className="text-title-2 lowercase">para aprobar</h1>
+          <h1 className="text-title-detail lowercase">para aprobar</h1>
           <Card className="space-y-2">
             <p className="text-text-primary">
               esta cola es solo para organizadores y admins. ahora sos {roleLabel(ctx.role)}.
@@ -65,8 +65,8 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
       <BackBar href={`/c/${slug}/panel`} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="text-title-1 lowercase">para aprobar</h1>
-          <p className="text-headline text-text-sub" aria-label={`${queue.length} en la cola`}>
+          <h1 className="text-title lowercase">para aprobar</h1>
+          <p className="text-heading text-text-secondary" aria-label={`${queue.length} en la cola`}>
             {queue.length}
           </p>
         </div>
@@ -108,12 +108,12 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                   <div className="flex items-start gap-3.5">
                     <Avatar name={EVENT_TYPE_LABELS[item.type]} seed={item.type} size={56} shape="tile" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-headline leading-snug break-words">
+                      <p className="text-heading break-words">
                         <Link href={`/c/${slug}/events/${item.eventId}`} className="relative underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline">
                           {item.title}
                         </Link>
                       </p>
-                      <p className="text-meta text-text-sub">
+                      <p className="text-caption text-text-tertiary">
                         {formatDay(startDate, ctx.communityTimeZone, { day: "numeric", month: "long" })} ·{" "}
                         {formatClock(startDate, ctx.communityTimeZone)} ·{" "}
                         {LOCATION_TYPE_LABELS[item.locationType]} · {item.maxPeople} cupos
@@ -121,22 +121,22 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                     </div>
                   </div>
                   {item.description ? (
-                    <p className="text-sm whitespace-pre-line text-text-primary" data-testid="queue-description">
+                    <p className="text-secondary whitespace-pre-line text-text-primary" data-testid="queue-description">
                       {item.description}
                     </p>
                   ) : (
-                    <p className="text-sm text-text-muted">sin descripción.</p>
+                    <p className="text-secondary text-text-secondary">sin descripción.</p>
                   )}
-                  <dl className="space-y-1 text-sm">
+                  <dl className="space-y-1 text-secondary">
                     <div className="flex gap-2">
-                      <dt className="text-text-muted">lugar</dt>
+                      <dt className="text-text-tertiary">lugar</dt>
                       <dd className="text-text-primary" data-testid="queue-place">
                         {[item.address, item.zone].filter(Boolean).join(" · ") || (item.locationType === "online" ? "online" : "sin lugar todavía")}
                       </dd>
                     </div>
                     {httpUrlOrNull(item.linkUrl) ? (
                       <div className="flex gap-2">
-                        <dt className="text-text-muted">link</dt>
+                        <dt className="text-text-tertiary">link</dt>
                         <dd className="min-w-0 break-all">
                           <a href={httpUrlOrNull(item.linkUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-highlight underline">
                             {linkLabel(item.linkUrl)}
@@ -145,14 +145,14 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                       </div>
                     ) : null}
                   </dl>
-                  <p className="text-sm text-text-primary">
+                  <p className="text-secondary text-text-primary">
                     propone{" "}
                     <Link href={`/c/${slug}/members/${item.hostId}`} className="font-semibold underline">
                       {memberLabel(item.hostDisplayName)}
                     </Link>
                     {item.hostRole ? ` · ${roleLabel(item.hostRole)}` : ""}
                   </p>
-                  <p className="text-sm text-warning">{whyLabel}</p>
+                  <p className="text-secondary text-warning">{whyLabel}</p>
 
                   <form className="space-y-2">
                     <input type="hidden" name="slug" value={slug} />
@@ -162,14 +162,14 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                       name="reason"
                       aria-label="nota para quien propuso"
                       placeholder="nota para quien propuso"
-                      className="field-sizing-content min-h-11 w-full resize-none rounded-field border border-line-strong bg-bg-base px-4 py-2.5 text-body text-text-primary placeholder:text-text-muted focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+                      className="field-sizing-content min-h-11 w-full resize-none rounded-field border border-line-strong bg-bg-base px-4 py-2.5 text-body text-text-primary placeholder:text-text-tertiary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
                       rows={1}
                       aria-invalid={noteMissing ? true : undefined}
                       aria-describedby={noteMissing ? `note-error-${item.eventId}` : undefined}
                     />
-                    <p className="text-meta text-text-muted">la nota es obligatoria para rechazar o pedir cambios.</p>
+                    <p className="text-caption text-text-tertiary">la nota es obligatoria para rechazar o pedir cambios.</p>
                     {noteMissing ? (
-                      <p id={`note-error-${item.eventId}`} role="alert" className="text-sm text-warning">
+                      <p id={`note-error-${item.eventId}`} role="alert" className="text-secondary text-warning">
                         {NOTE_REQUIRED_MESSAGE}
                       </p>
                     ) : null}

@@ -16,9 +16,6 @@
   /* Text greys (docs/design-spec): secondary for subtitles, descriptions and field labels; tertiary for section labels, captions, placeholders. */
   --text-secondary: #b4b4bb;
   --text-tertiary: #8f8f97;
-  /* Legacy names, removed once the type sweep lands. */
-  --text-sub: var(--text-secondary);
-  --text-muted: var(--text-tertiary);
   --accent-warm: #ff9a4d;
   --accent-reason: #ffb87a;
   --highlight: #ffd9a8;
@@ -47,8 +44,6 @@
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
-  --color-text-sub: var(--text-sub);
-  --color-text-muted: var(--text-muted);
   --color-accent-warm: var(--accent-warm);
   --color-accent-reason: var(--accent-reason);
   --color-highlight: var(--highlight);
@@ -157,28 +152,12 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* Legacy role names, removed once the type sweep lands. */
-@utility text-title-1 {
-  font-size: 32px;
-  line-height: 36px;
-  letter-spacing: -0.025em;
-  font-weight: 600;
-}
-@utility text-title-2 {
-  font-size: 26px;
-  line-height: 30px;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-}
-@utility text-headline {
-  font-size: 17px;
-  line-height: 22px;
-  letter-spacing: -0.01em;
-  font-weight: 600;
-}
-@utility text-meta {
-  font-size: 13px;
-  line-height: 17px;
+/* The wordmark: "barrio" on the welcome screen and the desktop sidebar. */
+@utility text-wordmark {
+  font-size: 22px;
+  line-height: 26px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
 }
 
 @layer base {

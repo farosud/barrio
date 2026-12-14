@@ -23,11 +23,11 @@ export function StatTile({ href, value, label, note, attention = false, classNam
       data-testid={testId}
       className={`flex min-h-[116px] flex-col justify-start gap-3 rounded-card border border-line bg-bg-card p-4 transition-colors hover:bg-bg-raised focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none active:scale-[0.99] motion-reduce:transition-none ${className}`}
     >
-      <span className="text-[34px] leading-none font-bold tracking-tight text-text-primary">{value}</span>
+      <span className="text-stat text-text-primary">{value}</span>
       <span className="block space-y-0.5">
-        <span className="block text-[15px] leading-tight font-medium text-text-primary">{label}</span>
+        <span className="block text-row text-text-primary">{label}</span>
         {note ? (
-          <span data-testid={noteTestId} className={`block text-meta leading-snug ${attention ? "text-accent-reason" : "text-text-muted"}`}>
+          <span data-testid={noteTestId} className={`block text-caption ${attention ? "text-accent-reason" : "text-text-tertiary"}`}>
             {note}
           </span>
         ) : null}

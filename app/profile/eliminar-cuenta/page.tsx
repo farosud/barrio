@@ -37,7 +37,7 @@ export default async function EliminarCuentaPage({ searchParams }: EliminarCuent
       <BackBar href={"/profile"} />
       <main className="flex-1 space-y-6 px-[22px] pt-2 pb-6">
         <header className="space-y-1">
-          <h1 className="text-title-1 lowercase">eliminar mi cuenta</h1>
+          <h1 className="text-title lowercase">eliminar mi cuenta</h1>
         </header>
 
         <FormError message={params.error ? "no pudimos pedir la eliminación. probá de nuevo." : null} />
@@ -54,7 +54,7 @@ export default async function EliminarCuentaPage({ searchParams }: EliminarCuent
             rsvps y los planes que organizaste quedan, pero anonimizados - y el texto de tu feedback también se
             borra (las calificaciones agregadas que ve quien organiza no cambian).
           </p>
-          <p className="text-sm text-text-muted">esto no se puede deshacer una vez pasados los {ACCOUNT_DELETION_GRACE_DAYS} días.</p>
+          <p className="text-secondary text-text-secondary">esto no se puede deshacer una vez pasados los {ACCOUNT_DELETION_GRACE_DAYS} días.</p>
         </Card>
 
         <div className="space-y-3">

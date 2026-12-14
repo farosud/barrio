@@ -53,11 +53,11 @@ export function RadioCardGroup<T extends string>({ label, options, value, onChan
             }`}
           >
             <span className="min-w-0">
-              <span id={labelId} className="block text-[15px] leading-snug font-semibold">
+              <span id={labelId} className="block text-row">
                 {option.label}
               </span>
               {option.hint ? (
-                <span id={hintId} className={`block text-xs leading-snug ${selected ? "text-bg-base/65" : "text-text-muted"}`}>
+                <span id={hintId} className={`block text-caption ${selected ? "text-bg-base/65" : "text-text-tertiary"}`}>
                   {option.hint}
                 </span>
               ) : null}

@@ -53,17 +53,17 @@ export default async function ReviewStepPage() {
     >
       <OnboardingPinned action={continueAfterReviewAction} cta="dale, seguir">
         {visibleSections.length === 0 ? (
-          <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-sub">
+          <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-secondary">
             no guardamos nada todavía - no hay drama, igual podés seguir y te mostramos planes populares de la comunidad.
           </p>
         ) : (
           visibleSections.map((section) => (
             <div key={section.id} className="space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-headline">{section.title}</p>
+                <p className="text-heading">{section.title}</p>
                 <Link
                   href={section.editHref}
-                  className="-mr-2 inline-flex min-h-11 items-center rounded-full px-3 text-[15px] text-text-sub transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+                  className="-mr-2 inline-flex min-h-11 items-center rounded-full px-3 text-label text-text-secondary transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
                 >
                   editar
                 </Link>

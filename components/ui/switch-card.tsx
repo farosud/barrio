@@ -19,8 +19,8 @@ export function SwitchCard({ title, hint, checked, onChange }: SwitchCardProps) 
   return (
     <Card className="flex cursor-pointer items-center justify-between gap-3 p-4" onClick={() => onChange(!checked)}>
       <div className="min-w-0">
-        <p className="text-[15px] font-semibold">{title}</p>
-        <p className="text-meta text-text-muted">{hint}</p>
+        <p className="text-row">{title}</p>
+        <p className="text-caption text-text-tertiary">{hint}</p>
       </div>
       <Toggle type="button" checked={checked} label={title} />
     </Card>

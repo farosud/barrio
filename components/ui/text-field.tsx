@@ -29,11 +29,11 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
           />
         </label>
         {error ? (
-          <p id={`${props.name}-error`} role="alert" className="text-meta text-danger">
+          <p id={`${props.name}-error`} role="alert" className="text-caption text-danger">
             {error}
           </p>
         ) : hint ? (
-          <p className="text-xs text-text-muted">{hint}</p>
+          <p className="text-caption text-text-tertiary">{hint}</p>
         ) : null}
       </div>
     );

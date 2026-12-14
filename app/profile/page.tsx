@@ -114,8 +114,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         <header className="flex flex-col items-center gap-3 text-center">
           <Avatar name={name} seed={user.id} size={96} />
           <div className="space-y-1">
-            <h1 className="text-title-1 lowercase">{name}</h1>
-            <p className="text-meta text-text-sub">{where || "sin ciudad todavía"}</p>
+            <h1 className="text-title lowercase">{name}</h1>
+            <p className="text-caption text-text-tertiary">{where || "sin ciudad todavía"}</p>
           </div>
         </header>
 
@@ -123,12 +123,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
         <section aria-labelledby="hub-intereses" className="space-y-3">
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <h2 id="hub-intereses" className="text-headline lowercase">
+            <h2 id="hub-intereses" className="text-heading lowercase">
               lo que te gusta
             </h2>
             <Link
               href={SECTION_PATH.intereses}
-              className="-mr-2 inline-flex min-h-11 items-center rounded-full px-3 text-[15px] text-text-sub transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+              className="-mr-2 inline-flex min-h-11 items-center rounded-full px-3 text-label text-text-secondary transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
             >
               editar
             </Link>
@@ -142,14 +142,14 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
               ))}
             </div>
           ) : (
-            <p className="text-body text-text-sub">todavía no elegiste nada. tocá «editar» para sumar lo que te gusta hacer.</p>
+            <p className="text-body text-text-secondary">todavía no elegiste nada. tocá «editar» para sumar lo que te gusta hacer.</p>
           )}
         </section>
 
         {summary ? (
           <FrostedCard className="space-y-1.5">
-            <p className="text-headline">tu resumen</p>
-            <p className="text-[17px] leading-[1.65]">
+            <p className="text-heading">tu resumen</p>
+            <p className="text-body">
               {summary.map((segment, index) => (segment.mark ? <mark key={index}>{segment.text}</mark> : <span key={index}>{segment.text}</span>))}
             </p>
           </FrostedCard>
@@ -159,8 +159,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           {completion.percent < 100 ? (
             <li className="space-y-2 py-3">
               <div className="flex items-baseline justify-between">
-                <p className="text-[15px] font-semibold">perfil completo al {completion.percent}%</p>
-                <p className="text-meta text-text-muted">
+                <p className="text-row">perfil completo al {completion.percent}%</p>
+                <p className="text-caption text-text-tertiary">
                   {completion.done} de {completion.total}
                 </p>
               </div>
@@ -190,13 +190,13 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
         {hostedCommunity && hostedShown.length > 0 ? (
           <section aria-labelledby="hub-planes-que-organizas" className="space-y-3">
-            <h2 id="hub-planes-que-organizas" className="text-headline lowercase">
+            <h2 id="hub-planes-que-organizas" className="text-heading lowercase">
               planes que organizás
             </h2>
             <HostedPlanList communitySlug={hostedCommunity.slug} timeZone={DEFAULT_TIME_ZONE} events={hostedShown} />
             <Link
               href={`/c/${hostedCommunity.slug}/planes/proximos`}
-              className="inline-flex min-h-11 items-center text-[15px] font-semibold text-accent-reason underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-row text-accent-reason underline-offset-4 hover:underline"
             >
               ver todos mis planes →
             </Link>
@@ -260,7 +260,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <SignOutButton />
           <Link
             href="/profile/eliminar-cuenta"
-            className="flex min-h-11 items-center justify-center text-[15px] text-danger underline-offset-4 hover:underline"
+            className="flex min-h-11 items-center justify-center text-label text-danger underline-offset-4 hover:underline"
           >
             eliminar mi cuenta
           </Link>

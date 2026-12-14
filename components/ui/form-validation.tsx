@@ -16,7 +16,7 @@ export function FieldError({ name }: { name: string }) {
   const message = useFieldError(name);
   if (!message) return null;
   return (
-    <p id={`${name}-error`} role="alert" className="text-meta text-danger">
+    <p id={`${name}-error`} role="alert" className="text-caption text-danger">
       {message}
     </p>
   );

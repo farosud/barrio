@@ -30,7 +30,7 @@ test("the remaining invite counter shows and decrements as people join through a
   await memberPage.waitForURL(new RegExp(`/c/${slug}/invites`));
   await expect(memberPage.getByTestId("invite-quota")).toHaveText("te quedan 5 invitaciones este mes.");
 
-  const memberCode = (await memberPage.locator("p.font-mono.text-sm").first().textContent())?.trim();
+  const memberCode = (await memberPage.getByTestId("invite-code").first().textContent())?.trim();
   expect(memberCode).toBeTruthy();
 
   const guestContext = await browser.newContext();
@@ -62,7 +62,7 @@ test("a capped member's link refuses a new join with a message that doesn't blam
   await memberPage.goto(`/c/${slug}/invites`);
   await memberPage.getByRole("button", { name: "generar un link nuevo" }).click();
   await memberPage.waitForURL(new RegExp(`/c/${slug}/invites`));
-  const memberCode = (await memberPage.locator("p.font-mono.text-sm").first().textContent())?.trim();
+  const memberCode = (await memberPage.getByTestId("invite-code").first().textContent())?.trim();
   expect(memberCode).toBeTruthy();
 
   // Fill 4 of the member's 5 monthly joins without a real sign-up each time

@@ -25,8 +25,8 @@ export function PageHeader({ title, subtitle, backHref, right, size = backHref ?
       ) : null}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
-          <h1 className={`lowercase ${size === "root" ? "text-title-1" : "text-title-2"}`}>{title}</h1>
-          {subtitle ? <p className="text-body text-text-sub">{subtitle}</p> : null}
+          <h1 className={`lowercase ${size === "root" ? "text-title" : "text-title-detail"}`}>{title}</h1>
+          {subtitle ? <p className="text-secondary text-text-secondary">{subtitle}</p> : null}
         </div>
         {!backHref && right ? <div className="shrink-0">{right}</div> : null}
       </div>

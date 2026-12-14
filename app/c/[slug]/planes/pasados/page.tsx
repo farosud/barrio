@@ -8,6 +8,7 @@ import { listHostedPlans } from "@/lib/events/hosted";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listPastGoingEvents } from "@/lib/feedback/service";
 import { formatDay } from "@/lib/time/zone";
+import { SectionLabel } from "@/components/ui/section-label";
 
 // Reads the member's own RSVP/feedback history per request - never prerendered.
 export const instant = false;
@@ -31,19 +32,19 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
     <div className="flex flex-1 flex-col">
       <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-1 lowercase">pasados</h1>
+          <h1 className="text-title lowercase">pasados</h1>
         </header>
 
         <PlanesSubtabs communitySlug={slug} active="pasados" />
 
         {hosted.past.length > 0 ? (
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold lowercase">los que organizaste</h2>
+            <SectionLabel>los que organizaste</SectionLabel>
             <HostedPlanList communitySlug={slug} timeZone={ctx.communityTimeZone} events={hosted.past} />
           </section>
         ) : null}
 
-        {hosted.past.length > 0 && attended.length > 0 ? <h2 className="text-lg font-semibold lowercase">a los que fuiste</h2> : null}
+        {hosted.past.length > 0 && attended.length > 0 ? <SectionLabel spacing="group">a los que fuiste</SectionLabel> : null}
 
         {attended.length === 0 ? (
           hosted.past.length > 0 ? null : (
@@ -53,18 +54,18 @@ export default async function PastPlansPage({ params }: PastPlansPageProps) {
           <div className="space-y-3">
             {attended.map((event) => (
               <Card key={event.id} className="space-y-2">
-                <p className="text-lg font-medium">{event.title}</p>
-                <p className="text-sm text-text-muted">
+                <p className="text-heading">{event.title}</p>
+                <p className="text-secondary text-text-secondary">
                   {formatDay(event.startAt, ctx.communityTimeZone, { weekday: "short", day: "numeric", month: "short" })}
                 </p>
                 {event.feedbackSubmitted ? (
-                  <p className="text-sm text-text-muted">ya dejaste tu feedback →</p>
+                  <p className="text-secondary text-text-secondary">ya dejaste tu feedback →</p>
                 ) : event.feedbackWindowOpen ? (
-                  <Link href={`/c/${slug}/events/${event.id}/feedback`} className="text-sm text-highlight underline">
+                  <Link href={`/c/${slug}/events/${event.id}/feedback`} className="text-secondary text-highlight underline">
                     dejá tu feedback →
                   </Link>
                 ) : (
-                  <p className="text-sm text-text-muted">se cerró la ventana de feedback.</p>
+                  <p className="text-secondary text-text-secondary">se cerró la ventana de feedback.</p>
                 )}
               </Card>
             ))}

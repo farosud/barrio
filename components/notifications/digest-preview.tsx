@@ -21,8 +21,8 @@ export function DigestPreview({ content, enabled }: DigestPreviewProps) {
   return (
     <Card className="space-y-4 p-5" data-testid="digest-preview">
       <div className="space-y-1">
-        <p className="text-meta text-text-muted">vista previa · así se vería tu resumen semanal, el próximo lunes a las 9</p>
-        <p className="text-meta text-text-muted">
+        <p className="text-caption text-text-tertiary">vista previa · así se vería tu resumen semanal, el próximo lunes a las 9</p>
+        <p className="text-caption text-text-tertiary">
           {enabled
             ? "lo recibís en avisos y, si tenés el push activado, también como push."
             : "ahora mismo lo tenés apagado - esto es solo una vista previa."}
@@ -30,28 +30,28 @@ export function DigestPreview({ content, enabled }: DigestPreviewProps) {
       </div>
 
       {!content ? (
-        <p className="text-body text-text-sub">necesitás estar en una comunidad para recibir el resumen.</p>
+        <p className="text-body text-text-secondary">necesitás estar en una comunidad para recibir el resumen.</p>
       ) : content.sections.length === 0 && !content.idea ? (
-        <p className="text-body text-text-sub">todavía no hay planes para la semana que viene.</p>
+        <p className="text-body text-text-secondary">todavía no hay planes para la semana que viene.</p>
       ) : (
         <div className="space-y-4">
           {content.sections.map((section) => (
             <div key={section.communityId} className="space-y-2">
-              {content.sections.length > 1 ? <p className="text-[15px] font-semibold">{section.communityName}</p> : null}
+              {content.sections.length > 1 ? <p className="text-row">{section.communityName}</p> : null}
               <ul className="space-y-3">
                 {section.picks.map((pick) => (
                   <li key={pick.eventId} className="space-y-0.5">
-                    <p className="text-[15px] font-semibold text-text-primary">{pick.title}</p>
-                    <p className="text-meta text-text-sub">
+                    <p className="text-row text-text-primary">{pick.title}</p>
+                    <p className="text-caption text-text-tertiary">
                       {formatDay(pick.startAt, content.timeZone, { weekday: "short", day: "numeric" })} ·{" "}
                       {formatClock(pick.startAt, content.timeZone)}
                     </p>
-                    <p className="text-meta text-accent-reason">{pick.reason}</p>
+                    <p className="text-caption text-accent-reason">{pick.reason}</p>
                   </li>
                 ))}
               </ul>
               {section.moreCount > 0 ? (
-                <p className="text-meta text-text-muted">
+                <p className="text-caption text-text-tertiary">
                   y {section.moreCount} plan{section.moreCount === 1 ? "" : "es"} más esta semana en {section.communityName}.
                 </p>
               ) : null}
@@ -60,13 +60,13 @@ export function DigestPreview({ content, enabled }: DigestPreviewProps) {
 
           {content.idea ? (
             <div className="space-y-1 border-t border-line pt-3">
-              <p className="text-meta text-text-muted">una idea que le vendría bien a alguien que la organice</p>
-              <p className="text-[15px] font-semibold text-text-primary">{content.idea.title}</p>
-              <p className="text-meta text-text-sub">{content.idea.reason}</p>
+              <p className="text-caption text-text-tertiary">una idea que le vendría bien a alguien que la organice</p>
+              <p className="text-row text-text-primary">{content.idea.title}</p>
+              <p className="text-caption text-text-tertiary">{content.idea.reason}</p>
             </div>
           ) : null}
 
-          <Link href={content.weekHref} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-accent-reason underline-offset-4 hover:underline">
+          <Link href={content.weekHref} className="inline-flex min-h-11 items-center text-row text-accent-reason underline-offset-4 hover:underline">
             ver la semana →
           </Link>
         </div>

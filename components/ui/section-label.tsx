@@ -19,7 +19,7 @@ const SPACING = { none: "", group: "mt-8 mb-2", form: "mt-7 mb-3" } as const;
 
 /**
  * The one group label: lowercase, 13px/600, tracked, tertiary grey. It is always quieter than the rows
- * under it ("tus comunidades", "cuándo", "hoy"). Never uppercase it: Barrio's voice is lowercase.
+ * under it ("tus comunidades", "cuándo", "hoy"). Barrio's voice is lowercase, so the label is never upper-cased.
  */
 export function SectionLabel({ children, as: Tag = "h2", action, spacing = "none", id, className = "" }: SectionLabelProps) {
   if (!action) {

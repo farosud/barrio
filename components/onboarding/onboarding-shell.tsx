@@ -27,7 +27,7 @@ export function OnboardingShell({ step, title, subtitle, backHref, optional = fa
   return (
     <div className="flex flex-1 flex-col px-[22px] pt-[max(16px,env(safe-area-inset-top))]">
       <ProgressBar value={number} max={TOTAL_ONBOARDING_STEPS} segments />
-      <div className="mt-1 flex min-h-11 items-center justify-between text-[15px] text-text-muted">
+      <div className="mt-1 flex min-h-11 items-center justify-between text-caption text-text-tertiary">
         {backHref ? (
           <Link
             href={backHref}
@@ -45,8 +45,8 @@ export function OnboardingShell({ step, title, subtitle, backHref, optional = fa
       </div>
       <header className="mt-3 space-y-3">
         {optional ? <Badge>opcional</Badge> : null}
-        <h1 className={`lowercase ${title.length > 26 ? "text-title-1" : "text-display"}`}>{title}</h1>
-        {subtitle ? <p className="text-body text-text-sub">{subtitle}</p> : null}
+        <h1 className={`lowercase ${title.length > 26 ? "text-title" : "text-display"}`}>{title}</h1>
+        {subtitle ? <p className="text-body text-text-secondary">{subtitle}</p> : null}
       </header>
       <div className="mt-7 flex flex-1 flex-col">{children}</div>
     </div>
@@ -111,7 +111,7 @@ export function OnboardingPinned({ action, cta = "seguir", children }: { action:
 export function OnboardingGroup({ label, children }: { label?: string; children: ReactNode }) {
   return (
     <div className="space-y-3">
-      {label ? <p className="text-[15px] font-semibold text-text-primary">{label}</p> : null}
+      {label ? <p className="text-row text-text-primary">{label}</p> : null}
       <div className="flex flex-wrap gap-2.5">{children}</div>
     </div>
   );

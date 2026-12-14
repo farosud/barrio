@@ -34,7 +34,7 @@ export function AuthShell({ title, subtitle, backHref, children }: AuthShellProp
         )}
         <header className="space-y-3 pb-8 pt-2">
           <h1 className="text-display lowercase">{title}</h1>
-          {subtitle ? <p className="text-body text-text-sub">{subtitle}</p> : null}
+          {subtitle ? <p className="text-body text-text-secondary">{subtitle}</p> : null}
         </header>
         <div className="space-y-5">{children}</div>
       </div>
@@ -44,7 +44,7 @@ export function AuthShell({ title, subtitle, backHref, children }: AuthShellProp
 
 /** A quiet text link row with a 44px tap target ("¿ya tenés cuenta? iniciá sesión"). */
 export function AuthLinkRow({ children }: { children: ReactNode }) {
-  return <p className="flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 text-center text-[15px] text-text-sub">{children}</p>;
+  return <p className="flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 text-center text-secondary text-text-secondary">{children}</p>;
 }
 
 export function AuthLink({ href, children }: { href: string; children: ReactNode }) {

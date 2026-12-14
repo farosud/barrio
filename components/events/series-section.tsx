@@ -34,8 +34,8 @@ export function SeriesSection({ slug, eventId, timeZone, dates, canManage, now }
     <Card data-testid="series">
       <details open={needsAttention} className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-          <span className="text-headline">serie semanal · {dates.length} fechas</span>
-          <span className="flex shrink-0 items-center gap-1 text-sm text-text-muted">
+          <span className="text-heading">serie semanal · {dates.length} fechas</span>
+          <span className="flex shrink-0 items-center gap-1 text-secondary text-text-secondary">
             <span className="group-open:hidden">ver</span>
             <span className="hidden group-open:inline">ocultar</span>
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -44,7 +44,7 @@ export function SeriesSection({ slug, eventId, timeZone, dates, canManage, now }
           </span>
         </summary>
         <div className="mt-3 space-y-3">
-          <ul className="divide-y divide-line text-[15px]">
+          <ul className="divide-y divide-line text-body">
             {dates.map((date) => {
               const note = STATUS_NOTES[date.status];
               const label = `${formatDay(date.startAt, timeZone, { weekday: "short", day: "numeric", month: "short" })} · ${formatClock(date.startAt, timeZone)}`;
@@ -53,22 +53,22 @@ export function SeriesSection({ slug, eventId, timeZone, dates, canManage, now }
                   {date.id === eventId ? (
                     <span className="font-semibold text-text-primary">{label} · esta fecha</span>
                   ) : (
-                    <Link href={`/c/${slug}/events/${date.id}`} className="flex min-h-11 flex-1 items-center text-text-sub hover:text-text-primary">
+                    <Link href={`/c/${slug}/events/${date.id}`} className="flex min-h-11 flex-1 items-center text-text-secondary hover:text-text-primary">
                       {label}
                     </Link>
                   )}
-                  {note ? <span className="text-xs text-text-muted">{note}</span> : null}
+                  {note ? <span className="text-caption text-text-tertiary">{note}</span> : null}
                 </li>
               );
             })}
           </ul>
         {canManage && upcoming.length > 0 ? (
           <details className="rounded-2xl bg-bg-raised">
-            <summary className="flex min-h-[52px] cursor-pointer list-none items-center px-4 text-[15px] text-warning [&::-webkit-details-marker]:hidden">cancelar toda la serie</summary>
+            <summary className="flex min-h-[52px] cursor-pointer list-none items-center px-4 text-label text-warning [&::-webkit-details-marker]:hidden">cancelar toda la serie</summary>
             <form action={cancelSeriesFormAction} className="space-y-3 px-4 pb-4">
               <input type="hidden" name="event_id" value={eventId} />
               <input type="hidden" name="slug" value={slug} />
-              <p className="text-sm text-text-muted">
+              <p className="text-secondary text-text-secondary">
                 cancela las {upcoming.length} fechas que faltan, y les avisamos a quienes se anotaron. las fechas pasadas quedan como estaban.
               </p>
               <textarea

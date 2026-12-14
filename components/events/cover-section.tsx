@@ -82,11 +82,11 @@ export function CoverSection({ slug, communityId, eventId, currentPath, currentU
 
   return (
     <div id="portada" className="space-y-2">
-      <p className="text-meta text-text-muted">portada</p>
+      <p className="text-caption text-text-tertiary">portada</p>
       <CoverDropzone previewUrl={currentUrl} previewAlt="portada actual del plan" busy={pending} onFile={onPick} onRemove={onRemove}>
-        {!currentUrl ? <p className="text-xs text-text-muted">este plan todavía no tiene portada. la ven las personas de la comunidad.</p> : null}
+        {!currentUrl ? <p className="text-caption text-text-tertiary">este plan todavía no tiene portada. la ven las personas de la comunidad.</p> : null}
       </CoverDropzone>
-      {notice ? <p className="text-sm text-success">{notice}</p> : null}
+      {notice ? <p className="text-secondary text-success">{notice}</p> : null}
       <FormError message={error} />
     </div>
   );

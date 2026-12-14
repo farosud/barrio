@@ -73,7 +73,7 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
       <div className="flex flex-1 flex-col">
         <BackBar href={`/c/${slug}/panel`} />
         <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
-          <h1 className="text-title-1 lowercase">tandas</h1>
+          <h1 className="text-title lowercase">tandas</h1>
           <Card>
             <p className="text-text-primary">las tandas son solo para admins. ahora sos {roleLabel(ctx.role)}.</p>
           </Card>
@@ -95,8 +95,8 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
       <BackBar href={`/c/${slug}/panel`} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-1 lowercase">tandas</h1>
-          <p className="text-body text-text-sub">
+          <h1 className="text-title lowercase">tandas</h1>
+          <p className="text-body text-text-secondary">
             abrí {ctx.communityName} de a tandas: cada una con su etiqueta, su tamaño y sus links. los links de una tanda que no abrió no funcionan.
           </p>
         </header>
@@ -112,19 +112,19 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
           return (
             <Card key={wave.id} className="space-y-3" data-testid={`wave-${wave.name}`}>
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-headline">{wave.name}</h2>
+                <h2 className="text-heading">{wave.name}</h2>
                 <Badge tone={wave.status === "open" ? "success" : wave.status === "scheduled" ? "warning" : "neutral"}>{WAVE_STATUS_LABELS[wave.status]}</Badge>
               </div>
               <ProgressBar value={wave.joined} max={wave.size} />
-              <p className="text-meta text-text-sub">
+              <p className="text-caption text-text-tertiary">
                 etiqueta {wave.cohortTag} · entraron {wave.joined} de {wave.size}
                 {wave.status === "scheduled" ? ` · abre ${formatDate(wave.opensAt)}` : ""}
               </p>
 
-              {links.length === 0 ? <p className="text-sm text-text-muted">todavía no tiene links.</p> : null}
+              {links.length === 0 ? <p className="text-secondary text-text-secondary">todavía no tiene links.</p> : null}
               {links.map((invite) => (
                 <div key={invite.id} className="space-y-2 rounded-xl bg-bg-sheet p-3">
-                  <p className="font-mono text-sm text-text-primary">{invite.code}</p>
+                  <p className="font-mono text-secondary text-text-primary">{invite.code}</p>
                   <CopyButton value={inviteUrl(origin, invite.code)} />
                 </div>
               ))}
@@ -143,7 +143,7 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
                 <form action={attachInviteAction} className="space-y-1.5">
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="wave_id" value={wave.id} />
-                  <p className="text-meta text-text-muted">o sumá un link que ya tenías</p>
+                  <p className="text-caption text-text-tertiary">o sumá un link que ya tenías</p>
                   <div className="flex gap-2">
                   <select name="invite_id" aria-label={`sumar un link a ${wave.name}`} className={SELECT_CLASS + " min-w-0 flex-1"}>
                     {freeInvites.map((invite) => (
@@ -198,24 +198,24 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
         })}
 
         <Card className="space-y-3">
-          <h2 className="text-headline">nueva tanda</h2>
+          <h2 className="text-heading">nueva tanda</h2>
           <form action={createWaveAction} className="space-y-3">
             <input type="hidden" name="slug" value={slug} />
             <input type="hidden" name="community_id" value={ctx.communityId} />
             <label className="block space-y-1.5">
-              <span className="text-body text-text-sub">nombre de la tanda</span>
+              <span className="text-body text-text-secondary">nombre de la tanda</span>
               <input name="name" required maxLength={60} placeholder="ej. tanda 1" className={inputClass} />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-body text-text-sub">etiqueta del grupo</span>
+              <span className="text-body text-text-secondary">etiqueta del grupo</span>
               <input name="cohort_tag" required maxLength={30} placeholder="ej. founders, devs, runners" className={inputClass} />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-body text-text-sub">tamaño (cuánta gente entra)</span>
+              <span className="text-body text-text-secondary">tamaño (cuánta gente entra)</span>
               <input name="size" type="number" required min={1} max={WAVE_SIZE_MAX} defaultValue={200} className={inputClass} />
             </label>
             <fieldset className="space-y-1.5">
-              <legend className="text-body text-text-sub">fecha de apertura (opcional, hora de Argentina)</legend>
+              <legend className="text-body text-text-secondary">fecha de apertura (opcional, hora de Argentina)</legend>
               <div className="flex gap-2">
                 <input name="opens_on" aria-label="día de apertura (dd/mm)" placeholder="dd/mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
                 <input name="opens_time" aria-label="hora de apertura (hh:mm, 24 h)" placeholder="hh:mm" inputMode="numeric" autoComplete="off" className={inputClass + " min-w-0 flex-1"} />
@@ -227,10 +227,10 @@ export default async function WavesPage({ params, searchParams }: WavesPageProps
           </form>
         </Card>
 
-        <Link href={`/c/${slug}/invites`} className="flex min-h-11 items-center justify-center text-sm text-text-muted underline">
+        <Link href={`/c/${slug}/invites`} className="flex min-h-11 items-center justify-center text-secondary text-text-secondary underline">
           ver todas las invitaciones
         </Link>
-        <Link href={`/c/${slug}`} className="flex min-h-11 items-center justify-center text-sm text-text-muted underline">
+        <Link href={`/c/${slug}`} className="flex min-h-11 items-center justify-center text-secondary text-text-secondary underline">
           volver a la semana
         </Link>
       </main>

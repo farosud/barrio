@@ -32,12 +32,12 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
           required
         />
         <div className="space-y-1 pt-1">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-text-sub">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-secondary text-text-secondary">
             <input type="checkbox" name="age_confirmed" required />
             <span>confirmo que tengo 18 años o más.</span>
           </label>
           <FieldError name="age_confirmed" />
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-text-sub">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-secondary text-text-secondary">
             <input type="checkbox" name="conduct_accepted" required />
             <span>
               leí y acepto el{" "}

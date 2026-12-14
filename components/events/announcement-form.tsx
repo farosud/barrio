@@ -65,7 +65,7 @@ export function AnnouncementForm({ communitySlug, eventId, initialRemaining }: A
   return (
     <form onSubmit={handleSubmit} className="space-y-3" data-testid="announcement-form">
       <label htmlFor="announcement-body" className="block space-y-1.5">
-        <span className="text-sm text-text-muted">aviso para quienes van o quizás van</span>
+        <span className="text-secondary text-text-secondary">aviso para quienes van o quizás van</span>
         <textarea
           id="announcement-body"
           name="body"
@@ -75,14 +75,14 @@ export function AnnouncementForm({ communitySlug, eventId, initialRemaining }: A
           disabled={submitting || outOfAnnouncements}
           placeholder="ej: cambiamos de parrilla, nos vemos en la entrada norte."
           aria-describedby="announcement-counter announcement-remaining"
-          className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-muted/60 focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
+          className="w-full rounded-xl border border-white/10 bg-bg-sheet px-4 py-3 text-text-primary placeholder:text-text-tertiary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none"
         />
       </label>
       <p
         id="announcement-counter"
         data-testid="announcement-counter"
         aria-live="polite"
-        className={`text-xs ${tooLong ? "text-warning" : "text-text-muted"}`}
+        className={`text-caption ${tooLong ? "text-warning" : "text-text-tertiary"}`}
       >
         {length} / {ANNOUNCEMENT_MAX_LENGTH}
         {tooLong ? ` · te pasaste por ${length - ANNOUNCEMENT_MAX_LENGTH}` : ""}
@@ -90,7 +90,7 @@ export function AnnouncementForm({ communitySlug, eventId, initialRemaining }: A
       <Button type="submit" className="w-full" disabled={submitting || outOfAnnouncements || tooLong || length === 0}>
         {submitting ? "mandando…" : "mandar aviso"}
       </Button>
-      <p id="announcement-remaining" data-testid="announcement-remaining" className="text-xs text-text-muted">
+      <p id="announcement-remaining" data-testid="announcement-remaining" className="text-caption text-text-tertiary">
         {announcementsRemainingLabel(remaining)}
       </p>
       <FormError message={error} />

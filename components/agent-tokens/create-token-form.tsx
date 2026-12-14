@@ -18,11 +18,11 @@ export function CreateTokenForm() {
   if (state.status === "created") {
     return (
       <Card className="space-y-3 border border-accent-warm/40">
-        <p className="text-sm font-semibold">tu token, &quot;{state.token.name}&quot;</p>
-        <p className="text-xs text-text-muted">
+        <p className="text-label">tu token, &quot;{state.token.name}&quot;</p>
+        <p className="text-caption text-text-tertiary">
           copialo ahora - no lo vamos a volver a mostrar. si lo perdés, revocá este y creá uno nuevo.
         </p>
-        <p className="break-all rounded-xl bg-bg-sheet px-3 py-2 font-mono text-sm text-text-primary">{state.token.token}</p>
+        <p className="break-all rounded-xl bg-bg-sheet px-3 py-2 font-mono text-secondary text-text-primary">{state.token.token}</p>
         <CopyButton value={state.token.token} label="copiar token" />
       </Card>
     );
@@ -30,11 +30,11 @@ export function CreateTokenForm() {
 
   return (
     <Card className="space-y-3">
-      <p className="text-sm font-semibold">crear un token nuevo</p>
+      <p className="text-label">crear un token nuevo</p>
       <form action={formAction} className="space-y-3">
         <TextField label="nombre (para reconocerlo después)" name="name" placeholder="ej. claude desktop" required />
         <div className="space-y-1.5">
-          <span className="text-sm text-text-muted">expira en</span>
+          <span className="text-secondary text-text-secondary">expira en</span>
           <div className="flex flex-wrap gap-2">
             {TOKEN_EXPIRY_CHOICES_DAYS.map((days, index) => (
               <ChipInput key={days} type="radio" name="expires_in_days" value={days} label={`${days} días`} defaultChecked={index === 0} />

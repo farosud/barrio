@@ -24,7 +24,7 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
     <div className="relative flex min-h-dvh flex-1 flex-col overflow-hidden">
       <WelcomeScene />
       <div className="relative flex flex-1 flex-col px-[22px] pt-[max(20px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
-        <p className="text-[22px] font-semibold tracking-[-0.03em] lowercase">barrio</p>
+        <p className="text-wordmark lowercase">barrio</p>
 
         <div className="mt-auto space-y-6">
           <div className="space-y-4">
@@ -36,10 +36,10 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
                   : null
               }
             />
-            <h1 className="text-[44px] leading-[1.02] font-semibold tracking-[-0.035em] lowercase">
+            <h1 className="text-display lowercase">
               tu comunidad, fuera de la pantalla
             </h1>
-            <p className="text-body text-text-sub">
+            <p className="text-body text-text-secondary">
               planes reales con gente que ya conocés, y con la que todavía no. sin feed infinito.
             </p>
           </div>
@@ -56,7 +56,7 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
             <ButtonLink href={`/sign-up${invite}`} variant={google ? "secondary" : "primary"} className="w-full">
               usar email y contraseña
             </ButtonLink>
-            <p className="flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 text-center text-[15px] text-text-sub">
+            <p className="flex min-h-11 flex-wrap items-center justify-center gap-x-1.5 text-center text-secondary text-text-secondary">
               {params.invite ? <span>tenés una invitación guardada ·</span> : null}
               <span>¿ya tenés cuenta?</span>
               <Link href={`/sign-in${invite}`} className="inline-flex min-h-11 items-center font-semibold text-text-primary underline-offset-4 hover:underline">

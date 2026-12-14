@@ -134,44 +134,44 @@ export function PushDeviceCard({ vapidPublicKey }: { vapidPublicKey: string | nu
   return (
     <Card className="space-y-3" data-testid="push-device-card">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold lowercase">{PUSH_COPY.heading}</h2>
-        <p className="text-sm text-text-muted">{PUSH_COPY.intro}</p>
+        <h2 className="text-row lowercase">{PUSH_COPY.heading}</h2>
+        <p className="text-secondary text-text-secondary">{PUSH_COPY.intro}</p>
       </div>
 
       {!vapidPublicKey ? (
-        <p className="text-sm text-text-muted" data-testid="push-disabled">
+        <p className="text-secondary text-text-secondary" data-testid="push-disabled">
           {PUSH_COPY.disabled}
         </p>
       ) : status === "checking" ? (
-        <p className="text-sm text-text-muted">{PUSH_COPY.checking}</p>
+        <p className="text-secondary text-text-secondary">{PUSH_COPY.checking}</p>
       ) : status === "unsupported" ? (
-        <p className="text-sm text-text-muted" data-testid="push-unsupported">
+        <p className="text-secondary text-text-secondary" data-testid="push-unsupported">
           {PUSH_COPY.unsupported}
         </p>
       ) : status === "on" ? (
         <div className="space-y-3">
-          <p role="status" className="text-sm text-success" data-testid="push-status">
+          <p role="status" className="text-secondary text-success" data-testid="push-status">
             {PUSH_COPY.on}
           </p>
           <button
             type="button"
             onClick={disable}
             disabled={busy}
-            className="rounded-full bg-bg-sheet px-4 py-2 text-sm font-medium text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none disabled:opacity-50"
+            className="rounded-full bg-bg-sheet px-4 py-2 text-label text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none disabled:opacity-50"
           >
             {busy ? PUSH_COPY.disabling : PUSH_COPY.disable}
           </button>
         </div>
       ) : (
         <div className="space-y-3">
-          <p role="status" className="text-sm text-text-muted" data-testid="push-status">
+          <p role="status" className="text-secondary text-text-secondary" data-testid="push-status">
             {PUSH_COPY.off}
           </p>
           <button
             type="button"
             onClick={enable}
             disabled={busy}
-            className="rounded-full bg-white px-4 py-2 text-sm font-medium text-bg-base focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none disabled:opacity-50"
+            className="rounded-full bg-white px-4 py-2 text-label text-bg-base focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none disabled:opacity-50"
           >
             {busy ? PUSH_COPY.enabling : PUSH_COPY.enable}
           </button>

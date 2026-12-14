@@ -54,13 +54,13 @@ export function PickCard({ eventId, href, title, reason, dayLabel, timeLabel, ev
         <Badge>{EVENT_TYPE_LABELS[eventType]}</Badge>
       </div>
       <div className="space-y-1">
-        <Link href={href} className="block text-headline underline-offset-2 hover:underline">
+        <Link href={href} className="block text-heading underline-offset-2 hover:underline">
           {title}
         </Link>
-        <p className="text-meta text-text-muted">
+        <p className="text-caption text-text-tertiary">
           {dayLabel} · {timeLabel}
         </p>
-        <p className="text-meta text-accent-reason">{reason}</p>
+        <p className="text-caption text-accent-reason">{reason}</p>
       </div>
       {choice === "pending" ? (
         <div className="flex gap-2">
@@ -72,7 +72,7 @@ export function PickCard({ eventId, href, title, reason, dayLabel, timeLabel, ev
           </Button>
         </div>
       ) : (
-        <p className="text-meta text-text-muted">{choice === "going" ? "anotado - decís \"voy\" ✓" : "ok, por ahora no."}</p>
+        <p className="text-caption text-text-tertiary">{choice === "going" ? "anotado - decís \"voy\" ✓" : "ok, por ahora no."}</p>
       )}
       <FormError message={error} />
     </Card>

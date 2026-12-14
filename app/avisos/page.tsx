@@ -15,6 +15,7 @@ import { markAllNotificationsReadAction, markNotificationReadAction } from "@/li
 import { groupByDay } from "@/lib/notifications/day-groups";
 import { describeNotice, formatNoticeAge, unreadLabel } from "@/lib/notifications/inbox";
 import { getUnreadCount, listInbox } from "@/lib/notifications/inbox-service";
+import { SectionLabel } from "@/components/ui/section-label";
 
 // Reads the member's session and their own notices per request - never prerendered.
 export const instant = false;
@@ -66,8 +67,8 @@ export default async function InboxPage() {
       <main className="flex-1 space-y-6 px-[22px] pt-2 pb-6">
         <header className="flex items-end justify-between gap-3">
           <div className="min-w-0 space-y-1.5">
-            <h1 className="text-title-1 lowercase">avisos</h1>
-            <p className="text-body text-text-sub" data-testid="inbox-unread-summary">
+            <h1 className="text-title lowercase">avisos</h1>
+            <p className="text-body text-text-secondary" data-testid="inbox-unread-summary">
               {unreadCount > 0 ? `tenés ${unreadLabel(unreadCount)}.` : "estás al día."}
             </p>
           </div>
@@ -103,7 +104,7 @@ export default async function InboxPage() {
           <div className="space-y-6">
             {groups.map((group) => (
               <section key={group.key} aria-label={group.label} className="space-y-3">
-                <h2 className="text-meta text-text-muted">{group.label}</h2>
+                <SectionLabel>{group.label}</SectionLabel>
                 <ul className="space-y-2.5">
                   {group.items.map(({ notice, event, announcementBody }) => {
                     const view = describeNotice(notice, event, { announcementBody });
@@ -121,12 +122,12 @@ export default async function InboxPage() {
                             className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${unread ? "bg-accent-warm" : "bg-transparent"}`}
                           />
                           <div className="min-w-0 flex-1 space-y-1">
-                            <p className={`text-[15px] leading-snug break-words ${unread ? "font-semibold text-text-primary" : "text-text-sub"}`}>
+                            <p className={`text-row break-words ${unread ? "font-semibold text-text-primary" : "font-normal text-text-secondary"}`}>
                               {unread ? <span className="sr-only">sin leer: </span> : null}
                               {view.title}
                             </p>
-                            {view.detail ? <p className="text-meta break-words text-text-sub">{view.detail}</p> : null}
-                            <p className="text-meta text-text-muted">{formatNoticeAge(notice.createdAt, now)}</p>
+                            {view.detail ? <p className="text-caption break-words text-text-tertiary">{view.detail}</p> : null}
+                            <p className="text-caption text-text-tertiary">{formatNoticeAge(notice.createdAt, now)}</p>
                             {view.href || unread ? (
                               <div className="flex flex-wrap items-center gap-2 pt-2">
                                 {view.href ? (
@@ -137,7 +138,7 @@ export default async function InboxPage() {
                                 {unread ? (
                                   <form action={markNotificationReadAction} className={view.href ? undefined : "-ml-4"}>
                                     <input type="hidden" name="id" value={notice.id} />
-                                    <PendingSubmit className="inline-flex h-9 items-center rounded-full px-4 text-sm text-text-sub transition-colors hover:bg-white/5 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none">
+                                    <PendingSubmit className="inline-flex h-9 items-center rounded-full px-4 text-secondary text-text-secondary transition-colors hover:bg-white/5 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none">
                                       marcar como leído
                                     </PendingSubmit>
                                   </form>

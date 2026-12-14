@@ -51,10 +51,10 @@ function MemberCard(props: {
       <div className="flex min-h-[64px] items-center gap-3.5 py-2">
         <Avatar name={nameOrNull(member.displayName) ?? "?"} seed={member.userId} size={40} />
         <div className="min-w-0 flex-1">
-          <Link href={`/c/${slug}/members/${member.userId}`} className="relative block text-[16px] leading-snug font-semibold break-words text-text-primary underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline">
+          <Link href={`/c/${slug}/members/${member.userId}`} className="relative block text-row break-words text-text-primary underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-3.5 after:content-[''] hover:underline">
             {memberLabelWithId(member.displayName, member.userId)}
           </Link>
-          <p className="text-meta text-text-sub">
+          <p className="text-caption text-text-tertiary">
             {roleLabel(member.role)} · desde {formatPanelDate(member.joinedAt, timeZone)}
           </p>
         </div>
@@ -65,7 +65,7 @@ function MemberCard(props: {
 
       {hasActions ? (
         <details className="group space-y-3 pb-2">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full text-[15px] font-semibold text-accent-reason focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full text-row text-accent-reason focus-visible:ring-2 focus-visible:ring-accent-warm focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             gestionar
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m6 9 6 6 6-6" />
@@ -78,7 +78,7 @@ function MemberCard(props: {
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
               <label className="block space-y-1.5">
-                <span className="text-sm text-text-muted">nuevo rol</span>
+                <span className="text-secondary text-text-secondary">nuevo rol</span>
                 <select name="role" className={SELECT_CLASS} defaultValue={roles[0]}>
                   {roles.map((role) => (
                     <option key={role} value={role}>
@@ -100,7 +100,7 @@ function MemberCard(props: {
               <input type="hidden" name="q" value={q} />
               <input type="hidden" name="user_id" value={member.userId} />
               <label className="block space-y-1.5">
-                <span className="text-sm text-text-muted">suspender por</span>
+                <span className="text-secondary text-text-secondary">suspender por</span>
                 <select name="days" className={SELECT_CLASS} defaultValue={days[0]}>
                   {days.map((d) => (
                     <option key={d} value={d}>
@@ -180,13 +180,13 @@ export default async function PanelMembersPage({ params, searchParams }: Members
       </ul>
       {removed.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="text-headline lowercase">removidos</h2>
-          <p className="text-meta text-text-sub">no pueden volver a entrar hasta que los habilites de nuevo.</p>
+          <h2 className="text-heading lowercase">removidos</h2>
+          <p className="text-caption text-text-tertiary">no pueden volver a entrar hasta que los habilites de nuevo.</p>
           <ul className="divide-y divide-line">
           {removed.map((person) => (
             <li key={person.userId} className="space-y-2 py-3" data-testid="removed-card">
-              <p className="text-[16px] font-semibold">{memberLabelWithId(person.displayName, person.userId)}</p>
-              <p className="text-meta text-text-sub">
+              <p className="text-row">{memberLabelWithId(person.displayName, person.userId)}</p>
+              <p className="text-caption text-text-tertiary">
                 {formatPanelDate(person.removedAt, ctx.communityTimeZone)} · {person.reason}
               </p>
               <form action={reinstateMemberAction} className="space-y-2">

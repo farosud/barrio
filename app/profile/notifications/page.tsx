@@ -63,7 +63,7 @@ export default async function NotificationPreferencesPage() {
         <PushDeviceCard vapidPublicKey={pushConfig.vapidPublicKey} />
 
         <section aria-label="qué avisos recibís" className="space-y-1">
-          <div className="flex items-end justify-end gap-2 text-[11px] text-text-muted" aria-hidden="true">
+          <div className="flex items-end justify-end gap-2 text-tab text-text-tertiary" aria-hidden="true">
             {CHANNELS.map(({ channel, caption }) => (
               <span key={channel} className="w-[44px] text-center">
                 {caption}
@@ -78,14 +78,14 @@ export default async function NotificationPreferencesPage() {
               return (
                 <li key={type} data-testid={`notification-setting-${type}`}>
                   <ListRow
-                    title={<span className="text-[15px] font-medium">{label}</span>}
+                    title={<span className="text-row">{label}</span>}
                     trailing={
                       <>
                         {CHANNELS.map(({ channel, name }) => {
                           const value = values[channel];
                           if (value === null) {
                             return (
-                              <span key={channel} className="flex w-[44px] justify-center text-text-muted" aria-hidden={false}>
+                              <span key={channel} className="flex w-[44px] justify-center text-text-tertiary" aria-hidden={false}>
                                 <span aria-hidden="true">–</span>
                                 <span className="sr-only">sin email para este aviso</span>
                               </span>

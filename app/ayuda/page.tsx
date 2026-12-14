@@ -15,13 +15,13 @@ export default function AyudaPage() {
       <BackBar href={"/"} />
       <main className="mx-auto w-full max-w-xl flex-1 space-y-5 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-1 lowercase">ayuda y emergencias</h1>
+          <h1 className="text-title lowercase">ayuda y emergencias</h1>
         </header>
 
         <EmergencyNumbers />
 
         <Card className="space-y-2">
-          <p className="text-sm font-semibold lowercase">si algo ya pasó</p>
+          <p className="text-label lowercase">si algo ya pasó</p>
           <p className="text-text-primary">
             podés reportar un plan o a una persona desde el plan, y bloquear a alguien desde tu perfil. lo que reportás
             es confidencial. más en el{" "}
@@ -33,7 +33,7 @@ export default function AyudaPage() {
         </Card>
 
         <Card className="space-y-1">
-          <p className="text-sm font-semibold lowercase">lo que barrio no hace</p>
+          <p className="text-label lowercase">lo que barrio no hace</p>
           <p className="text-text-primary">
             barrio no llama, no manda mensajes de texto ni emails de emergencia, y no sigue tu ubicación. el aviso a
             quienes organizan llega por la app.

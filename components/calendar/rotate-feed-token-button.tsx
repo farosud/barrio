@@ -18,10 +18,10 @@ export function RotateFeedTokenButton({ hasExistingToken }: { hasExistingToken: 
   if (feedUrl) {
     return (
       <div className="space-y-2">
-        <p className="rounded-xl bg-warning-surface px-3 py-2 text-sm text-warning">
+        <p className="rounded-xl bg-warning-surface px-3 py-2 text-secondary text-warning">
           copiá este link ahora - no lo vamos a mostrar de nuevo.
         </p>
-        <p className="break-all rounded-xl bg-bg-sheet px-3 py-2 font-mono text-xs text-text-primary">{feedUrl}</p>
+        <p className="break-all rounded-xl bg-bg-sheet px-3 py-2 font-mono text-caption text-text-primary">{feedUrl}</p>
         <Button
           type="button"
           variant="secondary"

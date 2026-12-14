@@ -85,7 +85,7 @@ export function BottomTabBar({ active, communitySlug = null, unreadCount = 0, pe
         className={`fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] items-stretch justify-around border-t border-line bg-bg-sheet/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:mx-0 lg:w-[248px] lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:gap-1 lg:border-t-0 lg:border-r lg:bg-bg-sheet lg:px-4 lg:pt-8 lg:pb-6 ${className}`}
       >
         {/* >= 1024px the same nav is a left sidebar (app/polish.css makes room for it). */}
-        <p aria-hidden="true" className="hidden px-3 pb-6 text-[22px] font-bold tracking-tight lg:block">barrio</p>
+        <p aria-hidden="true" className="hidden px-3 pb-6 text-wordmark lg:block">barrio</p>
         {tabs.map((tab) => (
           <TabLink
             key={tab.key}
@@ -111,8 +111,8 @@ function TabLink({ tab, isActive, unreadCount, pendingApprovals }: { tab: LinkTa
       // With unread notices the accessible name spells the count out
       // ("vos, 3 avisos sin leer"); the visual badge itself is aria-hidden.
       aria-label={extra.length > 0 ? `${tab.label}, ${extra.join(", ")}` : undefined}
-      className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-warm lg:min-h-12 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px] ${
-        isActive ? "text-text-primary lg:bg-white/8" : "text-text-muted hover:text-text-primary lg:hover:bg-white/5"
+      className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-tab transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-warm lg:min-h-12 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-row ${
+        isActive ? "text-text-primary lg:bg-white/8" : "text-text-tertiary hover:text-text-primary lg:hover:bg-white/5"
       }`}
     >
       <span
@@ -125,7 +125,7 @@ function TabLink({ tab, isActive, unreadCount, pendingApprovals }: { tab: LinkTa
           <span
             aria-hidden="true"
             data-testid="unread-badge"
-            className="absolute -top-1 -right-2 min-w-[18px] rounded-full bg-accent-warm px-1 text-center text-[10px] leading-[18px] font-semibold text-bg-base"
+            className="absolute -top-1 -right-2 min-w-[18px] rounded-full bg-accent-warm px-1 text-center text-tab leading-[18px] font-semibold text-bg-base"
           >
             {badge}
           </span>

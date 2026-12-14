@@ -50,12 +50,12 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
       <BackBar href={"/"} />
       <main className="mx-auto flex-1 max-w-xl space-y-5 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">código de conducta</h1>
-          <p className="text-text-muted">versión {CONDUCT_VERSION} · vale para todas las comunidades de barrio</p>
+          <h1 className="text-title-detail lowercase">código de conducta</h1>
+          <p className="text-text-tertiary">versión {CONDUCT_VERSION} · vale para todas las comunidades de barrio</p>
         </header>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold lowercase">lo que esperamos de vos</h2>
+          <h2 className="text-heading lowercase">lo que esperamos de vos</h2>
           <ul className="list-disc space-y-1 pl-5 text-text-primary">
             <li>tratá a cada persona con respeto, dentro y fuera de los planes.</li>
             <li>contá quién sos de verdad: tu perfil y tus planes tienen que ser honestos.</li>
@@ -65,7 +65,7 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold lowercase">lo que no toleramos</h2>
+          <h2 className="text-heading lowercase">lo que no toleramos</h2>
           <ul className="list-disc space-y-1 pl-5 text-text-primary">
             <li>acoso, discriminación o violencia de cualquier tipo.</li>
             <li>spam, publicidad no pedida o planes engañosos.</li>
@@ -74,7 +74,7 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold lowercase">si algo pasa</h2>
+          <h2 className="text-heading lowercase">si algo pasa</h2>
           <p className="text-text-primary">
             podés reportar un plan o a una persona desde el plan, la lista de quién va o su perfil. lo que reportás es
             confidencial: solo lo vemos vos y quienes organizan la comunidad. también podés bloquear a alguien en
@@ -83,7 +83,7 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold lowercase">consecuencias</h2>
+          <h2 className="text-heading lowercase">consecuencias</h2>
           <p className="text-text-primary">
             quien organiza una comunidad puede revisar un reporte y tomar una medida - desde una charla hasta sacar a
             alguien de la comunidad - según qué tan grave sea.
@@ -94,13 +94,13 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
           <form action={acceptConductAction} className="space-y-3 rounded-2xl border border-white/10 p-4">
             <FormError message={error ? ERROR_MESSAGES[error] ?? null : null} />
             {!adultConfirmed ? (
-              <label className="flex items-start gap-2 text-sm text-text-primary">
+              <label className="flex items-start gap-2 text-secondary text-text-primary">
                 <input type="checkbox" name="age_confirmed" className="mt-1 size-4" required />
                 <span>confirmo que tengo 18 años o más.</span>
               </label>
             ) : null}
             {!conductAcceptedAt ? (
-              <label className="flex items-start gap-2 text-sm text-text-primary">
+              <label className="flex items-start gap-2 text-secondary text-text-primary">
                 <input type="checkbox" name="conduct_accepted" className="mt-1 size-4" required />
                 <span>leí y acepto el código de conducta.</span>
               </label>
@@ -111,9 +111,9 @@ export default async function ConductPage({ searchParams }: ConductPageProps) {
             </SubmitButton>
           </form>
         ) : data.user ? (
-          <p className="text-text-muted">ya lo aceptaste.</p>
+          <p className="text-text-tertiary">ya lo aceptaste.</p>
         ) : (
-          <Link href="/welcome" className="block text-sm text-highlight underline">
+          <Link href="/welcome" className="block text-secondary text-highlight underline">
             volver
           </Link>
         )}

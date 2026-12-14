@@ -37,7 +37,7 @@ export default async function PicksStepPage() {
     >
       <OnboardingForm action={finishOnboardingAction} cta="listo">
         {picks.length === 0 ? (
-          <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-sub">
+          <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-secondary">
             {community
               ? "todavía no hay planes para mostrarte esta semana. en cuanto se publique alguno te va a aparecer en la semana de tu comunidad."
               : "todavía no sos parte de ninguna comunidad, así que no hay planes para mostrarte. al terminar vas a poder pegar un link de invitación o crear tu comunidad."}

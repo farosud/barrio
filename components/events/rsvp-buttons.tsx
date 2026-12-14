@@ -44,7 +44,7 @@ export function RsvpButtons({ eventId, initialStatus, maxPeople, initialGoingCou
   const [error, setError] = useState<string | null>(null);
 
   if (!emailVerified) {
-    return <p className="text-sm text-text-muted">confirmá tu email para anotarte a este plan.</p>;
+    return <p className="text-secondary text-text-secondary">confirmá tu email para anotarte a este plan.</p>;
   }
 
   const isFull = goingCount >= maxPeople;
@@ -99,7 +99,7 @@ export function RsvpButtons({ eventId, initialStatus, maxPeople, initialGoingCou
         </Button>
       ) : null}
       <FormError message={error} />
-      {status ? <p className="text-xs text-text-muted">tu respuesta: {STATUS_LABELS[status]}</p> : null}
+      {status ? <p className="text-caption text-text-tertiary">tu respuesta: {STATUS_LABELS[status]}</p> : null}
     </div>
   );
 }

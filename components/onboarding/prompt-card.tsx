@@ -13,9 +13,9 @@ export function PromptCard({ prompt }: { prompt: string }) {
   return (
     <div className="space-y-4 rounded-card border border-line bg-bg-card p-4">
       {open ? (
-        <pre className="max-h-72 overflow-y-auto font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-text-primary">{prompt}</pre>
+        <pre className="max-h-72 overflow-y-auto font-mono text-caption whitespace-pre-wrap text-text-primary">{prompt}</pre>
       ) : (
-        <p className="line-clamp-4 font-mono text-[13px] leading-relaxed text-text-sub">{prompt}</p>
+        <p className="line-clamp-4 font-mono text-caption text-text-tertiary">{prompt}</p>
       )}
       <div className="flex gap-2">
         <CopyButton text={prompt} label="copiar prompt" copiedLabel="prompt copiado" variant="primary" size="md" />

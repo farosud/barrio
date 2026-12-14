@@ -25,8 +25,8 @@ export function DayStrip({ days, selected, hrefFor }: { days: DayStripDay[]; sel
               (isSelected ? "bg-white text-bg-base" : "text-text-primary hover:bg-white/6")
             }
           >
-            <span className={"text-[12px] " + (isSelected ? "text-bg-base/70" : "text-text-muted")}>{d.weekday}</span>
-            <span className="text-[19px] leading-6 font-semibold tabular-nums">{d.day}</span>
+            <span className={"text-caption " + (isSelected ? "text-bg-base/70" : "text-text-tertiary")}>{d.weekday}</span>
+            <span className="text-heading tabular-nums">{d.day}</span>
             <span aria-hidden="true" className="flex h-1.5 gap-0.5">
               {Array.from({ length: Math.min(d.count, 3) }, (_, i) => (
                 <span key={i} className={"h-1 w-1 rounded-full " + (isSelected ? "bg-[#ff8a3d]" : "bg-accent-warm")} />

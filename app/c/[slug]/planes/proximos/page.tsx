@@ -10,6 +10,7 @@ import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { listUpcomingRsvps } from "@/lib/rsvp/service";
 import type { RsvpStatus } from "@/lib/policy";
 import { formatDay, formatClock } from "@/lib/time/zone";
+import { SectionLabel } from "@/components/ui/section-label";
 
 // Reads the member's own upcoming RSVPs per request - never prerendered.
 export const instant = false;
@@ -43,26 +44,26 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
     <div className="flex flex-1 flex-col">
       <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-1 lowercase">próximos</h1>
+          <h1 className="text-title lowercase">próximos</h1>
         </header>
 
         <PlanesSubtabs communitySlug={slug} active="proximos" />
 
         {hosted.pending.length > 0 ? (
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold lowercase">esperando aprobación</h2>
+            <SectionLabel>esperando aprobación</SectionLabel>
             <HostedPlanList communitySlug={slug} timeZone={ctx.communityTimeZone} events={hosted.pending} />
           </section>
         ) : null}
 
         {hosted.upcoming.length > 0 ? (
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold lowercase">los que organizás</h2>
+            <SectionLabel>los que organizás</SectionLabel>
             <HostedPlanList communitySlug={slug} timeZone={ctx.communityTimeZone} events={hosted.upcoming} />
           </section>
         ) : null}
 
-        {hostsAnything && upcoming.length > 0 ? <h2 className="text-lg font-semibold lowercase">a los que vas</h2> : null}
+        {hostsAnything && upcoming.length > 0 ? <SectionLabel spacing="group">a los que vas</SectionLabel> : null}
 
         {upcoming.length === 0 ? (
           hostsAnything ? null : (
@@ -82,8 +83,8 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
               <div key={rsvp.eventId} className="space-y-1">
                 <Link href={`/c/${slug}/events/${rsvp.eventId}`}>
                   <Card className="space-y-2">
-                    <p className="text-lg font-medium">{rsvp.event.title}</p>
-                    <p className="text-sm text-text-muted">
+                    <p className="text-heading">{rsvp.event.title}</p>
+                    <p className="text-secondary text-text-secondary">
                       {formatDay(rsvp.event.startAt, ctx.communityTimeZone, {
                         weekday: "short",
                         day: "numeric",
@@ -92,14 +93,14 @@ export default async function UpcomingPlansPage({ params }: UpcomingPlansPagePro
                       ·{" "}
                       {formatClock(rsvp.event.startAt, ctx.communityTimeZone)}
                     </p>
-                    <p className="text-sm text-highlight">
+                    <p className="text-secondary text-highlight">
                       {STATUS_LABELS[rsvp.status]}
                       {rsvp.status === "waitlist" && rsvp.waitlistPosition ? ` · posición ${rsvp.waitlistPosition}` : ""}
                     </p>
                   </Card>
                 </Link>
                 {rsvp.status === "going" ? (
-                  <Link href={`/c/${slug}/events/${rsvp.eventId}/ticket`} className="block px-1 text-right text-xs text-highlight underline">
+                  <Link href={`/c/${slug}/events/${rsvp.eventId}/ticket`} className="block px-1 text-right text-caption text-highlight underline">
                     mi entrada →
                   </Link>
                 ) : null}

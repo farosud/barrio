@@ -99,8 +99,8 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
   if (done) {
     return (
       <main className="flex-1 space-y-4 px-[22px] pt-6 pb-10">
-        <div className="text-3xl text-success">✓</div>
-        <h1 className="text-title-1 lowercase">guardamos los cambios</h1>
+        <div className="text-title text-success">✓</div>
+        <h1 className="text-title lowercase">guardamos los cambios</h1>
         <Link href={`/c/${communitySlug}/events/${eventId}`}>
           <Button variant="primary" className="w-full">
             volver al plan
@@ -123,8 +123,8 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
   return (
     <main className="flex flex-1 flex-col px-[22px] pt-2">
       <header className="space-y-1.5">
-        <h1 className="text-title-1 lowercase">editar plan</h1>
-        {event.repeatGroupId ? <p className="text-sm text-text-muted">es parte de una serie semanal: los cambios valen solo para esta fecha.</p> : null}
+        <h1 className="text-title lowercase">editar plan</h1>
+        {event.repeatGroupId ? <p className="text-secondary text-text-secondary">es parte de una serie semanal: los cambios valen solo para esta fecha.</p> : null}
       </header>
 
       <div className="mt-6 space-y-6 pb-8">
@@ -136,14 +136,14 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
           <FormError message={errors.title ?? null} />
 
           <div className="space-y-2">
-            <p className="text-meta text-text-muted">tipo de plan</p>
+            <p className="text-caption text-text-tertiary">tipo de plan</p>
             <RadioCardGroup label="tipo de plan" options={typeOptions} value={type} onChange={(next) => {
                 setType(next);
                 clearError("type");
               }}
             />
             <FormError message={errors.type ?? null} />
-            {type !== event.type ? <p className="text-xs text-text-muted">cambiar el tipo puede volver a mandar el plan a revisión.</p> : null}
+            {type !== event.type ? <p className="text-caption text-text-tertiary">cambiar el tipo puede volver a mandar el plan a revisión.</p> : null}
           </div>
         </FormSection>
 
@@ -167,7 +167,7 @@ export function EditEventForm({ communitySlug, eventId, event, hostRole, goingCo
 
         <FormSection title="dónde">
           <div className="space-y-2">
-            <p className="text-meta text-text-muted">formato</p>
+            <p className="text-caption text-text-tertiary">formato</p>
             <SegmentedChoice
               label="formato"
               options={LOCATION_TYPES.map((lt: LocationType) => ({ value: lt, label: LOCATION_TYPE_LABELS[lt] }))}

@@ -24,14 +24,14 @@ export function CommunityPreviewCard({ name, slug, accentKey, host, compact = fa
       <Card className="flex items-center gap-3.5 px-4 py-3.5">
         <div
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold text-white/90"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-heading text-white/90"
           style={accentKey ? paletteGradientStyle(accentKey) : { backgroundColor: "var(--bg-sheet)" }}
         >
           {title.charAt(0).toLowerCase()}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-semibold tracking-tight">{title}</p>
-          <p className="font-mono text-xs break-all text-text-muted">{link}</p>
+          <p className="truncate text-row">{title}</p>
+          <p className="font-mono text-caption break-all text-text-tertiary">{link}</p>
         </div>
       </Card>
     );
@@ -40,8 +40,8 @@ export function CommunityPreviewCard({ name, slug, accentKey, host, compact = fa
     <Card className="space-y-0 overflow-hidden p-0">
       <div className="h-20 w-full" style={accentKey ? paletteGradientStyle(accentKey) : { backgroundColor: "var(--bg-sheet)" }} />
       <div className="space-y-1 p-4">
-        <p className="text-lg font-semibold tracking-tight">{title}</p>
-        <p className="font-mono text-sm break-all text-text-muted">{link}</p>
+        <p className="text-heading">{title}</p>
+        <p className="font-mono text-secondary break-all text-text-tertiary">{link}</p>
       </div>
     </Card>
   );

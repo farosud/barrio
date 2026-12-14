@@ -39,26 +39,26 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
     <Card className="space-y-2" data-testid="report-card">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-0.5">
-          <p className="text-[16px] font-semibold">
+          <p className="text-row">
             {report.targetType === "event" ? "plan" : "persona"}:{" "}
             <Link href={targetHref} className="text-highlight underline">
               {memberLabel(report.targetLabel)}
             </Link>
           </p>
-          <p className="text-meta text-text-sub">
+          <p className="text-caption text-text-tertiary">
             {reasonLabel(report.reason)} · de {memberLabel(report.reporterName)} ·{" "}
             {formatPanelDateTime(report.createdAt, timeZone)}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1 text-xs">
+        <div className="flex flex-col items-end gap-1 text-caption">
           <Badge tone={report.status === "resuelto" ? "success" : report.status === "en_revision" ? "warning" : "neutral"}>{reportStatusLabel(report.status)}</Badge>
           {report.adminOnly ? <span className="text-warning">solo admins</span> : null}
         </div>
       </div>
-      {report.details ? <p className="text-sm text-text-primary">{report.details}</p> : null}
+      {report.details ? <p className="text-secondary text-text-primary">{report.details}</p> : null}
 
       {report.status === "resuelto" ? (
-        <p className="text-sm text-text-muted">nota: {report.resolutionNote}</p>
+        <p className="text-secondary text-text-secondary">nota: {report.resolutionNote}</p>
       ) : (
         <div className="space-y-2">
           {report.status === "recibido" ? (
@@ -76,11 +76,11 @@ function ReportCard({ report, slug, timeZone }: { report: PanelReport; slug: str
             <input type="hidden" name="report_id" value={report.reportId} />
             <input type="hidden" name="status" value="resuelto" />
             <TextareaField label="nota de resolución" name="note" id={`note-${report.reportId}`} rows={2} required placeholder="qué hicimos" />
-            <label className="flex items-start gap-2 text-sm text-text-primary">
+            <label className="flex items-start gap-2 text-secondary text-text-primary">
               <input type="checkbox" name="upheld" className="mt-1" />
               <span>
                 se confirmó el reporte
-                <span className="block text-xs text-text-muted">
+                <span className="block text-caption text-text-tertiary">
                   si es de seguridad y la persona es host de confianza, deja de serlo. una vez resuelto ya no se cambia.
                 </span>
               </span>

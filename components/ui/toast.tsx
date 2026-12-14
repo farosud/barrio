@@ -26,7 +26,7 @@ export function Toast({ message, tone = "success" }: ToastProps) {
       <p
         role={tone === "error" ? "alert" : "status"}
         data-slot="toast"
-        className={`toast-life flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-[15px] leading-snug font-medium shadow-lg backdrop-blur ${TONES[tone]}`}
+        className={`toast-life flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-label shadow-lg backdrop-blur ${TONES[tone]}`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           {tone === "error" ? <path d="M12 8v5M12 17h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /> : <path d="m5 12.5 4.5 4.5L19 7.5" />}

@@ -263,13 +263,13 @@ export function CreateCommunityWizard() {
     return (
       <div className="flex flex-1 flex-col px-[22px] pt-[max(32px,env(safe-area-inset-top))] pb-8">
         <div className="space-y-5">
-          <div aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-success-surface text-2xl text-success">✓</div>
-          <h1 className="text-title-1 lowercase">listo, tu comunidad está creada</h1>
-          <p className="text-body text-text-sub">compartí el link de invitación para sumar gente.</p>
+          <div aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-success-surface text-title-detail text-success">✓</div>
+          <h1 className="text-title lowercase">listo, tu comunidad está creada</h1>
+          <p className="text-body text-text-secondary">compartí el link de invitación para sumar gente.</p>
 
           <Card className="space-y-2">
-            <p className="text-sm font-semibold">invitación para miembros</p>
-            <p className="font-mono text-xs break-all text-text-primary" data-testid="member-invite-url">
+            <p className="text-label">invitación para miembros</p>
+            <p className="font-mono text-caption break-all text-text-primary" data-testid="member-invite-url">
               {origin}/invite/{done.memberInviteCode}
             </p>
             <CopyButton value={`${origin}/invite/${done.memberInviteCode}`} />
@@ -277,13 +277,13 @@ export function CreateCommunityWizard() {
 
           {done.organizerInviteCodes.length > 0 ? (
             <Card className="space-y-3">
-              <p className="text-sm font-semibold">invitaciones para organizadores</p>
-              <p className="text-xs text-text-muted">cada link es de un solo uso y vence en 14 días. nadie fue contactado todavía - compartilos vos.</p>
+              <p className="text-label">invitaciones para organizadores</p>
+              <p className="text-caption text-text-tertiary">cada link es de un solo uso y vence en 14 días. nadie fue contactado todavía - compartilos vos.</p>
               <div className="space-y-2">
                 {done.organizerInviteCodes.map((code, i) => (
                   <div key={code} className="space-y-1" data-testid="organizer-invite">
-                    <span className="text-xs text-text-muted">organizador {i + 1}</span>
-                    <p className="font-mono text-xs break-all text-text-primary">
+                    <span className="text-caption text-text-tertiary">organizador {i + 1}</span>
+                    <p className="font-mono text-caption break-all text-text-primary">
                       {origin}/invite/{code}
                     </p>
                     <CopyButton value={`${origin}/invite/${code}`} />
@@ -314,9 +314,9 @@ export function CreateCommunityWizard() {
             onChange={(e) => handleSlugChange(e.target.value)}
             aria-label="link de tu comunidad"
           />
-          <p className="mt-1 text-xs break-all text-text-muted">{appHost()}/c/{slug || "..."}</p>
-          {slugCheck.status === "checking" ? <p className="mt-1 text-xs text-text-muted">buscando...</p> : null}
-          {slugCheck.status === "available" ? <p className="mt-1 text-xs text-success">disponible</p> : null}
+          <p className="mt-1 text-caption break-all text-text-tertiary">{appHost()}/c/{slug || "..."}</p>
+          {slugCheck.status === "checking" ? <p className="mt-1 text-caption text-text-tertiary">buscando...</p> : null}
+          {slugCheck.status === "available" ? <p className="mt-1 text-caption text-success">disponible</p> : null}
           {slugCheck.status === "taken" ? <FormError message={slugCheck.message} /> : null}
           {slugCheck.status === "invalid" ? <FormError message={slugCheck.message} /> : null}
         </div>
@@ -367,8 +367,8 @@ export function CreateCommunityWizard() {
               className={`cursor-pointer space-y-0.5 px-4 py-3.5 ${accessMode === option.value ? "border-white/70 bg-bg-raised" : ""}`}
               onClick={() => setAccessMode(option.value)}
             >
-              <p className="text-[16px] font-semibold">{option.label}</p>
-              <p className="text-meta text-text-sub">{option.hint}</p>
+              <p className="text-row">{option.label}</p>
+              <p className="text-caption text-text-tertiary">{option.hint}</p>
             </Card>
           ))}
         </div>
@@ -393,7 +393,7 @@ export function CreateCommunityWizard() {
             </Chip>
           ))}
         </div>
-        <p className="text-xs text-text-muted">
+        <p className="text-caption text-text-tertiary">
           {organizerInvites === 0
             ? "podés generar links de organizador más adelante."
             : `se generan ${organizerInvites} link${organizerInvites > 1 ? "s" : ""} de un solo uso, listos para compartir.`}
@@ -416,7 +416,7 @@ export function CreateCommunityWizard() {
         onChange={(e) => setRules(e.target.value.slice(0, MAX_RULES_LENGTH))}
         rows={10}
       />
-      <p className="text-right text-xs text-text-muted">
+      <p className="text-right text-caption text-text-tertiary">
         {rules.length} / {MAX_RULES_LENGTH}
       </p>
       <StickyCta>

@@ -38,8 +38,8 @@ export default async function CalendarFeedPage({ searchParams }: CalendarPagePro
       <BackBar href={"/profile"} />
       <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
         <header className="space-y-1">
-          <h1 className="text-title-2 lowercase">tu calendario</h1>
-          <p className="text-text-muted">
+          <h1 className="text-title-detail lowercase">tu calendario</h1>
+          <p className="text-text-tertiary">
             un link privado con los planes a los que vas o quizás vayas - lo podés sumar a Google, Apple o cualquier app de
             calendario que soporte links de suscripción.
           </p>
@@ -48,7 +48,7 @@ export default async function CalendarFeedPage({ searchParams }: CalendarPagePro
         {revoked ? <FormNotice message="listo, ese link dejó de funcionar." /> : null}
 
         <Card className="space-y-3">
-          <p className="text-sm font-semibold">
+          <p className="text-label">
             {active ? "tenés un link activo" : "todavía no generaste un link"}
             {active && status.createdAt ? ` desde ${new Date(status.createdAt).toLocaleDateString("es-AR")}` : ""}
           </p>
@@ -62,7 +62,7 @@ export default async function CalendarFeedPage({ searchParams }: CalendarPagePro
           ) : null}
         </Card>
 
-        <Link href="/profile" className="block text-sm text-text-muted underline">
+        <Link href="/profile" className="block text-secondary text-text-secondary underline">
           volver a tu perfil
         </Link>
       </main>

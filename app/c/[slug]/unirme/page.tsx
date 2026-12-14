@@ -50,7 +50,7 @@ export default async function JoinCommunityPage({ params, searchParams }: JoinPa
         <p role="status" className="text-text-primary" data-testid="blocked-member-message">
           {blockedMessage(kind, name, until)}
         </p>
-        <Link href="/" className="block text-center text-sm text-text-muted underline">
+        <Link href="/" className="block text-center text-secondary text-text-secondary underline">
           volver
         </Link>
       </AuthShell>
@@ -82,7 +82,7 @@ export default async function JoinCommunityPage({ params, searchParams }: JoinPa
       <CommunityRules rules={landing.rules} defaultOpen />
 
       {!verified ? (
-        <p className="text-sm text-text-muted">confirmá tu email para sumarte o pedir entrar.</p>
+        <p className="text-secondary text-text-secondary">confirmá tu email para sumarte o pedir entrar.</p>
       ) : landing.accessMode === "public" ? (
         <form action={joinPublicAction}>
           <input type="hidden" name="slug" value={slug} />
@@ -91,35 +91,35 @@ export default async function JoinCommunityPage({ params, searchParams }: JoinPa
           </SubmitButton>
         </form>
       ) : pending ? (
-        <p role="status" className="text-sm text-text-primary">
+        <p role="status" className="text-secondary text-text-primary">
           tu solicitud está en revisión. te avisamos cuando respondan.
         </p>
       ) : (
         <form action={requestToJoinAction} className="space-y-3">
           <input type="hidden" name="slug" value={slug} />
           {landing.requestStatus === "declined" ? (
-            <p className="text-sm text-text-muted">tu solicitud anterior no se aprobó. si pasó una semana, podés volver a intentar.</p>
+            <p className="text-secondary text-text-secondary">tu solicitud anterior no se aprobó. si pasó una semana, podés volver a intentar.</p>
           ) : null}
           {landing.joinQuestion ? (
             <label className="block space-y-1.5">
-              <span className="text-sm text-text-primary">{landing.joinQuestion}</span>
+              <span className="text-secondary text-text-primary">{landing.joinQuestion}</span>
               <textarea
                 name="answer"
                 maxLength={500}
                 rows={3}
                 aria-label="tu respuesta"
-                className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
+                className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-body text-text-primary placeholder:text-text-tertiary"
               />
             </label>
           ) : null}
           <label className="block space-y-1.5">
-            <span className="text-sm text-text-muted">algo para los organizadores (opcional)</span>
+            <span className="text-secondary text-text-secondary">algo para los organizadores (opcional)</span>
             <textarea
               name="note"
               maxLength={500}
               rows={2}
               aria-label="nota para los organizadores"
-              className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
+              className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-body text-text-primary placeholder:text-text-tertiary"
             />
           </label>
           <SubmitButton variant="primary" className="w-full">
@@ -128,7 +128,7 @@ export default async function JoinCommunityPage({ params, searchParams }: JoinPa
         </form>
       )}
 
-      <Link href="/" className="block text-center text-sm text-text-muted underline">
+      <Link href="/" className="block text-center text-secondary text-text-secondary underline">
         volver
       </Link>
     </AuthShell>

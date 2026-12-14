@@ -45,7 +45,7 @@ export default async function CheckInPage({ params }: CheckInPageProps) {
       <div className="flex flex-1 flex-col">
         <BackBar href={`/c/${slug}/events/${eventId}`} />
         <main className="flex-1 space-y-4 px-[22px] pt-2 pb-10">
-          <h1 className="text-title-2 lowercase">check-in</h1>
+          <h1 className="text-title-detail lowercase">check-in</h1>
           <Card className="space-y-2">
             <p className="text-text-primary">el check-in es solo para quien organiza este plan.</p>
           </Card>
