@@ -38,6 +38,8 @@ import { hideFromFeedAction } from "@/lib/feed/hide-actions";
 import { lessOfTypeAction } from "@/lib/feed/less-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
+import { SeriesSection } from "@/components/events/series-section";
+import { listSeriesDates } from "@/lib/events/series";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
 import { LocalTimeHint } from "@/components/ui/local-time-hint";
 import { answerGoingConfirmationFormAction, claimWaitlistOfferFormAction } from "@/lib/waitlist/actions";
@@ -60,6 +62,8 @@ type EventDetailPageProps = {
     cohost_q?: string;
     claimed?: string;
     answered?: string;
+    series_cancelled?: string;
+    series_skipped?: string;
   }>;
 };
 
@@ -106,6 +110,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     cohost_q: cohostQ,
     claimed,
     answered,
+    series_cancelled: seriesCancelled,
+    series_skipped: seriesSkipped,
   } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const [event] = await Promise.all([
@@ -180,6 +186,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     listCohosts(ctx.supabase, event.id),
     canEditOrCancel && cohostQuery.trim().length >= 2 ? searchCohostCandidates(ctx.supabase, event.id, cohostQuery) : Promise.resolve([]),
   ]);
+  const seriesDates = event.repeatGroupId ? await listSeriesDates(ctx.supabase, ctx.communityId, event.repeatGroupId) : [];
   const renderedAt = new Date();
 
   const feedShape = {
@@ -230,6 +237,15 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         </div>
 
         {event.description ? <p className="text-text-primary">{event.description}</p> : null}
+
+        <SeriesSection
+          slug={slug}
+          eventId={event.id}
+          timeZone={ctx.communityTimeZone}
+          dates={seriesDates}
+          canManage={Boolean(managesEventResult.data)}
+          now={renderedAt}
+        />
 
         {myScoutInvite ? (
           <Card className="space-y-1">
@@ -503,6 +519,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         ) : null}
 
         {cancelled ? <FormNotice message="cancelaste el plan." /> : null}
+        {seriesCancelled ? (
+          <FormNotice
+            message={`cancelaste ${seriesCancelled} ${seriesCancelled === "1" ? "fecha" : "fechas"} de la serie.${seriesSkipped ? ` ${seriesSkipped} no las pudimos cancelar: no tenés permiso en esas fechas.` : ""}`}
+          />
+        ) : null}
         {error === "cancel_denied" ? <FormError message="no podés cancelar este plan." /> : null}
         {error === "cancel_failed" ? <FormError message="no pudimos cancelar el plan. probá de nuevo." /> : null}
 
