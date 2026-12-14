@@ -34,7 +34,7 @@ export default async function Home() {
     .eq("id", data.user.id)
     .single();
 
-  // Ticket p0g-11: a platform-wide suspension (platform_staff, spec 3.22)
+  // Ticket p0g-12: a platform-wide suspension (platform_staff, spec 3.22)
   // comes before even the email-verification message - the clearest
   // possible screen, immediately, matching how ticket 023's per-community
   // suspension already works below.

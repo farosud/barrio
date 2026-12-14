@@ -435,7 +435,7 @@ export async function insertUserReport(reporterEmail: string, targetEmail: strin
 }
 
 /**
- * Ticket p0g-11: there is no browser path to becoming platform staff on
+ * Ticket p0g-12: there is no browser path to becoming platform staff on
  * purpose (staff are granted by direct SQL, see the ticket file) - this is
  * the e2e equivalent of that SQL snippet, same direct-Postgres approach as
  * promoteToOrganizer.

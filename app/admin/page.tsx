@@ -75,7 +75,7 @@ function CommunityRow({ community }: { community: AdminCommunity }) {
 }
 
 /**
- * Ticket p0g-11 (spec 3.22): the staff-only platform admin area. Every
+ * Ticket p0g-12 (spec 3.22): the staff-only platform admin area. Every
  * section is read through a staff-gated SECURITY DEFINER function
  * (lib/platform-admin/service.ts) - requirePlatformStaff() 404s anyone
  * else before any of this ever renders.

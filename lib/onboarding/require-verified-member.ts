@@ -22,7 +22,7 @@ export async function requireVerifiedMember(): Promise<{ supabase: SupabaseServe
     .eq("id", data.user.id)
     .single();
 
-  // Ticket p0g-11: blocked immediately, same as lib/events/require-community-member.ts.
+  // Ticket p0g-12: blocked immediately, same as lib/events/require-community-member.ts.
   if (userRow?.platform_suspended_at) {
     redirect("/suspendido");
   }

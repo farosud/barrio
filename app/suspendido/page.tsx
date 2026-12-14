@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export const instant = false;
 
 /**
- * Ticket p0g-11: where lib/events/require-community-member.ts and
+ * Ticket p0g-12: where lib/events/require-community-member.ts and
  * lib/onboarding/require-verified-member.ts send a platform-suspended
  * caller - "tu cuenta está suspendida", immediately, on any page those two
  * shared gates cover (almost everything past sign-in). app/page.tsx shows

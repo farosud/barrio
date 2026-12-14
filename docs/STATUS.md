@@ -433,7 +433,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
   - **Merge note:** tickets 019 and 023 are being built in parallel. This ticket re-creates no shared function. Shared files with small edits: `scripts/job-reminders.ts`, `vitest.setup.ts`, `playwright.config.ts`, `scripts/test-e2e.mjs`, `next.config.ts`, `tsconfig.json`, `.gitignore`, `eslint.config.mjs`, `.env.example`.
   - **Open decisions for Emi:** see the numbered list at the end of `docs/tickets/024-web-push.md`.
 
-- Ticket P0G-11 — Platform admin basics (spec 3.22). Branch `feat/platform-admin`, based on `main`. Not merged. Full detail in `docs/tickets/p0g-11-platform-admin.md`.
+- Ticket P0G-12 — Platform admin basics (spec 3.22). Branch `feat/platform-admin`, based on `main`. Not merged. Full detail in `docs/tickets/p0g-12-platform-admin.md`.
   - Closes the "platform admin basics ... missing" P0 gap with the small slice the gap note asks for: a staff role, a health overview and a minimal moderation console - not payments, feature flags, impersonation or GDPR requests.
   - `platform_staff` (no write policy at all - staff are granted by direct SQL only) and `platform_staff_audit_log` (RLS staff-read-only, written only by the `admin_*` SECURITY DEFINER functions, `reason` required and non-blank at the database level). `/admin` (`requirePlatformStaff()`) is a genuine 404 - not a redirect - for a logged-out visitor or any non-staff caller, including a regular community admin.
   - `/admin` lists every community (members, plans this week, open reports, active/suspended) and every open report platform-wide with a link back to the content, and lets staff suspend/unsuspend a user platform-wide or a community, always with a required reason.

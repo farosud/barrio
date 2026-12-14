@@ -3,7 +3,7 @@
 -- action must write to with a required reason, and platform-wide
 -- suspension flags on users and communities that the existing RLS-based
 -- gating (is_member_of/is_organizer_or_admin/manages_event, ticket 023)
--- is extended to honour - see docs/tickets/p0g-11-platform-admin.md for
+-- is extended to honour - see docs/tickets/p0g-12-platform-admin.md for
 -- the design write-up and how to grant staff access.
 
 -- Staff are added by direct SQL only (see the ticket file) - there is

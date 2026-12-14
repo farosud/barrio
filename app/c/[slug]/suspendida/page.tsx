@@ -12,7 +12,7 @@ type SuspendedCommunityPageProps = {
 };
 
 /**
- * Ticket p0g-11: where lib/events/require-community-member.ts sends any
+ * Ticket p0g-12: where lib/events/require-community-member.ts sends any
  * existing member (including the community's own admins, the one the
  * spec explicitly calls out) of a suspended community - a clear
  * "comunidad suspendida" screen, not a 404 or a silent empty state. Reads

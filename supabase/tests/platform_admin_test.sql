@@ -1,4 +1,4 @@
--- Ticket p0g-11 (spec 3.22) acceptance criteria: anon, a plain member and a
+-- Ticket p0g-12 (spec 3.22) acceptance criteria: anon, a plain member and a
 -- community admin who isn't platform staff are all denied reading
 -- platform_staff/platform_staff_audit_log and calling every admin_*
 -- function; platform staff can read both tables and call every function;

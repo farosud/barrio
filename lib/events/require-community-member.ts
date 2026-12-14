@@ -31,7 +31,7 @@ export async function requireCommunityMember(slug: string): Promise<CommunityMem
     redirect("/welcome");
   }
 
-  // Ticket p0g-11: a platform-suspended caller is blocked from every
+  // Ticket p0g-12: a platform-suspended caller is blocked from every
   // action immediately - see app/suspendido/page.tsx and the ticket file
   // for why this, not blocking sign-in itself, is the chosen mechanism.
   const { data: suspensionRow } = await supabase
@@ -51,7 +51,7 @@ export async function requireCommunityMember(slug: string): Promise<CommunityMem
     redirect(`/c/${slug}/unirme`);
   }
 
-  // Ticket p0g-11: a suspended community is hidden from everyone except
+  // Ticket p0g-12: a suspended community is hidden from everyone except
   // platform staff, but its own members (not just admins) still get a
   // clear explanation rather than a confusing dead end.
   if (community.suspendedAt) {

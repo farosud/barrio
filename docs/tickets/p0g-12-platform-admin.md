@@ -1,4 +1,4 @@
-# Ticket P0G-11 — platform admin basics
+# Ticket P0G-12 — platform admin basics
 
 **Status:** in review
 **Branch:** `feat/platform-admin`

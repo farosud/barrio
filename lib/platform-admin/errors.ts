@@ -1,4 +1,4 @@
-// Ticket p0g-11: the admin_* SQL functions raise short, Spanish messages.
+// Ticket p0g-12: the admin_* SQL functions raise short, Spanish messages.
 // Server Actions redirect back with a fixed code - never the raw message -
 // same shape as lib/panel/errors.ts.
 type AdminError = { code: string; match: string; text: string };
