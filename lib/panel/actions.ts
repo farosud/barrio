@@ -6,8 +6,9 @@ import { revokeInvite, rotateInviteLink } from "@/lib/invites/service";
 import { isPaletteKey } from "@/lib/communities/palette";
 import type { MemberRole } from "@/lib/policy";
 import { requirePanelAccess } from "./access";
-import { panelErrorCode } from "./errors";
+import { panelErrorCode, reinstatedOkCode } from "./errors";
 import {
+  getCommunitySettings,
   liftSuspension,
   reinstateMember,
   runTrustedHostPromotion,
@@ -112,14 +113,16 @@ export async function removeMemberAction(formData: FormData): Promise<void> {
 export async function reinstateMemberAction(formData: FormData): Promise<void> {
   const slug = text(formData, "slug");
   const ctx = await requirePanelAccess(slug);
-  await run(slug, "/miembros", "reinstated", () =>
-    reinstateMember(ctx.supabase, {
+  let okCode = "reinstated";
+  await run(slug, "/miembros", () => okCode, async () => {
+    await reinstateMember(ctx.supabase, {
       communityId: ctx.communityId,
       targetUserId: text(formData, "user_id"),
       reason: text(formData, "reason"),
-    }),
-    formData,
-  );
+    });
+    const settings = await getCommunitySettings(ctx.supabase, ctx.communityId);
+    okCode = reinstatedOkCode(settings?.accessMode);
+  }, formData);
 }
 
 export async function updateSettingsAction(formData: FormData): Promise<void> {

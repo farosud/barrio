@@ -63,6 +63,7 @@ select is(
     'get_mutual_see_again',
     'get_my_blocks',
     'get_my_reliability_outcomes',
+    'get_my_removals',
     'get_my_suspensions',
     'get_or_create_my_checkin_token',
     'get_panel_counts',

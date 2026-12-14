@@ -3,7 +3,7 @@ import { CommunitySwitcher } from "@/components/communities/community-switcher";
 import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-import { FormNotice } from "@/components/ui/form-message";
+import { FormError, FormNotice } from "@/components/ui/form-message";
 import { roleLabel } from "@/lib/communities/role-labels";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { EVENT_TYPE_LABELS, EVENT_TYPES, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
@@ -13,14 +13,18 @@ import { listApprovalQueue } from "@/lib/approvals/service";
 import { canApprove, type EventType } from "@/lib/policy";
 import { formatDay, formatClock } from "@/lib/time/zone";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { httpUrlOrNull, linkLabel } from "@/lib/approvals/link";
+import { memberLabel } from "@/lib/profile/labels";
 
 // Reads the member's session, community and queue per request - never prerendered.
 export const instant = false;
 
 type QueuePageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ type?: string; decided?: string; error?: string }>;
+  searchParams: Promise<{ type?: string; decided?: string; error?: string; event?: string }>;
 };
+
+const NOTE_REQUIRED_MESSAGE = "para rechazar o pedir cambios, escribí una nota para quien propuso.";
 
 /**
  * Ticket 007's approval queue (mockup 10): pending proposals for Faro
@@ -31,7 +35,7 @@ type QueuePageProps = {
  */
 export default async function QueuePage({ params, searchParams }: QueuePageProps) {
   const { slug } = await params;
-  const { type, decided, error } = await searchParams;
+  const { type, decided, error, event: errorEventId } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const communities = await getMemberCommunities(ctx.supabase);
 
@@ -66,10 +70,10 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
         </div>
 
         {decided ? <FormNotice message="listo, guardamos tu decisión." /> : null}
-        {error === "note_required" ? (
-          <FormNotice message="para rechazar o pedir cambios, escribí una nota para quien propuso." />
-        ) : error ? (
-          <FormNotice message="no pudimos guardar esa decisión. probá de nuevo." />
+        {error === "note_required" && !errorEventId ? (
+          <FormError message={NOTE_REQUIRED_MESSAGE} />
+        ) : error && error !== "note_required" ? (
+          <FormError message="no pudimos guardar esa decisión. probá de nuevo." />
         ) : null}
 
         <div className="flex flex-wrap gap-2">
@@ -95,18 +99,52 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                   ? `${EVENT_TYPE_LABELS[item.type]}: necesita el checklist de seguridad`
                   : `${EVENT_TYPE_LABELS[item.type]}: necesita aprobación`;
 
+              const noteMissing = error === "note_required" && errorEventId === item.eventId;
+
               return (
                 <Card key={item.eventId} className="space-y-3">
                   <div>
-                    <p className="text-lg font-medium">{item.title}</p>
+                    <p className="text-lg font-medium">
+                      <Link href={`/c/${slug}/events/${item.eventId}`} className="underline">
+                        {item.title}
+                      </Link>
+                    </p>
                     <p className="text-sm text-text-muted">
                       {formatDay(startDate, ctx.communityTimeZone, { day: "numeric", month: "long" })} ·{" "}
                       {formatClock(startDate, ctx.communityTimeZone)} ·{" "}
                       {LOCATION_TYPE_LABELS[item.locationType]} · {item.maxPeople} cupos
                     </p>
                   </div>
+                  {item.description ? (
+                    <p className="text-sm whitespace-pre-line text-text-primary" data-testid="queue-description">
+                      {item.description}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-text-muted">sin descripción.</p>
+                  )}
+                  <dl className="space-y-1 text-sm">
+                    <div className="flex gap-2">
+                      <dt className="text-text-muted">lugar</dt>
+                      <dd className="text-text-primary" data-testid="queue-place">
+                        {[item.address, item.zone].filter(Boolean).join(" · ") || (item.locationType === "online" ? "online" : "sin lugar todavía")}
+                      </dd>
+                    </div>
+                    {httpUrlOrNull(item.linkUrl) ? (
+                      <div className="flex gap-2">
+                        <dt className="text-text-muted">link</dt>
+                        <dd className="min-w-0 break-all">
+                          <a href={httpUrlOrNull(item.linkUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="text-highlight underline">
+                            {linkLabel(item.linkUrl)}
+                          </a>
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
                   <p className="text-sm text-text-primary">
-                    propone <span className="font-semibold">{item.hostDisplayName ?? "un miembro"}</span>
+                    propone{" "}
+                    <Link href={`/c/${slug}/members/${item.hostId}`} className="font-semibold underline">
+                      {memberLabel(item.hostDisplayName)}
+                    </Link>
                     {item.hostRole ? ` · ${roleLabel(item.hostRole)}` : ""}
                   </p>
                   <p className="text-sm text-warning">{whyLabel}</p>
@@ -120,7 +158,14 @@ export default async function QueuePage({ params, searchParams }: QueuePageProps
                       placeholder="nota para quien propuso (obligatoria para rechazar o pedir cambios)"
                       className="w-full rounded-xl border border-white/10 bg-bg-sheet px-3 py-2 text-sm text-text-primary placeholder:text-text-muted/60"
                       rows={2}
+                      aria-invalid={noteMissing ? true : undefined}
+                      aria-describedby={noteMissing ? `note-error-${item.eventId}` : undefined}
                     />
+                    {noteMissing ? (
+                      <p id={`note-error-${item.eventId}`} role="alert" className="text-sm text-warning">
+                        {NOTE_REQUIRED_MESSAGE}
+                      </p>
+                    ) : null}
                     <div className="grid grid-cols-3 gap-2">
                       <SubmitButton formAction={declineProposalAction} variant="secondary" size="md" className="min-w-0 px-2">
                         rechazar
