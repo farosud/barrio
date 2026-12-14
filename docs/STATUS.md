@@ -217,7 +217,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Platform admin basics (2, 3.22) | built (#69) | Staff role (`platform_staff`, granted by direct SQL only; Emi is the only staff member, by decision), a health overview of every community and open report, and suspend/unsuspend for users and communities with a required reason, logged in `platform_staff_audit_log`. `/admin` is a 404 for anyone who isn't staff. |
 | Roles and permissions screen (2, mockup 11) | differs from spec | Permissions are fixed by decision (brief). Roles change from panel > miembros. |
 | Community admin (2) | partial | Ajustes has the description and rules. No cover or accent colour, no integrations. Data export now built (see the "Data export" row above). |
-| Safety: emergency info, "necesito ayuda" (2, 3.16) | missing | No emergency info screen and no help button on the event. |
+| Safety: emergency info, "necesito ayuda" (2, 3.16) | built, minimum (#PR) | `/ayuda` shows 911 and the basics (public, linked from perfil). On a plan that is happening now, a member who is going sees "necesito ayuda": 911 first, then a button that tells the host, co-hosts, organizers and admins in the app (and by push when it is on; never held by quiet hours), with the member's name and the plan's address. In-app only: no SMS, email or calls. Open questions in `docs/tickets/p0g-15-safety-help.md` (who is "on call", other numbers, personal emergency contact). |
 | Google sign-in (3.1) | partial | Built but off until Emi provides OAuth keys. |
 
 ## Open

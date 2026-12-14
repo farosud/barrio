@@ -334,6 +334,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <a href="/profile/export" className="block text-highlight underline">
             descargar mis datos →
           </a>
+          <Link href="/ayuda" className="block text-highlight underline">
+            ayuda y emergencias →
+          </Link>
           <Link href="/conducta" className="block text-highlight underline">
             código de conducta →
           </Link>
