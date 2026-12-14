@@ -44,16 +44,6 @@ function fakeStore(opts: { knownVenues?: Set<string>; counts?: Record<string, { 
 }
 
 describe("getSuggestionPage", () => {
-  it("deals ideas about what the community's purpose text says", async () => {
-    const { store } = fakeStore();
-    const focused = { ...viewer, communityPurpose: "hacemos crecer los proyectos de ia y cripto de argentina y apoyamos a emprendedores" };
-    const page = await getSuggestionPage(store, new SeedVenueSource(), focused, { ...query, limit: 30 }, NOW);
-    const plans = page.cards.filter((c): c is ApiPlanCard => c.kind === "plan");
-    expect(plans.length).toBeGreaterThan(10);
-    expect(plans.some((c) => c.why.startsWith("va con el foco de faro: "))).toBe(true);
-    expect(plans.some((c) => /trote|caminata|fotos|juegos de mesa/.test(c.title))).toBe(false);
-  });
-
   it("deals, materializes the batch and returns stable ids", async () => {
     const { store, calls } = fakeStore();
     const page = await getSuggestionPage(store, new SeedVenueSource(), viewer, query, NOW);

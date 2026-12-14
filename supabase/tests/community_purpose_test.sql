@@ -1,8 +1,9 @@
--- Community purpose ("de qué va la comunidad"): admins set it, members of
--- the community read it, nobody else does. Fixture slugs 'purpose-test' and
+-- Community purpose ("de qué va la comunidad") and the plan ideas written
+-- from it: admins set them, members of the community read them, nobody else
+-- does. Fixture slugs 'purpose-test' and
 -- 'purpose-other-test'.
 begin;
-select plan(12);
+select plan(23);
 
 select is(has_function_privilege('anon', 'public.set_community_purpose(uuid, text)', 'execute'), false, 'anon cannot execute set_community_purpose');
 select is(has_function_privilege('authenticated', 'public.set_community_purpose(uuid, text)', 'execute'), true, 'members can execute set_community_purpose (it checks admin inside)');
@@ -93,6 +94,69 @@ select is(
   2,
   'one audit row per real change (set, clear), none for the unchanged save'
 );
+
+-- Plan ideas ---------------------------------------------------------------
+select is(has_function_privilege('anon', 'public.replace_community_plan_ideas(uuid, jsonb)', 'execute'), false, 'anon cannot execute replace_community_plan_ideas');
+select is(has_function_privilege('authenticated', 'public.replace_community_plan_ideas(uuid, jsonb)', 'execute'), true, 'members can execute replace_community_plan_ideas (it checks admin inside)');
+
+\set ideas '[{"idea_id":"c-abc123","title":"noche de demos de agentes","line":"cinco minutos por proyecto y preguntas.","type":"casual_meetup","location_type":"in_person","weekday":4,"time":"19:00","capacity":16,"venue_categories":["cowork"],"place_hint":"cowork, a definir","topics":["ia","demos"]},{"idea_id":"c-def456","title":"llamada de builders cripto","line":"cada uno cuenta en qué anda, cuarenta minutos.","type":"group_call","location_type":"online","weekday":1,"time":"19:00","capacity":20,"venue_categories":[],"place_hint":"online","topics":["cripto"]}]'
+\set bad_ideas '[{"idea_id":"c-zzz999","title":"cena en una casa cualquiera","line":"una idea de un tipo que no se permite.","type":"home","location_type":"in_person","weekday":4,"time":"19:00","capacity":16,"venue_categories":["cowork"],"place_hint":"una casa","topics":[]}]'
+
+call test_helpers.authenticate_as(:'member_id'::uuid);
+select throws_ok(
+  format('select public.replace_community_plan_ideas(%L::uuid, %L::jsonb)', :'c_id', :'ideas'),
+  'solo un admin puede cambiar los ajustes',
+  'a member cannot replace the ideas'
+);
+call test_helpers.clear_authentication();
+
+call test_helpers.authenticate_as(:'admin_id'::uuid);
+select is(public.replace_community_plan_ideas(:'c_id'::uuid, :'ideas'::jsonb), 2, 'an admin stores the ideas');
+call test_helpers.clear_authentication();
+
+call test_helpers.authenticate_as(:'member_id'::uuid);
+select is(
+  (select array_agg(idea_id order by position) from public.community_plan_ideas where community_id = :'c_id'::uuid),
+  array['c-abc123', 'c-def456'],
+  'a member reads their community''s ideas, in order'
+);
+select throws_ok(
+  format('insert into public.community_plan_ideas (community_id, idea_id, position, title, line, type, location_type, weekday, "time", capacity, place_hint) values (%L::uuid, %L, 9, %L, %L, %L, %L, 1, %L, 8, %L)',
+         :'c_id', 'c-hack01', 'una idea metida a mano', 'no debería poder entrar así.', 'casual_meetup', 'in_person', '19:00', 'bar'),
+  '42501',
+  null,
+  'a member cannot insert an idea directly'
+);
+call test_helpers.clear_authentication();
+
+call test_helpers.authenticate_as(:'outsider_id'::uuid);
+select is(
+  (select count(*)::integer from public.community_plan_ideas where community_id = :'c_id'::uuid),
+  0,
+  'someone outside the community reads none of its ideas'
+);
+call test_helpers.clear_authentication();
+
+-- A bad idea fails the whole call and the old ideas stay.
+call test_helpers.authenticate_as(:'admin_id'::uuid);
+select throws_ok(
+  format('select public.replace_community_plan_ideas(%L::uuid, %L::jsonb)', :'c_id', :'bad_ideas'),
+  '23514',
+  null,
+  'an idea of a type that is not allowed is refused'
+);
+select is(
+  (select count(*)::integer from public.community_plan_ideas where community_id = :'c_id'::uuid),
+  2,
+  'and the ideas that were there stay'
+);
+select is(public.replace_community_plan_ideas(:'c_id'::uuid, '[]'::jsonb), 0, 'an empty list clears the ideas');
+select is(
+  (select count(*)::integer from public.community_plan_ideas where community_id = :'c_id'::uuid),
+  0,
+  'no ideas are left after clearing'
+);
+call test_helpers.clear_authentication();
 
 select * from finish();
 rollback;

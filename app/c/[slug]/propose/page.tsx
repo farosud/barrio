@@ -4,7 +4,7 @@ import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { requireCommunityMember } from "@/lib/events/require-community-member";
 import { selectVenueSource } from "@/lib/suggestions/adapters";
 import type { SuggestionPage } from "@/lib/suggestions/api";
-import { getCommunityPurpose } from "@/lib/suggestions/community-purpose";
+import { getDeckTemplates } from "@/lib/suggestions/community-purpose";
 import { SUGGESTIONS_DEFAULT_CITY } from "@/lib/suggestions/config";
 import { proponerScrollEnabled } from "@/lib/suggestions/flag";
 import { createSupabaseSuggestionStore, getSuggestionPage } from "@/lib/suggestions/service";
@@ -28,13 +28,14 @@ export default async function ProposePage({ params }: ProposePageProps) {
   const ctx = await requireCommunityMember(slug);
   let initialPage: SuggestionPage | null = null;
   try {
-    const communityPurpose = await getCommunityPurpose(ctx.supabase, ctx.communityId);
+    const templates = await getDeckTemplates(ctx.supabase, ctx.communityId);
     initialPage = await getSuggestionPage(
       createSupabaseSuggestionStore(ctx.supabase),
       selectVenueSource(ctx.supabase),
-      { userId: ctx.userId, communityId: ctx.communityId, communityName: ctx.communityName, role: ctx.role, city: SUGGESTIONS_DEFAULT_CITY, communityPurpose },
+      { userId: ctx.userId, communityId: ctx.communityId, communityName: ctx.communityName, role: ctx.role, city: SUGGESTIONS_DEFAULT_CITY },
       { cursor: 0, limit: 10, exclude: [] },
       new Date(),
+      templates,
     );
   } catch {
     // The client retries through /api/c/[slug]/suggestions and shows the error card if that fails too.

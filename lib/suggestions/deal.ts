@@ -8,7 +8,6 @@
 // The position is only the cursor.
 import { interestLike } from "@/lib/feed/reason-copy";
 import { getEventPermission, type EventType, type MemberRole } from "@/lib/policy";
-import { FOCUS_THEME_LABELS, type FocusTheme } from "./community-focus";
 import { DECK, RANKING_WEIGHTS as W, SUGGESTION_DEFAULTS } from "./config";
 import { templateCopy } from "./template-copy";
 import { venueQualityBoost } from "./venue-rank";
@@ -31,12 +30,6 @@ export type DealInput = {
   /** As shown in copy ("faro"). */
   communityName: string;
   role: MemberRole;
-  /**
-   * What the community is about (detectFocus() of its purpose text). When any
-   * idea matches, only on-focus ideas are dealt; empty or missing deals the
-   * general deck.
-   */
-  communityFocus?: readonly FocusTheme[];
   signals: DealSignals;
   templates: readonly SuggestionTemplate[];
   /** Venues for the community's city, from the active VenueSource. */
@@ -113,40 +106,16 @@ const TYPE_PLURAL: Record<EventType, string> = {
   podcast_live: "podcasts en vivo",
 };
 
-/** The first of the idea's themes that the community's focus names, if any. */
-export function focusMatch(template: SuggestionTemplate, focus: readonly FocusTheme[] | undefined): FocusTheme | null {
-  if (!focus || focus.length === 0) return null;
-  return template.themes.find((theme) => focus.includes(theme)) ?? null;
-}
-
-/**
- * The ideas a community deals. With a focus that at least one idea matches,
- * only on-focus ideas; otherwise the general ideas (focus-only ones left out).
- */
-export function templatesForFocus(
-  templates: readonly SuggestionTemplate[],
-  focus: readonly FocusTheme[] | undefined,
-): readonly SuggestionTemplate[] {
-  const onFocus = templates.filter((template) => focusMatch(template, focus) !== null);
-  return onFocus.length > 0 ? onFocus : templates.filter((template) => !template.focusOnly);
-}
-
 /** Only true, real-data reasons (same honesty rule as rankIdeas). Never a score. */
-export function whyLine(
-  template: SuggestionTemplate,
-  signals: DealSignals,
-  communityName: string,
-  communityFocus?: readonly FocusTheme[],
-): string {
-  if (signals.interests.includes(template.tag)) return `porque ${interestLike(template.tag)}`;
-  const theme = focusMatch(template, communityFocus);
-  if (theme) return `va con el foco de ${communityName}: ${FOCUS_THEME_LABELS[theme]}`;
+export function whyLine(template: SuggestionTemplate, signals: DealSignals, communityName: string): string {
+  if (template.tag && signals.interests.includes(template.tag)) return `porque ${interestLike(template.tag)}`;
   if (template.locationType === "online" && (signals.modality === "online" || signals.modality === "híbrido")) {
     return `porque te copan los planes ${signals.modality}`;
   }
   if ((signals.attendedTypes[template.type] ?? 0) > 0) return `porque ya fuiste a ${TYPE_PLURAL[template.type]}`;
   const slot = availabilitySlot(template.weekday, template.time);
   if (slot && signals.availability.includes(slot)) return `porque elegiste ${slot}`;
+  if (template.forCommunity) return `pensada para lo que hace ${communityName}`;
   return `una idea para probar en ${communityName}`;
 }
 
@@ -189,7 +158,7 @@ function buildPool(input: DealInput): Candidate[] {
   const dismissed = new Set(signals.dismissals.map((d) => d.key));
   const pool: Candidate[] = [];
 
-  for (const template of templatesForFocus(input.templates, input.communityFocus)) {
+  for (const template of input.templates) {
     const permission = actionFor(input.role, template.type, showSuggestOnly);
     if (!permission) continue;
 
@@ -234,7 +203,7 @@ function buildPool(input: DealInput): Candidate[] {
           venue: venue && ref ? { ref, name: venue.name, neighborhood: venue.neighborhood, photo: venue.photo, color: venue.color } : null,
           title: copy.title,
           line: copy.line,
-          why: whyLine(template, signals, input.communityName, input.communityFocus),
+          why: whyLine(template, signals, input.communityName),
           capacity,
           when: { weekday: template.weekday, time: template.time },
           type: template.type,

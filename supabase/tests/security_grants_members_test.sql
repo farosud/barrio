@@ -97,6 +97,7 @@ select is(
     'reinstate_member',
     'remove_event_cohost',
     'remove_member',
+    'replace_community_plan_ideas',
     'request_account_deletion',
     'request_event_help',
     'request_to_join',

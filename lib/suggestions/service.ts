@@ -6,7 +6,6 @@
 import type { EventType, MemberRole } from "@/lib/policy";
 import type { createClient } from "@/lib/supabase/server";
 import { toApiCard, type SuggestionPage, type SuggestionQuery } from "./api";
-import { detectFocus } from "./community-focus";
 import { RANKING_WEIGHTS } from "./config";
 import { deal, deckSeed, suggestionKey } from "./deal";
 import { SUGGESTION_TEMPLATES } from "./templates";
@@ -51,15 +50,7 @@ export interface SuggestionStore {
   materialize(communityId: string, cards: MaterializeCard[]): Promise<MaterializedRow[]>;
 }
 
-export type SuggestionViewer = {
-  userId: string;
-  communityId: string;
-  communityName: string;
-  role: MemberRole;
-  city: string;
-  /** The community's purpose text as its admin wrote it (untrusted; only matched against the fixed themes). */
-  communityPurpose?: string | null;
-};
+export type SuggestionViewer = { userId: string; communityId: string; communityName: string; role: MemberRole; city: string };
 
 /** "seed:v04" -> ["seed", "v04"]. */
 export function splitVenueRef(ref: string): [string, string] {
@@ -136,7 +127,6 @@ export async function getSuggestionPage(
     communityId: viewer.communityId,
     communityName: viewer.communityName,
     role: viewer.role,
-    communityFocus: detectFocus(viewer.communityPurpose),
     signals: { ...profile, attendedTypes, weekPlanCount, interestCounts, ...signalsFromHistory(viewer.communityId, history) },
     templates,
     venues: venues.venues,

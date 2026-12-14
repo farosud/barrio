@@ -4,7 +4,6 @@
 // provider or a model can replace the seed data and the template copy
 // without touching the dealer.
 import type { EventPermissionOutcome, EventType, LocationType } from "@/lib/policy";
-import type { FocusTheme } from "./community-focus";
 
 export type VenueCategory =
   | "restaurante"
@@ -68,10 +67,8 @@ export type SuggestionTemplate = {
   /** Used as the place when the idea has no venue. */
   placeHint: string;
   topics: readonly string[];
-  /** What the idea is about, matched against the community's focus (community-focus.ts). */
-  themes: readonly FocusTheme[];
-  /** Too specific for a general deck: only dealt in a community whose focus matches one of its themes. */
-  focusOnly?: boolean;
+  /** Written for this community from its purpose text (community-ideas.ts), not one of the general ideas. */
+  forCommunity?: boolean;
 };
 
 export type PlanCopy = { title: string; line: string; topics: string[] };
