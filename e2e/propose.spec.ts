@@ -13,6 +13,7 @@ test("a member proposes a casual meetup with no link and it publishes immediatel
 
   await page.getByLabel("nombre del plan").fill("asado de prueba e2e");
   await page.getByLabel("lugar").fill("cowork centro");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
 
   await expect(page.getByText("publicado en faro")).toBeVisible();
@@ -26,6 +27,7 @@ test("a member's workshop proposal is sent to review instead of publishing", asy
   await page.getByLabel("nombre del plan").fill("taller de prueba e2e");
   await page.getByRole("button", { name: "taller", exact: true }).click();
   await page.getByLabel("lugar").fill("cowork centro");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "enviar a revisión" }).click();
 
   await expect(page.getByText("enviado a revisión")).toBeVisible();
@@ -43,10 +45,12 @@ test("an online event requires a valid link before it can be submitted", async (
   await expect(page.getByLabel("link online")).toBeVisible();
   await expect(page.getByLabel("lugar")).toHaveCount(0);
 
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("pegá un link válido")).toBeVisible();
 
   await page.getByLabel("link online").fill("https://meet.example/e2e-demo");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("publicado en faro")).toBeVisible();
 });

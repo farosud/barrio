@@ -83,6 +83,12 @@ function compact(chips: (ReviewChip | null)[]): ReviewChip[] {
 }
 
 /** Truncated so a long "¿hay algo que te gustaría organizar?" answer still reads as one chip. */
+const GROUP_SIZE_LABELS: Record<string, string> = { chico: "grupos chicos", mediano: "grupos medianos", grande: "grupos grandes" };
+
+export function groupSizeLabel(size: string): string {
+  return GROUP_SIZE_LABELS[size] ?? `grupos ${size}`;
+}
+
 export function truncateForChip(text: string, max = 60): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -118,7 +124,7 @@ export function buildReviewSections(input: ReviewInput): ReviewSection[] {
       title: "cómo te gustan los planes",
       editHref: "/onboarding/format",
       chips: compact([
-        input.planGroupSize ? { category: "group_size", label: `grupos ${input.planGroupSize}` } : null,
+        input.planGroupSize ? { category: "group_size", label: groupSizeLabel(input.planGroupSize) } : null,
         input.planEnergy ? { category: "energy", label: input.planEnergy } : null,
       ]),
     },

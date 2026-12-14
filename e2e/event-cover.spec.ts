@@ -15,6 +15,7 @@ test("a host uploads, sees and removes an event cover", async ({ page }) => {
   const title = `asado con portada e2e ${Date.now()}`;
   await page.getByLabel("nombre del plan").fill(title);
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("publicado en faro")).toBeVisible();
   await page.getByRole("link", { name: "ver mi propuesta" }).click();

@@ -10,6 +10,7 @@ test("on a phone, an unnamed guest reads sin nombre and the paste button stays i
   await hostPage.getByRole("button", { name: "crear sin link" }).click();
   await hostPage.getByLabel("nombre del plan").fill("asado e2e sin nombre");
   await hostPage.getByLabel("lugar").fill("club de barrio");
+  await hostPage.getByText("mandar a todos").click();
   await hostPage.getByRole("button", { name: "publicar en faro" }).click();
   await expect(hostPage.getByText("publicado en faro")).toBeVisible();
   await hostPage.getByRole("link", { name: "ver mi propuesta" }).click();

@@ -16,6 +16,7 @@ async function proposeWorkshop(page: Page, title: string): Promise<string> {
   await page.getByLabel("nombre del plan").fill(title);
   await page.getByRole("button", { name: "taller", exact: true }).click();
   await page.getByLabel("lugar").fill("cowork centro");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "enviar a revisión" }).click();
   await expect(page.getByText("enviado a revisión")).toBeVisible();
 
@@ -43,6 +44,8 @@ test("an organizer approves a member's workshop from the queue, and it leaves th
 
   const card = queueCard(organizerPage, "taller de la cola e2e");
   await expect(card.getByText("necesita aprobación")).toBeVisible();
+  await expect(card.getByTestId("queue-place")).toContainText("cowork centro");
+  await expect(card.getByRole("link", { name: "taller de la cola e2e" })).toHaveAttribute("href", /\/c\/faro\/events\/.+/);
   await card.getByRole("button", { name: "aprobar" }).click();
 
   await organizerPage.waitForURL(/\/queue\?decided=1/);
@@ -105,7 +108,9 @@ test("declining without a note says a note is needed and leaves the proposal in 
   await queueCard(organizerPage, "taller sin nota e2e").getByRole("button", { name: "rechazar" }).click();
 
   await organizerPage.waitForURL(/\/queue\?error=note_required/);
-  await expect(organizerPage.getByText("para rechazar o pedir cambios, escribí una nota para quien propuso.")).toBeVisible();
+  // The error sits under that card's note field, not at the top of the page.
+  const noteError = queueCard(organizerPage, "taller sin nota e2e").getByRole("alert");
+  await expect(noteError).toHaveText("para rechazar o pedir cambios, escribí una nota para quien propuso.");
   await expect(queueCard(organizerPage, "taller sin nota e2e")).toHaveCount(1);
 
   await proposerContext.close();

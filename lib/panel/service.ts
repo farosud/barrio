@@ -234,6 +234,19 @@ export async function getMySuspensions(supabase: SupabaseServerClient): Promise<
   }));
 }
 
+export type MyRemoval = { communityId: string; communitySlug: string; communityName: string; removedAt: string };
+
+/** The communities that removed the signed-in person (a removed person cannot read community_removals themselves). */
+export async function getMyRemovals(supabase: SupabaseServerClient): Promise<MyRemoval[]> {
+  const rows = await rpcRows(supabase, "get_my_removals", {});
+  return rows.map((row) => ({
+    communityId: row.community_id as string,
+    communitySlug: row.community_slug as string,
+    communityName: row.community_name as string,
+    removedAt: row.removed_at as string,
+  }));
+}
+
 /** Admin-only: people removed from the community (they cannot rejoin until reinstated). */
 export async function getRemovedMembers(supabase: SupabaseServerClient, communityId: string): Promise<RemovedMember[]> {
   const rows = await rpcRows(supabase, "get_removed_members", { p_community_id: communityId });

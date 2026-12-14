@@ -8,6 +8,9 @@ import { joinPublicAction, requestToJoinAction } from "@/lib/communities/join-ac
 import { isRequestOutcome, JOIN_OUTCOME_MESSAGES, REQUEST_OUTCOME_MESSAGES } from "@/lib/communities/join-validation";
 import { createClient } from "@/lib/supabase/server";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { blockedMessage } from "@/lib/communities/blocked-copy";
+import { getMyRemovals, getMySuspensions } from "@/lib/panel/service";
+import { DEFAULT_TIME_ZONE, formatDay } from "@/lib/time/zone";
 
 // Reads the member's session and the community's landing per request - never prerendered.
 export const instant = false;
@@ -31,6 +34,28 @@ export default async function JoinCommunityPage({ params, searchParams }: JoinPa
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/welcome");
+
+  // A suspended or removed person is not a member for the database, so they would otherwise see the
+  // plain "sumarme" page below. Say what happened instead. (Invite-only communities hide their landing
+  // from non-members, so this has to come first.)
+  const [suspensions, removals] = await Promise.all([getMySuspensions(supabase), getMyRemovals(supabase)]);
+  const removal = removals.find((item) => item.communitySlug === slug);
+  const suspension = suspensions.find((item) => item.communitySlug === slug);
+  if (removal || suspension) {
+    const kind = removal ? "removed" : "suspended";
+    const name = (removal ?? suspension)?.communityName ?? slug;
+    const until = suspension ? formatDay(suspension.suspendedUntil, DEFAULT_TIME_ZONE, { day: "numeric", month: "long" }) : undefined;
+    return (
+      <AuthShell title={name} subtitle={removal ? "ya no formás parte" : "acceso suspendido"}>
+        <p role="status" className="text-text-primary" data-testid="blocked-member-message">
+          {blockedMessage(kind, name, until)}
+        </p>
+        <Link href="/" className="block text-center text-sm text-text-muted underline">
+          volver
+        </Link>
+      </AuthShell>
+    );
+  }
 
   const landing = await getCommunityLanding(supabase, slug);
   if (!landing) {

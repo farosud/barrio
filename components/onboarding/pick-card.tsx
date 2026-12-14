@@ -9,9 +9,9 @@
 // from the event page itself afterwards.
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
 import { FormError } from "@/components/ui/form-message";
 import { EVENT_TYPE_LABELS, LOCATION_TYPE_LABELS } from "@/lib/events/labels";
 import { rsvpAction } from "@/lib/rsvp/actions";
@@ -48,30 +48,31 @@ export function PickCard({ eventId, href, title, reason, dayLabel, timeLabel, ev
   }
 
   return (
-    <Card className="space-y-2">
+    <Card className="space-y-3 p-5">
       <div className="flex flex-wrap gap-2">
-        {locationType !== "in_person" ? <Chip selected>{LOCATION_TYPE_LABELS[locationType]}</Chip> : null}
-        <Chip>{EVENT_TYPE_LABELS[eventType]}</Chip>
+        {locationType !== "in_person" ? <Badge tone="accent">{LOCATION_TYPE_LABELS[locationType]}</Badge> : null}
+        <Badge>{EVENT_TYPE_LABELS[eventType]}</Badge>
       </div>
-      <Link href={href} className="block text-lg font-medium underline-offset-2 hover:underline">
-        {title}
-      </Link>
-      <p className="text-sm text-text-muted">
-        {dayLabel} · {timeLabel}
-      </p>
-      <p className="text-sm text-highlight">{reason}</p>
-
+      <div className="space-y-1">
+        <Link href={href} className="block text-headline underline-offset-2 hover:underline">
+          {title}
+        </Link>
+        <p className="text-meta text-text-muted">
+          {dayLabel} · {timeLabel}
+        </p>
+        <p className="text-meta text-accent-reason">{reason}</p>
+      </div>
       {choice === "pending" ? (
         <div className="flex gap-2">
-          <Button type="button" variant="primary" className="flex-1" disabled={pending} onClick={chooseGoing}>
+          <Button type="button" variant="primary" size="md" className="flex-1" disabled={pending} onClick={chooseGoing}>
             voy
           </Button>
-          <Button type="button" variant="secondary" className="flex-1" disabled={pending} onClick={() => setChoice("skipped")}>
+          <Button type="button" variant="secondary" size="md" className="flex-1" disabled={pending} onClick={() => setChoice("skipped")}>
             ahora no
           </Button>
         </div>
       ) : (
-        <p className="text-sm text-text-muted">{choice === "going" ? "anotado - decís \"voy\" ✓" : "ok, por ahora no."}</p>
+        <p className="text-meta text-text-muted">{choice === "going" ? "anotado - decís \"voy\" ✓" : "ok, por ahora no."}</p>
       )}
       <FormError message={error} />
     </Card>

@@ -1,6 +1,7 @@
 // Ticket 012: ranks the curated idea templates for a member and picks the
 // next calendar occurrence an idea's weekday/time prefill into. Pure
 // functions, unit tested without Docker.
+import { interestLike } from "@/lib/feed/reason-copy";
 import { toZonedLocal } from "@/lib/time/zone";
 import { IDEA_TEMPLATES, type IdeaTemplate } from "./idea-templates";
 

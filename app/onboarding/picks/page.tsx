@@ -1,6 +1,5 @@
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { PickCard } from "@/components/onboarding/pick-card";
-import { SubmitButton } from "@/components/ui/submit-button";
 import { finishOnboardingAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { pickFirstWeek } from "@/lib/onboarding/picks";
@@ -23,21 +22,24 @@ export default async function PicksStepPage() {
   const { supabase, userId } = await requireVerifiedMember();
   const memberships = await getMemberCommunities(supabase, userId);
   const community = memberships[0] ? await getCommunityBySlug(supabase, memberships[0].slug) : null;
-
   const picks = community ? pickFirstWeek(await listWeeklyFeed(supabase, community.id, userId, community.timeZone)) : [];
 
   return (
     <OnboardingShell
       step="picks"
       title="tus primeros planes"
-      subtitle="elegí si te sumás o no - después podés cambiar de opinión cuando quieras."
+      subtitle={
+        picks.length > 0
+          ? "elegí si te sumás o no - después podés cambiar de opinión cuando quieras."
+          : "ya terminaste. cuando entres a una comunidad, acá van a aparecer planes para vos."
+      }
       backHref="/onboarding/review"
     >
-      <div className="space-y-4">
+      <OnboardingForm action={finishOnboardingAction} cta="listo">
         {picks.length === 0 ? (
-          <p className="text-sm text-text-muted">
+          <p className="rounded-card border border-line bg-bg-card p-4 text-body text-text-sub">
             {community
-              ? "todavía no hay planes para mostrarte esta semana - en cuanto se publique alguno te va a aparecer en esta semana."
+              ? "todavía no hay planes para mostrarte esta semana. en cuanto se publique alguno te va a aparecer en la semana de tu comunidad."
               : "todavía no sos parte de ninguna comunidad, así que no hay planes para mostrarte. al terminar vas a poder pegar un link de invitación o crear tu comunidad."}
           </p>
         ) : (
@@ -55,13 +57,7 @@ export default async function PicksStepPage() {
             />
           ))
         )}
-
-        <form action={finishOnboardingAction}>
-          <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-            listo
-          </SubmitButton>
-        </form>
-      </div>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

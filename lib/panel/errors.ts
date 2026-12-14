@@ -56,7 +56,10 @@ const OK_TEXT: Record<string, string> = {
   suspended: "listo, suspendimos a esa persona.",
   lifted: "listo, levantamos la suspensión.",
   removed: "listo, la persona ya no es parte de la comunidad.",
+  // Reinstating lifts the ban; the person then comes back the way anyone new would, which depends on how the community lets people in.
   reinstated: "listo, esa persona puede volver a entrar con una invitación.",
+  reinstated_public: "listo, esa persona ya puede volver a sumarse: la comunidad es pública.",
+  reinstated_request: "listo, esa persona ya puede volver a pedir entrar.",
   settings: "listo, guardamos los ajustes.",
   invite: "listo.",
   invite_limits: "listo, guardamos el límite de invitaciones.",
@@ -64,6 +67,13 @@ const OK_TEXT: Record<string, string> = {
   promoted_some: "listo, promovimos a gente nueva a host de confianza (mirá los últimos movimientos).",
   promoted_none: "listo, por ahora nadie más cumple las reglas.",
 };
+
+/** The ok code after "habilitar de nuevo": says how the person can come back, per the community's access mode. */
+export function reinstatedOkCode(accessMode: "public" | "request" | "invite_only" | undefined): string {
+  if (accessMode === "public") return "reinstated_public";
+  if (accessMode === "request") return "reinstated_request";
+  return "reinstated";
+}
 
 export function panelOkText(code: string | undefined): string | null {
   return code ? (OK_TEXT[code] ?? null) : null;

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthError, AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { createClient } from "@/lib/supabase/server";
 import { getProfilePrivate } from "@/lib/profile/service";
 import { stepPath } from "@/lib/onboarding/steps";
@@ -47,10 +47,14 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   if (!userRow?.email_verified_at) {
     return (
       <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
-        <p className="text-text-primary">
-          todavía no confirmaste tu email - podés seguir mirando, pero vas a necesitar confirmarlo para contarnos
-          quién sos y anotarte a planes.
+        <p className="text-body text-text-sub">
+          todavía no confirmaste tu email. confirmalo con el código de 6 dígitos que te mandamos para contarnos quién sos y
+          anotarte a planes.
         </p>
+        <ButtonLink href={`/verify?email=${encodeURIComponent(data.user.email ?? "")}`} variant="primary" className="w-full">
+          ingresar código
+        </ButtonLink>
+        <SignOutButton />
       </AuthShell>
     );
   }
@@ -69,11 +73,9 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     return (
       <AuthShell title="dale, ya casi" subtitle={data.user.email ?? undefined}>
         {message ? <AuthError message={message} /> : null}
-        <Link href="/onboarding">
-          <Button type="button" variant="primary" className="w-full">
-            seguir
-          </Button>
-        </Link>
+        <ButtonLink href="/onboarding" variant="primary" className="w-full">
+          seguir
+        </ButtonLink>
       </AuthShell>
     );
   }

@@ -16,6 +16,7 @@ test("block from the attendee list hides the blocked member's plan, then unblock
   await hostPage.getByRole("button", { name: "crear sin link" }).click();
   await hostPage.getByLabel("nombre del plan").fill(planTitle);
   await hostPage.getByLabel("lugar").fill("plaza independencia");
+  await hostPage.getByText("mandar a todos").click();
   await hostPage.getByRole("button", { name: "publicar en faro" }).click();
   await expect(hostPage.getByText("publicado en faro")).toBeVisible();
   await hostPage.getByRole("link", { name: "ver mi propuesta" }).click();
@@ -70,6 +71,7 @@ test("report a person from the member profile page shows up in mis reportes", as
   await hostPage.getByRole("button", { name: "crear sin link" }).click();
   await hostPage.getByLabel("nombre del plan").fill("plan reportable e2e");
   await hostPage.getByLabel("lugar").fill("plaza independencia");
+  await hostPage.getByText("mandar a todos").click();
   await hostPage.getByRole("button", { name: "publicar en faro" }).click();
   await expect(hostPage.getByText("publicado en faro")).toBeVisible();
   await hostPage.getByRole("link", { name: "ver mi propuesta" }).click();

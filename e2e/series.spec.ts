@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+import { joinFaroAndVerify } from "./helpers";
+
+// A weekly series: every date's plan page lists the series, and "cancelar toda la serie" cancels the dates that are left.
+test("a host sees the series on a date's plan page and cancels the whole series", async ({ page }) => {
+  await joinFaroAndVerify(page, "series-host");
+
+  await page.goto("/c/faro/propose");
+  await page.getByRole("button", { name: "crear sin link" }).click();
+  await page.getByLabel("nombre del plan").fill("running semanal e2e");
+  await page.getByLabel("lugar").fill("parque central");
+  await page.getByRole("switch", { name: "repetir semanal" }).click();
+  await page.getByText("mandar a todos").click();
+  await page.getByRole("button", { name: "publicar en faro" }).click();
+  await expect(page.getByText("se crearon 8 fechas semanales")).toBeVisible();
+
+  await page.getByRole("link", { name: "ver mi propuesta" }).click();
+  await page.waitForURL(/\/events\//);
+  const series = page.getByTestId("series");
+  await expect(series.getByText("parte de una serie semanal · 8 fechas")).toBeVisible();
+  await expect(series.getByText("esta fecha")).toBeVisible();
+
+  await series.getByText("cancelar toda la serie", { exact: true }).click();
+  await series.getByRole("button", { name: "sí, cancelar toda la serie" }).click();
+  await expect(page.getByText("cancelaste 8 fechas de la serie.")).toBeVisible();
+  await expect(series.getByText("cancelado")).toHaveCount(8);
+});

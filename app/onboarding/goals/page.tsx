@@ -1,6 +1,5 @@
-import { SubmitButton } from "@/components/ui/submit-button";
 import { ChipInput } from "@/components/ui/chip-checkbox";
-import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
+import { OnboardingForm, OnboardingGroup, OnboardingShell } from "@/components/onboarding/onboarding-shell";
 import { saveGoalsAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { GOAL_TAGS } from "@/lib/onboarding/taxonomy";
@@ -21,11 +20,12 @@ export default async function GoalsStepPage() {
       subtitle="elegí todo lo que quieras - con esto pesamos mejor tus sugerencias."
       backHref="/onboarding/interests"
     >
-      <form action={saveGoalsAction} className="space-y-6">
-        <div className="flex flex-wrap gap-2">
+      <OnboardingForm action={saveGoalsAction}>
+        <OnboardingGroup>
           {GOAL_TAGS.map((goal) => (
             <ChipInput
               key={goal}
+              size="lg"
               type="checkbox"
               name="goals"
               value={goal}
@@ -33,11 +33,8 @@ export default async function GoalsStepPage() {
               defaultChecked={selected.has(goal)}
             />
           ))}
-        </div>
-        <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
-          seguir
-        </SubmitButton>
-      </form>
+        </OnboardingGroup>
+      </OnboardingForm>
     </OnboardingShell>
   );
 }

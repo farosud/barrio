@@ -6,12 +6,15 @@ import { MemberTabBar } from "@/components/notifications/member-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { HostedPlanList } from "@/components/planes/hosted-plan-list";
+import { listHostedPlans } from "@/lib/events/hosted";
 import { ChipInput } from "@/components/ui/chip-checkbox";
 import { FormError, FormNotice } from "@/components/ui/form-message";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextField } from "@/components/ui/text-field";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session-user";
+import { DEFAULT_TIME_ZONE } from "@/lib/time/zone";
 import { getMemberCommunities } from "@/lib/communities/service";
 import { CommunityLinks } from "@/components/communities/community-links";
 import { countPendingApprovals } from "@/lib/approvals/pending-count";
@@ -79,14 +82,20 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   // current/first one (communitySlug falls back to "/" when there is none).
   // The unread count is the same cached read the tab bar below uses (ticket 021).
   void getPendingApprovalCount(); // the tab bar's dot on "vos": ask now, not when the bar renders
+  const communitiesRequest = getMemberCommunities(supabase, user.id);
+  // "tus planes" (host-fix): needs the member's first community, so it is chained on that read.
+  const hostedPlansRequest = communitiesRequest.then((list) => (list[0] ? listHostedPlans(supabase, user.id, list[0].id) : null));
   const [profile, profilePrivate, communities, reliability, unreadCount] = await Promise.all([
     getProfile(supabase, user.id),
     getProfilePrivate(supabase, user.id),
-    getMemberCommunities(supabase, user.id),
+    communitiesRequest,
     getMyReliability(supabase),
     getUnreadCount(),
   ]);
   const communitySlug = communities[0]?.slug ?? null;
+  const hostedCommunity = communities[0] ?? null;
+  const hostedPlans = await hostedPlansRequest;
+  const hostedShown = hostedPlans ? [...hostedPlans.pending, ...hostedPlans.upcoming].slice(0, 5) : [];
   const pendingByCommunity = await countPendingApprovals(
     supabase,
     communities.filter((c) => canApprove(c.role)).map((c) => c.id),
@@ -139,6 +148,16 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           </div>
           <ProgressBar value={completion.done} max={completion.total} />
         </Card>
+
+        {hostedCommunity && hostedShown.length > 0 ? (
+          <Card className="space-y-3">
+            <p className="text-sm font-semibold">planes que organizás</p>
+            <HostedPlanList communitySlug={hostedCommunity.slug} timeZone={DEFAULT_TIME_ZONE} events={hostedShown} />
+            <Link href={`/c/${hostedCommunity.slug}/planes/proximos`} className="block text-highlight underline">
+              ver todos mis planes →
+            </Link>
+          </Card>
+        ) : null}
 
         {/* Display name, bio and goals (spec section 3.3). */}
         <Card className="space-y-4">

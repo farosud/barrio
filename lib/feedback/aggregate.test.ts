@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAggregateReady } from "./aggregate";
+import { feedbackNotReadyMessage, isAggregateReady } from "./aggregate";
 
 describe("isAggregateReady", () => {
   const event = { startAt: "2026-12-19T20:00:00Z", endAt: "2026-12-19T22:00:00Z" }; // ends 22:00, ready at 22:00 + 24h
@@ -18,5 +18,27 @@ describe("isAggregateReady", () => {
 
   it("is ready with more than 3 responses after 24 hours", () => {
     expect(isAggregateReady({ responseCount: 10, event, now: new Date("2026-12-21T00:00:00Z") })).toBe(true);
+  });
+});
+
+describe("feedbackNotReadyMessage", () => {
+  const event = { startAt: "2026-12-19T20:00:00Z", endAt: "2026-12-19T22:00:00Z" };
+  const zone = "America/Argentina/Mendoza";
+
+  it("states the real threshold and when the 24 hours are up while it is still too early", () => {
+    const message = feedbackNotReadyMessage(event, zone, new Date("2026-12-19T23:00:00Z"));
+    expect(message).toContain("al menos 3 respuestas");
+    expect(message).toContain("no antes del");
+    // 22:00Z is 19:00 in Mendoza (UTC-3), so the results unlock a day later at 19:00.
+    expect(message).toContain("19:00");
+  });
+
+  it("only states the threshold once the 24 hours have passed", () => {
+    const message = feedbackNotReadyMessage(event, zone, new Date("2026-12-25T00:00:00Z"));
+    expect(message).toBe("todavía no hay suficientes respuestas: se muestran con al menos 3 respuestas.");
+  });
+
+  it("never says how many responses there are so far", () => {
+    expect(feedbackNotReadyMessage(event, zone, new Date("2026-12-25T00:00:00Z"))).not.toMatch(/faltan|\d+ de \d+/);
   });
 });

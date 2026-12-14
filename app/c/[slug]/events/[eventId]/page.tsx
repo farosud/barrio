@@ -22,7 +22,7 @@ import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
 import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
 import { canAnnounce, canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
-import { FEEDBACK_NOT_READY_MESSAGE } from "@/lib/feedback/aggregate";
+import { feedbackNotReadyMessage } from "@/lib/feedback/aggregate";
 import { getEventAttendees, getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
@@ -40,6 +40,8 @@ import { hideFromFeedAction } from "@/lib/feed/hide-actions";
 import { lessOfTypeAction } from "@/lib/feed/less-actions";
 import { PendingSubmit } from "@/components/ui/pending-submit";
 import { CohostsSection } from "@/components/events/cohosts-section";
+import { SeriesSection } from "@/components/events/series-section";
+import { listSeriesDates } from "@/lib/events/series";
 import { listCohosts, searchCohostCandidates } from "@/lib/events/cohosts";
 import { LocalTimeHint } from "@/components/ui/local-time-hint";
 import { answerGoingConfirmationFormAction, claimWaitlistOfferFormAction } from "@/lib/waitlist/actions";
@@ -62,6 +64,8 @@ type EventDetailPageProps = {
     cohost_q?: string;
     claimed?: string;
     answered?: string;
+    series_cancelled?: string;
+    series_skipped?: string;
   }>;
 };
 
@@ -108,6 +112,8 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     cohost_q: cohostQ,
     claimed,
     answered,
+    series_cancelled: seriesCancelled,
+    series_skipped: seriesSkipped,
   } = await searchParams;
   const ctx = await requireCommunityMember(slug);
   const cohostQuery = (cohostQ ?? "").slice(0, 60);
@@ -168,6 +174,9 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
   );
   // "editar plan" / "cancelar plan" (ticket 013): host, co-hosts, organizers and admins - manages_event() is the
   // exact same set lib/policy's canManageEvent() mirrors, so there's no need to re-derive it here.
+  const seriesDatesRequest = eventRequest.then((plan) =>
+    plan && plan.repeatGroupId ? listSeriesDates(ctx.supabase, ctx.communityId, plan.repeatGroupId) : [],
+  );
   const cohostCandidatesRequest = Promise.all([eventRequest, managesEventRequest]).then(([plan, result]) =>
     plan && Boolean(result.data) && EDITABLE_STATUSES.has(plan.status) && cohostQuery.trim().length >= 2
       ? searchCohostCandidates(ctx.supabase, plan.id, cohostQuery)
@@ -193,6 +202,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     announcementsRemaining,
     cohosts,
     cohostCandidates,
+    seriesDates,
   ] = await Promise.all([
     eventRequest,
     approvalRequest,
@@ -212,6 +222,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
     announcementsRemainingRequest,
     cohostsRequest,
     cohostCandidatesRequest,
+    seriesDatesRequest,
   ]);
 
   if (!event || event.communityId !== ctx.communityId) {
@@ -278,6 +289,15 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         </div>
 
         {event.description ? <p className="text-text-primary">{event.description}</p> : null}
+
+        <SeriesSection
+          slug={slug}
+          eventId={event.id}
+          timeZone={ctx.communityTimeZone}
+          dates={seriesDates}
+          canManage={Boolean(managesEventResult.data)}
+          now={renderedAt}
+        />
 
         {myScoutInvite ? (
           <Card className="space-y-1">
@@ -464,7 +484,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                 ) : null}
               </>
             ) : (
-              <p className="text-text-muted">{FEEDBACK_NOT_READY_MESSAGE}</p>
+              <p className="text-text-muted">{feedbackNotReadyMessage({ startAt: event.startAt, endAt: event.endAt }, ctx.communityTimeZone, renderedAt)}</p>
             )}
           </Card>
         ) : null}
@@ -551,6 +571,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         ) : null}
 
         {cancelled ? <FormNotice message="cancelaste el plan." /> : null}
+        {seriesCancelled ? (
+          <FormNotice
+            message={`cancelaste ${seriesCancelled} ${seriesCancelled === "1" ? "fecha" : "fechas"} de la serie.${seriesSkipped ? ` ${seriesSkipped} no las pudimos cancelar: no tenés permiso en esas fechas.` : ""}`}
+          />
+        ) : null}
         {error === "cancel_denied" ? <FormError message="no podés cancelar este plan." /> : null}
         {error === "cancel_failed" ? <FormError message="no pudimos cancelar el plan. probá de nuevo." /> : null}
 

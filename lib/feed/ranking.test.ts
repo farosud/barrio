@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LESS_OF_TYPE_FACTOR, pickReason, scoreEvent, slotForStartAt } from "./ranking";
+import { LESS_OF_TYPE_FACTOR, pickReason, reasonCandidates, scoreEvent, slotForStartAt } from "./ranking";
 import type { FeedEvent, MemberSignals } from "./types";
 
 const TZ = "America/Argentina/Mendoza";
@@ -137,13 +137,13 @@ describe("pickReason", () => {
   it("falls back to a popularity reason when every signal is neutral", () => {
     const { breakdown } = scoreEvent(baseEvent, neutralMember, TZ);
     const reason = pickReason(baseEvent, breakdown);
-    expect(reason).toContain("ya confirmaron 3 en faro");
+    expect(reason).toBe("ya confirmaron 3 personas en la comunidad");
   });
 
   it("falls back to a new-plan reason when nobody has RSVP'd yet either", () => {
     const event: FeedEvent = { ...baseEvent, goingCount: 0 };
     const { breakdown } = scoreEvent(event, neutralMember, TZ);
-    expect(pickReason(event, breakdown)).toBe("es un plan nuevo en faro esta semana");
+    expect(pickReason(event, breakdown)).toBe("es un plan nuevo en la comunidad esta semana");
   });
 
   it("never mentions a percentage or score", () => {
@@ -154,10 +154,39 @@ describe("pickReason", () => {
     expect(reason).not.toMatch(/%|\d+\s*(pts|puntos|score)/i);
   });
 
-  it("names the matched interest when that is the strongest signal", () => {
+  it("names the matched interest in grammatical Spanish when the plan itself is about it", () => {
+    const member: MemberSignals = { ...neutralMember, interests: ["cenas con gente nueva"] };
+    const event: FeedEvent = { ...baseEvent, title: "cena de los jueves", type: "dinner" };
+    const { breakdown } = scoreEvent(event, member, TZ);
+    expect(pickReason(event, breakdown)).toMatch(/(te gustan las cenas con gente nueva|las cenas con gente nueva)/);
+    expect(pickReason(event, breakdown)).not.toMatch(/te gusta cenas/);
+  });
+
+  it("says plainly that an interest was only inferred from the plan's type", () => {
     const member: MemberSignals = { ...neutralMember, interests: ["cenas con gente nueva"] };
     const { breakdown } = scoreEvent(baseEvent, member, TZ);
-    expect(pickReason(baseEvent, breakdown)).toBe("porque te gusta cenas con gente nueva");
+    expect(pickReason(baseEvent, breakdown)).toBe("es una juntada, y te gustan las cenas con gente nueva");
+  });
+
+  it("matches an interest named in the title before one guessed from the type", () => {
+    const member: MemberSignals = { ...neutralMember, interests: ["cenas con gente nueva", "correr"] };
+    const event: FeedEvent = { ...baseEvent, title: "Run club del sábado" };
+    const { breakdown } = scoreEvent(event, member, TZ);
+    expect(breakdown.interest).toMatchObject({ matchedInterest: "correr", matchedVia: "title" });
+  });
+
+  it("prefers a stronger true reason over an interest guessed only from the type", () => {
+    const member: MemberSignals = { ...neutralMember, interests: ["cenas con gente nueva"], availability: { "noches entre semana": true } };
+    const event: FeedEvent = { ...baseEvent, startAt: "2026-12-17T21:00:00-03:00" };
+    const { breakdown } = scoreEvent(event, member, TZ);
+    expect(pickReason(event, breakdown)).toBe("coincide con tu disponibilidad de noches entre semana");
+    expect(reasonCandidates(event, breakdown)).toContain("es una juntada, y te gustan las cenas con gente nueva");
+  });
+
+  it("uses the singular for a single confirmed person", () => {
+    const event: FeedEvent = { ...baseEvent, goingCount: 1 };
+    const { breakdown } = scoreEvent(event, neutralMember, TZ);
+    expect(pickReason(event, breakdown)).toBe("ya confirmó 1 persona en la comunidad");
   });
 
   it("names novelty when a brand-new member sees a type they've never gone to", () => {

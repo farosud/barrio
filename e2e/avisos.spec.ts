@@ -22,6 +22,7 @@ test("a member gets a notice, sees the badge, opens the plan from /avisos, marks
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada de avisos e2e");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/c\/faro\/events\//);
@@ -150,6 +151,7 @@ test("the proposer gets a notice when an organizer approves their plan", async (
   await proposerPage.getByLabel("nombre del plan").fill("taller de avisos e2e");
   await proposerPage.getByRole("button", { name: "taller", exact: true }).click();
   await proposerPage.getByLabel("lugar").fill("cowork centro");
+  await proposerPage.getByText("mandar a todos").click();
   await proposerPage.getByRole("button", { name: "enviar a revisión" }).click();
   await expect(proposerPage.getByText("enviado a revisión")).toBeVisible();
 

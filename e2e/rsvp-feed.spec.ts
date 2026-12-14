@@ -16,6 +16,7 @@ test("propose -> approve -> RSVP: a verified member sees the online link only af
   await proposerPage.getByRole("button", { name: "taller", exact: true }).click();
   await proposerPage.getByRole("button", { name: "online", exact: true }).click();
   await proposerPage.getByLabel("link online").fill("https://meet.example/flujo-completo");
+  await proposerPage.getByText("mandar a todos").click();
   await proposerPage.getByRole("button", { name: "enviar a revisión" }).click();
   await expect(proposerPage.getByText("enviado a revisión")).toBeVisible();
 
@@ -55,12 +56,14 @@ test("the feed shows a reason line on every card and never a percentage or score
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada para el feed e2e");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await expect(page.getByText("publicado en faro")).toBeVisible();
 
   await page.goto("/c/faro");
   await expect(page.getByText("juntada para el feed e2e")).toBeVisible();
-  await expect(page.getByText("por qué te lo mostramos")).toBeVisible();
+  // The top pick carries its reason line inside the hero card (mockup 04); every row below has one too.
+  await expect(page.getByTestId("feed-hero").getByText("por qué te lo mostramos")).toBeAttached();
 
   const bodyText = await page.locator("body").innerText();
   expect(bodyText).not.toMatch(/%/);
@@ -72,6 +75,7 @@ test("a member can RSVP going and then change to not going", async ({ page }) =>
   await page.getByRole("button", { name: "crear sin link" }).click();
   await page.getByLabel("nombre del plan").fill("juntada para cambiar rsvp e2e");
   await page.getByLabel("lugar").fill("plaza independencia");
+  await page.getByText("mandar a todos").click();
   await page.getByRole("button", { name: "publicar en faro" }).click();
   await page.getByRole("link", { name: "ver mi propuesta" }).click();
   await page.waitForURL(/\/events\//);
