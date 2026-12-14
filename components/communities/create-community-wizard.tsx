@@ -360,7 +360,6 @@ export function CreateCommunityWizard() {
   if (step === 3) {
     return (
       <CreateCommunityShell step={3} totalSteps={TOTAL_STEPS} title="¿quién puede entrar?" subtitle="lo podés cambiar después." onBack={goBack}>
-        <CommunityPreviewCard name={name} slug={slug} accentKey={accentKey} host={appHost()} />
         <div className="flex flex-col gap-2">
           {ACCESS_MODE_OPTIONS.map((option) => (
             <Card
@@ -373,6 +372,7 @@ export function CreateCommunityWizard() {
             </Card>
           ))}
         </div>
+        <CommunityPreviewCard name={name} slug={slug} accentKey={accentKey} host={appHost()} compact />
         <StickyCta>
         <FormError message={stepError} />
         <Button type="button" variant="primary" className="w-full" onClick={handleStep3Continue}>
