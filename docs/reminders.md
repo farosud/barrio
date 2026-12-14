@@ -57,8 +57,9 @@ The preview (https://barrio-seven.vercel.app) runs the jobs on a schedule, free,
 | `/api/cron/promotion` | trusted-host promotion (manual communities are skipped) | Vercel cron | daily, 08:20 UTC |
 | `/api/cron/reminders` | in-app reminders (24 h, 2 h), feedback requests, email send (off) | GitHub Actions `scheduled-jobs` | hourly, minute 07 |
 | `/api/cron/push` | web push send (off on the preview, answers `enabled: false`) | GitHub Actions | hourly |
-| `/api/cron/link-resync` | re-reads the public page of upcoming imported plans and pulls in a changed start or end time (at most 20 per run, each plan about every 6 hours) | GitHub Actions | hourly |
+| `/api/cron/link-resync` | re-reads the public page of upcoming imported plans and pulls in a changed start or end time (at most 20 per run, each plan about every 6 hours) | GitHub Actions `scheduled-jobs` | hourly |
 | `/api/cron/digest` | the weekly digest (`job:digest`) - sends to whoever's local time is currently Monday 09:00 | GitHub Actions | hourly |
+| `/api/cron/account-deletion` | permanently deletes any account whose 14-day deletion grace has passed (profile, onboarding answers, agent summary/preferences, social links, agent tokens, push subscriptions, and finally the auth user itself); RSVPs, past hosted events and feedback ratings stay, anonymized | GitHub Actions `scheduled-jobs` | hourly |
 | `/api/cron/waves` and `/api/cron/no-shows` | same as the daily ones, so a wave or a no-show does not wait for the next morning | GitHub Actions | hourly |
 
 Vercel Hobby crons run at most once a day and may start up to an hour late. `CRON_SECRET` is a sensitive Vercel env var, and Vercel sends it by itself. The routes need `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, which the preview already has.
@@ -127,6 +128,45 @@ as everywhere else), and hide any event hosted by someone the member has blocked
   `profiles` RLS hides that person's events (and name) from the blocker too, so there's no event
   page left to find an "unblock" button on - `get_my_blocks()` deliberately bypasses that same
   hiding for the blocker's own list.
+
+## Account deletion (spec 3.1, P0G-11)
+
+- "eliminar mi cuenta" (`/profile/eliminar-cuenta`) only sets
+  `users.deletion_requested_at` (`request_account_deletion()`) and signs the member out - nothing
+  is deleted yet. While it is set the account exists exactly as before, except that
+  `is_pending_deletion()` hides the profile from every other member: folded into the `profiles`
+  RLS policy (covers the weekly feed's host line, the approval queue, the co-hosts list, the
+  member profile page and the MCP server, since they all read `profiles` under plain RLS) and
+  added explicitly to the SECURITY DEFINER functions that bypass RLS on purpose
+  (`get_event_attendees`, `get_checkin_guest_list`, `get_mutual_see_again`, `get_panel_members`).
+  Not touched on purpose: `get_report_queue`/`get_panel_history`/`get_removed_members` (safety and
+  accountability records, 5-year retention) and the cohost/scout candidate searches - see the
+  migration's own comment.
+- Restoring: signing back in while still inside the 14 days calls `cancel_account_deletion()`
+  automatically (`lib/auth/service.ts`'s `restoreAccountIfPending`, wired into both the
+  password sign-in action and the magic-link/OAuth callback) and lands on `/account-restored` -
+  "¡ey! recuperamos tu cuenta", never a silent restore, and never a confirmation step either (Emi,
+  13 Dec 2026: the restore itself must be automatic). The same function backs the explicit
+  "cancelar eliminación" button on the "tu cuenta se va a borrar" screen (`app/page.tsx`), reachable
+  when a session is still signed in on another device/tab than the one that requested deletion.
+- Hard delete: `/api/cron/account-deletion`, hourly, same shape as every other scheduled job.
+  14 days after `deletion_requested_at`, `hard_delete_due_accounts()` (service role only) nulls
+  feedback's free-text comment (ratings/tags stay, so `get_feedback_aggregate()` keeps working),
+  deletes `profile_private`, `profiles`, `agent_tokens` and `push_subscriptions`, and hands back
+  the user ids for `supabase.auth.admin.deleteUser()` (`lib/account/hard-delete-job.ts`) - the one
+  step that has to happen outside SQL. Deleting `auth.users` cascades to `public.users` and from
+  there to everything else still linked to it. RSVPs, past hosted events and feedback ratings
+  survive, anonymized (`events.host_id`/`rsvps.user_id`/`feedback.user_id` all became
+  `on delete set null` in this ticket's migration) - a past event's host line falls back to
+  "alguien que ya no está en barrio" once the host's profile is gone
+  (`lib/events/service.ts`/the event page). Idempotent: the due set is recomputed from
+  `deletion_requested_at` every run, so a retried or doubled call never touches an account twice.
+- Known gap, flagged rather than fixed here: a handful of other foreign keys into `public.users`
+  (`role_changes`, `invites.created_by`, `approvals.decided_by`, `reports.reporter_id`,
+  `waves.created_by`, the panel's `removed_by`/`actor_id`, `join_requests.decided_by`,
+  `rsvps.checked_in_by`...) have no `on delete` action, so hard-deleting an account that ever
+  created an invite, decided an approval, changed a role, or checked someone in would fail at the
+  database level. See `docs/tickets/p0g-11-account-deletion.md`.
 
 ## Notification preferences
 

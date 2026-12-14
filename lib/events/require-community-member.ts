@@ -31,12 +31,31 @@ export async function requireCommunityMember(slug: string): Promise<CommunityMem
     redirect("/welcome");
   }
 
+  // Ticket p0g-12: a platform-suspended caller is blocked from every
+  // action immediately - see app/suspendido/page.tsx and the ticket file
+  // for why this, not blocking sign-in itself, is the chosen mechanism.
+  const { data: suspensionRow } = await supabase
+    .from("users")
+    .select("platform_suspended_at")
+    .eq("id", data.user.id)
+    .single();
+  if (suspensionRow?.platform_suspended_at) {
+    redirect("/suspendido");
+  }
+
   const community = await getCommunityBySlug(supabase, slug);
   if (!community) {
     // Not a member (RLS hides the community) or no such community: the join
     // landing (ticket 019) shows a public/request community, and sends
     // anything else on to /onboarding.
     redirect(`/c/${slug}/unirme`);
+  }
+
+  // Ticket p0g-12: a suspended community is hidden from everyone except
+  // platform staff, but its own members (not just admins) still get a
+  // clear explanation rather than a confusing dead end.
+  if (community.suspendedAt) {
+    redirect(`/c/${slug}/suspendida`);
   }
 
   const { data: membershipRow } = await supabase

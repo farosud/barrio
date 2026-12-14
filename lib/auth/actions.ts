@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isGoogleOAuthEnabled } from "@/lib/supabase/env";
 import { CONDUCT_VERSION, isValidPassword, meetsAgeRequirement, meetsConductRequirement } from "@/lib/policy";
-import { completeEmailVerification, inviteFailureLocation } from "./service";
+import { completeEmailVerification, inviteFailureLocation, restoreAccountIfPending } from "./service";
 
 async function origin(): Promise<string> {
   const h = await headers();
@@ -110,7 +110,10 @@ export async function signInAction(formData: FormData): Promise<void> {
     redirect(`/sign-in?error=invalid_credentials`);
   }
 
-  redirect("/onboarding");
+  // P0G-11: signing back in while deletion is still pending restores the
+  // account automatically - show that screen instead of the usual funnel.
+  const restored = await restoreAccountIfPending(supabase);
+  redirect(restored ? "/account-restored" : "/onboarding");
 }
 
 export async function signOutAction(): Promise<void> {

@@ -12,6 +12,12 @@ export type ProfileRow = {
   interests: string[];
   archetype: string | null;
   secondary_archetype: string | null;
+  // P0G-11 (spec 3.2 screens 2 and 4): "¿en qué andás hoy?" (a single
+  // chip) and "¿qué querés empujar este año?" (multi-select chips) -
+  // separate from the pre-existing free-text `goals` field the profile
+  // page already edits, so neither one's meaning changes.
+  life_status: string | null;
+  goal_tags: string[];
 };
 
 export type ProfilePrivateRow = {
@@ -35,6 +41,13 @@ export type ProfilePrivateRow = {
   onboarding_step: OnboardingStep;
   onboarding_completed_at: string | null;
   socials_nudge_dismissed_at: string | null;
+  // P0G-11 (spec 3.2 screens 5 and 9): "¿cómo te gustan los planes?"
+  // (group size and energy) and "¿hay algo que te gustaría organizar
+  // vos?" - private like the rest of this table's explicit answers
+  // (zones, availability, preferences).
+  plan_group_size: string | null;
+  plan_energy: string | null;
+  organize_note: string | null;
 };
 
 const HANDLE_COLUMN: Record<SocialNetwork, "x_handle" | "github_handle" | "linkedin_handle"> = {
@@ -52,7 +65,7 @@ const VISIBLE_COLUMN: Record<SocialNetwork, "x_visible" | "github_visible" | "li
 export async function getProfile(supabase: SupabaseServerClient, userId: string): Promise<ProfileRow | null> {
   const { data } = await supabase
     .from("profiles")
-    .select("display_name, bio, goals, interests, archetype, secondary_archetype")
+    .select("display_name, bio, goals, interests, archetype, secondary_archetype, life_status, goal_tags")
     .eq("user_id", userId)
     .single();
   return (data as ProfileRow | null) ?? null;
@@ -65,7 +78,7 @@ export async function getProfilePrivate(
   const { data } = await supabase
     .from("profile_private")
     .select(
-      "city, time_zone, zones, availability, agent_summary, preferences, scout_suggestions_enabled, x_handle, github_handle, linkedin_handle, x_visible, github_visible, linkedin_visible, onboarding_step, onboarding_completed_at, socials_nudge_dismissed_at",
+      "city, time_zone, zones, availability, agent_summary, preferences, scout_suggestions_enabled, x_handle, github_handle, linkedin_handle, x_visible, github_visible, linkedin_visible, onboarding_step, onboarding_completed_at, socials_nudge_dismissed_at, plan_group_size, plan_energy, organize_note",
     )
     .eq("user_id", userId)
     .single();
@@ -99,6 +112,112 @@ export async function saveAvailability(
 ): Promise<void> {
   const availability = Object.fromEntries(slots.map((slot) => [slot, true]));
   await supabase.from("profile_private").update({ availability }).eq("user_id", userId);
+}
+
+/** Screen 2 ("¿en qué andás hoy?") - a single chip from LIFE_STATUS_OPTIONS, or null to skip. */
+export async function saveLifeStatus(supabase: SupabaseServerClient, userId: string, status: string | null): Promise<void> {
+  await supabase.from("profiles").update({ life_status: status }).eq("user_id", userId);
+}
+
+/** Screen 4 ("¿qué querés empujar este año?") - multi-select chips from GOAL_TAGS. */
+export async function saveGoalTags(supabase: SupabaseServerClient, userId: string, goalTags: string[]): Promise<void> {
+  await supabase.from("profiles").update({ goal_tags: goalTags }).eq("user_id", userId);
+}
+
+/** Screen 5 ("¿cómo te gustan los planes?") - group size and energy, each optional. */
+export async function saveFormatPreference(
+  supabase: SupabaseServerClient,
+  userId: string,
+  groupSize: string | null,
+  energy: string | null,
+): Promise<void> {
+  await supabase.from("profile_private").update({ plan_group_size: groupSize, plan_energy: energy }).eq("user_id", userId);
+}
+
+/** Screen 9 ("¿hay algo que te gustaría organizar vos?") - optional free text, capped at 1000 chars (also enforced by a DB check). */
+export async function saveOrganizeNote(supabase: SupabaseServerClient, userId: string, note: string | null): Promise<void> {
+  await supabase
+    .from("profile_private")
+    .update({ organize_note: note ? note.slice(0, 1000) : null })
+    .eq("user_id", userId);
+}
+
+/**
+ * The review card's chip removal ("esto entendimos de vos" - editable,
+ * removable chips). `category` matches lib/onboarding/review.ts's
+ * ReviewCategory; `value` identifies which entry to drop for the
+ * array-backed categories (interest/goal/zone/availability). Unknown
+ * categories are a no-op rather than an error - a stale chip from a page
+ * left open in another tab should never crash the remove action.
+ */
+export async function removeOnboardingAnswer(
+  supabase: SupabaseServerClient,
+  userId: string,
+  category: string,
+  value?: string,
+): Promise<void> {
+  switch (category) {
+    case "name":
+      await supabase.from("profiles").update({ display_name: null }).eq("user_id", userId);
+      return;
+    case "status":
+      await supabase.from("profiles").update({ life_status: null }).eq("user_id", userId);
+      return;
+    case "interest": {
+      if (!value) return;
+      const profile = await getProfile(supabase, userId);
+      const interests = (profile?.interests ?? []).filter((interest) => interest !== value);
+      await supabase.from("profiles").update({ interests }).eq("user_id", userId);
+      return;
+    }
+    case "goal": {
+      if (!value) return;
+      const profile = await getProfile(supabase, userId);
+      const goalTags = (profile?.goal_tags ?? []).filter((goal) => goal !== value);
+      await supabase.from("profiles").update({ goal_tags: goalTags }).eq("user_id", userId);
+      return;
+    }
+    case "group_size":
+      await supabase.from("profile_private").update({ plan_group_size: null }).eq("user_id", userId);
+      return;
+    case "energy":
+      await supabase.from("profile_private").update({ plan_energy: null }).eq("user_id", userId);
+      return;
+    case "city":
+      await supabase.from("profile_private").update({ city: null }).eq("user_id", userId);
+      return;
+    case "zone": {
+      if (!value) return;
+      const profilePrivate = await getProfilePrivate(supabase, userId);
+      const zones = (profilePrivate?.zones ?? []).filter((zone) => zone !== value);
+      await supabase.from("profile_private").update({ zones }).eq("user_id", userId);
+      return;
+    }
+    case "availability": {
+      if (!value) return;
+      const profilePrivate = await getProfilePrivate(supabase, userId);
+      const availability = { ...(profilePrivate?.availability ?? {}) };
+      delete availability[value];
+      await supabase.from("profile_private").update({ availability }).eq("user_id", userId);
+      return;
+    }
+    case "archetype":
+      await supabase.from("profiles").update({ archetype: null }).eq("user_id", userId);
+      return;
+    case "secondary_archetype":
+      await supabase.from("profiles").update({ secondary_archetype: null }).eq("user_id", userId);
+      return;
+    case "x_handle":
+    case "github_handle":
+    case "linkedin_handle":
+      await supabase.from("profile_private").update({ [category]: null }).eq("user_id", userId);
+      return;
+    case "organize":
+      await supabase.from("profile_private").update({ organize_note: null }).eq("user_id", userId);
+      return;
+    default:
+      return;
+  }
 }
 
 export async function saveProfileBasics(

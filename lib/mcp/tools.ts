@@ -74,13 +74,11 @@ export async function getEventTool(ctx: McpContext, input: { event_id: string })
     throw new Error("event not found");
   }
 
-  const [{ data: hostProfile }, goingCount] = await Promise.all([
-    ctx.supabase.from("profiles").select("display_name").eq("user_id", event.hostId).maybeSingle(),
-    getGoingCount(ctx.supabase, event.id),
-  ]);
-
-  const hostDisplayName = (hostProfile as { display_name: string | null } | null)?.display_name ?? null;
-  return shapeEventDetail(event, hostDisplayName, goingCount);
+  // getEventDetail() already resolves the host's name under the same RLS
+  // as everything else (P0G-11: null while pending deletion or after a
+  // hard delete), so there's no need for a second query here.
+  const goingCount = await getGoingCount(ctx.supabase, event.id);
+  return shapeEventDetail(event, event.hostDisplayName, goingCount);
 }
 
 export async function listMyRsvpsTool(ctx: McpContext, input: { community_id?: string }) {

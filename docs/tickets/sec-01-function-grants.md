@@ -48,6 +48,7 @@ These are called by row level security policies as the signed-in role, so `authe
 | `is_community_admin` | 2 policies | RLS evaluates it as `authenticated` |
 | `is_going_to_event` | 1 policy | RLS evaluates it as `authenticated` |
 | `is_member_of` | 6 policies | RLS evaluates it as `authenticated` |
+| `is_pending_deletion` | 1 policy (`profiles`), plus `get_event_attendees`/`get_checkin_guest_list`/`get_mutual_see_again`/`get_panel_members` directly | RLS evaluates it as `authenticated`; account deletion (P0G-11) |
 | `is_organizer_or_admin` | 6 policies | RLS evaluates it as `authenticated` |
 | `manages_event` | 6 policies, app/c/[slug]/events/[eventId]/page.tsx | RLS evaluates it as `authenticated` |
 | `shares_community_with` | 1 policy | RLS evaluates it as `authenticated` |
@@ -62,6 +63,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `accept_conduct` | safety/conduct-actions | checks `auth.uid()` (and the role/membership it needs) inside |
 | `attach_invite_to_wave` | waves | checks admin of the wave's community inside (`wave_for_admin` uses `auth.uid()`) |
 | `block_user` | safety/blocks, safety/reports | checks `auth.uid()` (and the role/membership it needs) inside |
+| `cancel_account_deletion` | account (profile "cancelar eliminación", and the sign-in auto-restore path) | checks `auth.uid()` inside; idempotent |
 | `cancel_plan_cascade` | events | checks `auth.uid()` (and the role/membership it needs) inside |
 | `change_member_role` | communities/roles | checks `auth.uid()` (and the role/membership it needs) inside |
 | `check_in_by_token` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -78,6 +80,9 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `decide_join_request` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `event_announcements_remaining` | announcements | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_checkin_guest_list` | checkin | checks `auth.uid()` (and the role/membership it needs) inside |
+| `get_community_export_attendance` | communities/csv, panel export route | checks `is_community_admin()` inside |
+| `get_community_export_feedback` | communities/csv, panel export route | checks `is_community_admin()` inside; never selects the feedback author (ticket 009's anonymity rule) |
+| `get_community_export_members` | communities/csv, panel export route | checks `is_community_admin()` inside |
 | `get_community_landing` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_event_attendees` | feedback | checks `auth.uid()` (and the role/membership it needs) inside |
 | `get_event_going_counts` | rsvp | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -105,6 +110,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 | `remove_event_cohost` | events/cohosts | checks `auth.uid()` (and the role/membership it needs) inside |
 | `reinstate_member` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
 | `remove_member` | panel/service | checks `auth.uid()` (and the role/membership it needs) inside |
+| `request_account_deletion` | account (profile "eliminar mi cuenta") | checks `auth.uid()` inside; idempotent |
 | `request_to_join` | communities/join | checks `auth.uid()` (and the role/membership it needs) inside |
 | `reschedule_wave` | waves | checks admin of the wave's community inside (`wave_for_admin` uses `auth.uid()`) |
 | `revoke_invite` | invites | checks `auth.uid()` (and the role/membership it needs) inside |
@@ -145,7 +151,7 @@ anon and PUBLIC revoked; members keep it. Every one checks the caller inside: 61
 
 Internal helpers and the background jobs; already revoked from `public`, `anon`, `authenticated`, and the catalog test keeps it that way.
 
-`_scout_signal_row`, `claim_push_delivery`, `complete_push_delivery`, `enqueue_due_reminders`, `get_pending_notification_emails`, `get_pending_push_deliveries`, `invite_wave_reason`, `mark_due_no_shows`, `open_due_waves`, `open_wave_with_opener`, `promote_trusted_hosts`, `promote_trusted_hosts_for`, `push_can_read_event`, `recent_no_show_tier`, `release_member_rsvps`, `reliability_outcomes`, `report_is_admin_only`, `report_subject_user`, `trusted_host_eligible`, `trusted_host_stats`, `wave_for_admin`.
+`_scout_signal_row`, `claim_push_delivery`, `complete_push_delivery`, `enqueue_due_reminders`, `get_pending_notification_emails`, `get_pending_push_deliveries`, `hard_delete_due_accounts`, `invite_wave_reason`, `mark_due_no_shows`, `open_due_waves`, `open_wave_with_opener`, `promote_trusted_hosts`, `promote_trusted_hosts_for`, `push_can_read_event`, `recent_no_show_tier`, `release_member_rsvps`, `reliability_outcomes`, `report_is_admin_only`, `report_subject_user`, `trusted_host_eligible`, `trusted_host_stats`, `wave_for_admin`.
 
 ## What is left in the advisor, and why
 
