@@ -141,6 +141,17 @@
   input[type="radio"] {
     border-radius: 999px;
   }
+  /* 22px to the eye, 44px to the finger. */
+  input[type="radio"]:not(.sr-only),
+  input[type="checkbox"]:not(.sr-only) {
+    position: relative;
+  }
+  input[type="radio"]:not(.sr-only)::after,
+  input[type="checkbox"]:not(.sr-only)::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
   input[type="radio"]:checked,
   input[type="checkbox"]:checked {
     background: #ffffff;

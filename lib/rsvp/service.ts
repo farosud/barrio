@@ -15,6 +15,20 @@ export async function getMyRsvp(supabase: SupabaseServerClient, eventId: string,
   return (data?.status as RsvpStatus | undefined) ?? null;
 }
 
+/** The caller's own RSVP status for several events at once (the feed's "voy" pills), keyed by event id. */
+export async function getMyRsvpStatuses(
+  supabase: SupabaseServerClient,
+  eventIds: readonly string[],
+  userId: string,
+): Promise<Map<string, RsvpStatus>> {
+  const statuses = new Map<string, RsvpStatus>();
+  if (eventIds.length === 0) return statuses;
+  const { data, error } = await supabase.from("rsvps").select("event_id, status").eq("user_id", userId).in("event_id", [...eventIds]);
+  if (error) throw new Error(error.message);
+  for (const row of data ?? []) statuses.set(row.event_id as string, row.status as RsvpStatus);
+  return statuses;
+}
+
 /**
  * Going counts for several events at once, keyed by event id. Reads
  * through get_event_going_counts() (security definer, aggregate only):
