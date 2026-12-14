@@ -24,7 +24,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 // Reads the member's session and the community's settings per request - never prerendered.
 export const instant = false;
 // Saving the purpose waits for a model to write the community's ideas.
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 type SettingsPageProps = {
   params: Promise<{ slug: string }>;
@@ -111,7 +111,7 @@ export default async function PanelSettingsPage({ params, searchParams }: Settin
           <h2 className="text-headline lowercase">de qué va la comunidad</h2>
           <p className="text-sm text-text-muted">
             contá qué hace la comunidad y qué busca. con ese texto armamos ideas de planes a medida, que son las que ve la gente en proponer.
-            guardar puede tardar unos segundos.
+            guardar puede tardar cerca de un minuto.
           </p>
           <form action={setCommunityPurposeAction} className="space-y-2">
             <input type="hidden" name="slug" value={slug} />

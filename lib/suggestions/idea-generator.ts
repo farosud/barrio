@@ -10,7 +10,7 @@ import { IDEA_TYPES, IDEA_VENUE_CATEGORIES, type IdeaDraft, type PlanIdeaGenerat
 const DEFAULT_MODEL = "claude-opus-5-5";
 const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-opus-5.5";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const OPENROUTER_TIMEOUT_MS = 90_000;
+const OPENROUTER_TIMEOUT_MS = 150_000;
 
 const IdeasSchema = z.object({
   ideas: z.array(
