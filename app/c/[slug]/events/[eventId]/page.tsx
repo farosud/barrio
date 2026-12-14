@@ -21,7 +21,7 @@ import { getMemberSignals } from "@/lib/feed/service";
 import { pickReason, scoreEvent } from "@/lib/feed/ranking";
 import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
 import { canAnnounce, canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
-import { FEEDBACK_NOT_READY_MESSAGE } from "@/lib/feedback/aggregate";
+import { feedbackNotReadyMessage } from "@/lib/feedback/aggregate";
 import { getEventAttendees, getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
 import { isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
@@ -416,7 +416,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
                 ) : null}
               </>
             ) : (
-              <p className="text-text-muted">{FEEDBACK_NOT_READY_MESSAGE}</p>
+              <p className="text-text-muted">{feedbackNotReadyMessage({ startAt: event.startAt, endAt: event.endAt }, ctx.communityTimeZone, renderedAt)}</p>
             )}
           </Card>
         ) : null}
