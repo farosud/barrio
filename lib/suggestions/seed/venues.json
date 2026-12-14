@@ -1,0 +1,180 @@
+{
+  "_note": "Invented venues for local, preview and tests. Every name ends in (demo); none is a real business. No addresses or coordinates on purpose.",
+  "venues": [
+    {
+      "ref": "v01",
+      "name": "La Mesa Larga (demo)",
+      "neighborhood": "Quinta Sección",
+      "categories": [
+        "restaurante"
+      ],
+      "color": "#6b3a2e",
+      "capacityHint": 40
+    },
+    {
+      "ref": "v02",
+      "name": "Cantina del Canal (demo)",
+      "neighborhood": "Sexta Sección",
+      "categories": [
+        "restaurante",
+        "bar"
+      ],
+      "color": "#5a4632",
+      "capacityHint": 60
+    },
+    {
+      "ref": "v03",
+      "name": "Bodegón Inventado (demo)",
+      "neighborhood": "Dorrego",
+      "categories": [
+        "restaurante"
+      ],
+      "color": "#4e3b2a",
+      "capacityHint": 30
+    },
+    {
+      "ref": "v04",
+      "name": "Vinoteca Piedra Bola (demo)",
+      "neighborhood": "Quinta Sección",
+      "categories": [
+        "vinoteca"
+      ],
+      "color": "#5b1f2b",
+      "capacityHint": 12
+    },
+    {
+      "ref": "v05",
+      "name": "Cava Tres Hojas (demo)",
+      "neighborhood": "Chacras de Coria",
+      "categories": [
+        "vinoteca",
+        "restaurante"
+      ],
+      "color": "#4a1c25",
+      "capacityHint": 20
+    },
+    {
+      "ref": "v06",
+      "name": "Café de la Acequia (demo)",
+      "neighborhood": "Cuarta Sección",
+      "categories": [
+        "cafe"
+      ],
+      "color": "#7a5a3c",
+      "capacityHint": 25
+    },
+    {
+      "ref": "v07",
+      "name": "Café Mañanero (demo)",
+      "neighborhood": "Godoy Cruz centro",
+      "categories": [
+        "cafe",
+        "libreria"
+      ],
+      "color": "#8a6a46",
+      "capacityHint": 18
+    },
+    {
+      "ref": "v08",
+      "name": "Librería Hoja Seca (demo)",
+      "neighborhood": "Microcentro",
+      "categories": [
+        "libreria",
+        "cafe"
+      ],
+      "color": "#3f4a3a",
+      "capacityHint": 15
+    },
+    {
+      "ref": "v09",
+      "name": "Bar Zonda Manso (demo)",
+      "neighborhood": "Arístides",
+      "categories": [
+        "bar"
+      ],
+      "color": "#2f2a40",
+      "capacityHint": 50
+    },
+    {
+      "ref": "v10",
+      "name": "Bar La Pulpería Nueva (demo)",
+      "neighborhood": "Sexta Sección",
+      "categories": [
+        "bar"
+      ],
+      "color": "#3a2f2a",
+      "capacityHint": 45
+    },
+    {
+      "ref": "v11",
+      "name": "Parque Ejemplo Norte (demo)",
+      "neighborhood": "Parque Central",
+      "categories": [
+        "parque"
+      ],
+      "color": "#2f4a33",
+      "capacityHint": null
+    },
+    {
+      "ref": "v12",
+      "name": "Plaza de los Álamos (demo)",
+      "neighborhood": "Chacras de Coria",
+      "categories": [
+        "parque"
+      ],
+      "color": "#36503a",
+      "capacityHint": null
+    },
+    {
+      "ref": "v13",
+      "name": "Cerrito del Mirador (demo)",
+      "neighborhood": "Papagayos",
+      "categories": [
+        "parque"
+      ],
+      "color": "#4a5236",
+      "capacityHint": null
+    },
+    {
+      "ref": "v14",
+      "name": "Cowork Galpón Ocho (demo)",
+      "neighborhood": "Bombal",
+      "categories": [
+        "cowork"
+      ],
+      "color": "#2c3a48",
+      "capacityHint": 30
+    },
+    {
+      "ref": "v15",
+      "name": "Cowork Patio Andino (demo)",
+      "neighborhood": "Microcentro",
+      "categories": [
+        "cowork"
+      ],
+      "color": "#33404d",
+      "capacityHint": 20
+    },
+    {
+      "ref": "v16",
+      "name": "Centro Cultural La Nave Chica (demo)",
+      "neighborhood": "Ciudad",
+      "categories": [
+        "centro_cultural"
+      ],
+      "color": "#44333f",
+      "capacityHint": 80
+    },
+    {
+      "ref": "v17",
+      "name": "Sala Abierta Pocito (demo)",
+      "neighborhood": "Godoy Cruz",
+      "categories": [
+        "centro_cultural",
+        "bar"
+      ],
+      "color": "#3b2e3a",
+      "capacityHint": 60
+    }
+  ]
+}
