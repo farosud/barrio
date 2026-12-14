@@ -5,7 +5,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { TextareaField } from "@/components/ui/textarea";
 import { FormError } from "@/components/ui/form-message";
 import { OnboardingShell } from "@/components/onboarding/onboarding-shell";
-import { finishOnboardingAction, previewAgentPasteAction, skipAgentPasteAction } from "@/lib/onboarding/actions";
+import { continueAfterAgentAction, previewAgentPasteAction, skipAgentPasteAction } from "@/lib/onboarding/actions";
 import { requireVerifiedMember } from "@/lib/onboarding/require-verified-member";
 import { ARCHETYPES, AGENT_PROMPT, MAX_AGENT_PASTE_LENGTH } from "@/lib/onboarding/agent-paste";
 import { getProfile, getProfilePrivate } from "@/lib/profile/service";
@@ -57,7 +57,7 @@ export default async function AgentStepPage({ searchParams }: AgentStepPageProps
         {profilePrivate?.agent_summary ? (
           <p className="text-sm text-text-muted">{profilePrivate.agent_summary}</p>
         ) : null}
-        <form action={finishOnboardingAction}>
+        <form action={continueAfterAgentAction}>
           <SubmitButton variant="primary" className="w-full" pendingLabel="guardando...">
             listo, seguir
           </SubmitButton>
