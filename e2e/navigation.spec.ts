@@ -25,12 +25,21 @@ test("the bottom tabs navigate between semana, proponer and tu perfil, marking t
   await page.waitForURL(/\/c\/faro$/);
 });
 
-test("the tab bar has four tabs, no dead explorar slot, and stays on screen while scrolling", async ({ page }) => {
+test("the tab bar has five tabs with proponer centered, no dead explorar slot, and stays on screen while scrolling", async ({ page }) => {
   await joinFaroAndVerify(page, "nav-explorar");
   await page.goto("/c/faro");
 
   const tabBar = page.getByRole("navigation", { name: "navegación principal" });
-  await expect(tabBar.getByRole("link")).toHaveCount(4);
+  await expect(tabBar.getByRole("link")).toHaveCount(5);
+  // Five equal slots: the middle one (proponer) is centered on the screen.
+  const proponer = await tabBar.getByRole("link", { name: "proponer" }).boundingBox();
+  const viewport = page.viewportSize();
+  if (proponer && viewport && viewport.width < 1024) {
+    expect(Math.abs(proponer.x + proponer.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
+  }
+  await tabBar.getByRole("link", { name: "avisos", exact: true }).click();
+  await page.waitForURL(/\/avisos$/);
+  await page.goto("/c/faro");
   await expect(page.getByText("explorar")).toHaveCount(0);
   await page.mouse.wheel(0, 4000);
   await expect(tabBar).toBeInViewport();

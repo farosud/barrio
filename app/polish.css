@@ -67,3 +67,45 @@
     column-span: all;
   }
 }
+
+/*
+ * Mobile sideways drift ("it's moving"): on iPhone the whole page, tab bar
+ * included, could be dragged left and right. Nothing sticks out at rest in
+ * WebKit/Chromium, so this pins the root against horizontal panning and
+ * removes the things that let iOS start it:
+ *  - the root never scrolls or rubber-bands sideways (overflow-x: clip on
+ *    html and body; clip, unlike hidden, does not make a scroll container,
+ *    so position: sticky keeps working);
+ *  - long unbroken strings (links, invite codes) wrap instead of widening
+ *    their container;
+ *  - media never grows past its box.
+ */
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  max-width: 100%;
+}
+body {
+  overflow-wrap: break-word;
+}
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/*
+ * iOS Safari zooms the page when a field with text smaller than 16px gets
+ * focus, and afterwards the zoomed page can be panned sideways on every
+ * screen. Fields are 16px on phones and tablets; from 1024px they keep the
+ * 15px design size. Unlayered on purpose, so it wins over text-[15px].
+ */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

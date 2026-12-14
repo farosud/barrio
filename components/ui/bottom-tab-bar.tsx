@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { formatUnreadBadge, unreadLabel } from "@/lib/notifications/inbox";
 
 /** Everything the tab bar can mark active. Pages that aren't one of these
- * four (event detail, queue, invites, feedback) pass no `active` at all -
+ * five (event detail, queue, invites, feedback) pass no `active` at all -
  * highlighting the closest guess would just as often be wrong (see
  * docs/STATUS.md, ticket 015). */
-export type BottomTabKey = "semana" | "planes" | "proponer" | "perfil";
+export type BottomTabKey = "semana" | "planes" | "proponer" | "avisos" | "perfil";
 
 export type BottomTabBarProps = {
   active?: BottomTabKey;
@@ -15,10 +15,10 @@ export type BottomTabBarProps = {
    * app/page.tsx already sends to the right place. */
   communitySlug?: string | null;
   /** Unread notices in the member's inbox (ticket 021), shown as a badge
-   * on "vos". Pages don't pass this themselves: they render
+   * on "avisos". Pages don't pass this themselves: they render
    * components/notifications/member-tab-bar.tsx, which reads it once. */
   unreadCount?: number;
-  /** Plans waiting for this member's approval (organizers and admins), shown as a dot on "vos" when nothing is unread. */
+  /** Plans waiting for this member's approval (organizers and admins), shown as a dot on "vos". */
   pendingApprovals?: number;
   className?: string;
 };
@@ -49,8 +49,14 @@ const ICONS = {
     </svg>
   ),
   proponer: (
-    <svg {...ICON_PROPS} strokeWidth={2.2}>
+    <svg {...ICON_PROPS} className="h-7 w-7" strokeWidth={2.4}>
       <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
+  avisos: (
+    <svg {...ICON_PROPS}>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
     </svg>
   ),
   perfil: (
@@ -62,9 +68,11 @@ const ICONS = {
 };
 
 /**
- * The fixed bottom bar (spec section 2): semana, planes, proponer (center)
- * and vos. "explorar" comes back as a tab when search ships (P1). Renders
- * its own spacer so the last bit of every page scrolls clear of the bar.
+ * The fixed bottom bar: five equal slots, so proponer sits exactly in the
+ * middle - semana, planes, proponer (center, raised filled button), avisos
+ * (with the unread badge) and vos. "explorar" comes back as a tab when
+ * search ships (P1). Renders its own spacer so the last bit of every page
+ * scrolls clear of the bar.
  */
 export function BottomTabBar({ active, communitySlug = null, unreadCount = 0, pendingApprovals = 0, className = "" }: BottomTabBarProps) {
   const base = communitySlug ? `/c/${communitySlug}` : "/";
@@ -73,6 +81,7 @@ export function BottomTabBar({ active, communitySlug = null, unreadCount = 0, pe
     { key: "semana", label: "semana", href: base, icon: ICONS.semana },
     { key: "planes", label: "planes", href: communitySlug ? `${base}/planes/proximos` : "/", icon: ICONS.planes },
     { key: "proponer", label: "proponer", href: communitySlug ? `${base}/propose` : "/", icon: ICONS.proponer },
+    { key: "avisos", label: "avisos", href: "/avisos", icon: ICONS.avisos },
     { key: "perfil", label: "vos", href: "/profile", icon: ICONS.perfil },
   ];
 
@@ -82,7 +91,7 @@ export function BottomTabBar({ active, communitySlug = null, unreadCount = 0, pe
       <nav
         aria-label="navegación principal"
         data-app-nav
-        className={`fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] items-stretch justify-around border-t border-line bg-bg-sheet/90 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:mx-0 lg:w-[248px] lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:gap-1 lg:border-t-0 lg:border-r lg:bg-bg-sheet lg:px-4 lg:pt-8 lg:pb-6 ${className}`}
+        className={`fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-[480px] grid-cols-5 items-stretch border-t border-line bg-bg-sheet/90 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:mx-0 lg:flex lg:w-[248px] lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:gap-1 lg:border-t-0 lg:border-r lg:bg-bg-sheet lg:px-4 lg:pt-8 lg:pb-6 ${className}`}
       >
         {/* >= 1024px the same nav is a left sidebar (app/polish.css makes room for it). */}
         <p aria-hidden="true" className="hidden px-3 pb-6 text-[22px] font-bold tracking-tight lg:block">barrio</p>
@@ -91,7 +100,7 @@ export function BottomTabBar({ active, communitySlug = null, unreadCount = 0, pe
             key={tab.key}
             tab={tab}
             isActive={active === tab.key}
-            unreadCount={tab.key === "perfil" ? unreadCount : 0}
+            unreadCount={tab.key === "avisos" ? unreadCount : 0}
             pendingApprovals={tab.key === "perfil" ? pendingApprovals : 0}
           />
         ))}
@@ -109,15 +118,19 @@ function TabLink({ tab, isActive, unreadCount, pendingApprovals }: { tab: LinkTa
       href={tab.href}
       aria-current={isActive ? "page" : undefined}
       // With unread notices the accessible name spells the count out
-      // ("vos, 3 avisos sin leer"); the visual badge itself is aria-hidden.
+      // ("avisos, 3 avisos sin leer"); the visual badge itself is aria-hidden.
       aria-label={extra.length > 0 ? `${tab.label}, ${extra.join(", ")}` : undefined}
-      className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-warm lg:min-h-12 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px] ${
+      className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-warm lg:min-h-12 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px] ${
         isActive ? "text-text-primary lg:bg-white/8" : "text-text-muted hover:text-text-primary lg:hover:bg-white/5"
       }`}
     >
       <span
         className={`relative flex items-center justify-center ${
-          isCenter ? `h-8 w-12 rounded-full lg:w-8 ${isActive ? "bg-white text-bg-base" : "bg-white/90 text-bg-base"}` : "h-8 w-8"
+          isCenter
+            ? `h-11 w-14 -translate-y-2 rounded-full shadow-float ring-4 ring-bg-sheet lg:h-8 lg:w-8 lg:translate-y-0 lg:shadow-none lg:ring-0 ${
+                isActive ? "bg-accent-warm text-bg-base" : "bg-white text-bg-base"
+              }`
+            : "h-8 w-8"
         }`}
       >
         {tab.icon}
@@ -133,7 +146,7 @@ function TabLink({ tab, isActive, unreadCount, pendingApprovals }: { tab: LinkTa
           <span aria-hidden="true" data-testid="approvals-dot" className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-accent-warm ring-2 ring-bg-sheet" />
         ) : null}
       </span>
-      <span>{tab.label}</span>
+      <span className={isCenter ? "-mt-1.5 lg:mt-0" : ""}>{tab.label}</span>
     </Link>
   );
 }
