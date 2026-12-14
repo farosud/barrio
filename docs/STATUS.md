@@ -203,11 +203,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Co-hosts (3.6, action matrix) | built (#51) | Table, RLS and the "co-hosts manage the event" checks exist, but nobody can add or remove a co-host. |
 | Feed controls: no me interesa, ocultar host (3.7) | built (#54, #63) | "no me interesa", "ocultar planes de quien organiza" and "menos de esto" (ranks that plan type lower, never hides it), all undoable in perfil > ocultos. |
 | Invite limits per month (3.5) | built (#71) | member: 5 joins/month through their own links, trusted_host: 20, organizer/admin unlimited; counted as people who actually join (not links created), by calendar month in the community's own time zone. Refused redemption gets a clear "inviter_capped" message, never blaming the invitee. The invites page shows "te quedan N invitaciones este mes". A per-community toggle (`invite_limits_enabled`) can turn it off entirely - off for Faro. |
-<<<<<<< HEAD
 | Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No age minimum (needs a decision, see ticket p0g-16). Cover image upload built (#77, private bucket, 5 MB, JPG/PNG/WebP; ticket p0g-17). |
-=======
-| Event fields (3.6) | partial | End time (#55), accessibility notes and an RSVP-only WhatsApp group link (#60) built. No event-level age minimum (needs a decision, see ticket p0g-16) or cover upload. |
->>>>>>> origin/main
 | Quiet hours 23:00-08:00 (3.10) | built for push (#56) | Default only; no per-member setting yet. |
 | Data export (3.5) | built | "Descargar mis datos" built (#57). Full community export (members/attendance/feedback CSVs, admin-only) built (#68). |
 | Account deletion with 14-day grace (3.1) | built (#66) | "eliminar mi cuenta" (perfil → confirm screen) sets a 14-day grace, hidden from other members meanwhile; signing back in restores it automatically ("¡ey! recuperamos tu cuenta"), or an explicit "cancelar eliminación" button; an hourly job hard-deletes profile/onboarding/agent/social/token/push data after 14 days, keeping RSVPs and hosted events anonymized. Every other FK into `users` (role changes, invites, approvals, reports, audit logs, waves...) is now SET NULL, so an account with history hard-deletes cleanly and the history rows stay, anonymized (#74). |
