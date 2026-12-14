@@ -11,8 +11,11 @@ test("the bottom tabs navigate between semana, proponer and tu perfil, marking t
 
   await page.getByRole("link", { name: "proponer" }).click();
   await page.waitForURL(/\/c\/faro\/propose/);
-  await expect(page.getByRole("link", { name: "proponer" })).toHaveAttribute("aria-current", "page");
-  await expect(semanaTab).not.toHaveAttribute("aria-current");
+  // Proposing is a focused flow: no tab bar, the publish button is pinned there instead, and the back arrow leads home.
+  await expect(page.getByRole("heading", { name: "proponé un plan" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "navegación principal" })).toHaveCount(0);
+  await page.getByRole("link", { name: "volver" }).click();
+  await page.waitForURL(/\/c\/faro$/);
 
   await page.getByRole("link", { name: "vos" }).click();
   await page.waitForURL(/\/profile/);
