@@ -41,7 +41,7 @@ test("a host checks in a going attendee manually from the guest list", async ({ 
   await hostPage.goto(`${eventUrl}/check-in`);
   await expect(hostPage.getByText("0 de 1 adentro")).toBeVisible();
 
-  const guestRow = hostPage.locator(".rounded-2xl.bg-bg-card").filter({ hasText: "Asistente E2E" });
+  const guestRow = hostPage.locator('[data-slot="card"]').filter({ hasText: "Asistente E2E" });
   await expect(guestRow.getByText("no registrado")).toBeVisible();
   await guestRow.getByRole("button", { name: "check-in" }).click();
 

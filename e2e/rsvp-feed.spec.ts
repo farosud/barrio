@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { joinFaroAndVerify, promoteToOrganizer } from "./helpers";
 
 function queueCard(page: Page, title: string) {
-  return page.locator(".rounded-2xl.bg-bg-card").filter({ hasText: title });
+  return page.locator('[data-slot="card"]').filter({ hasText: title });
 }
 
 test("propose -> approve -> RSVP: a verified member sees the online link only after RSVPing going", async ({ browser }) => {

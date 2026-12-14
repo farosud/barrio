@@ -137,7 +137,7 @@ export function CheckInScreen({ communitySlug, eventId, eventTitle, initialGuest
                   <p className="font-medium">{memberLabel(guest.displayName)}</p>
                   <p className="text-xs text-text-muted">
                     {guest.checkedInAt
-                      ? `adentro · ${new Date(guest.checkedInAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`
+                      ? `adentro · ${new Date(guest.checkedInAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`
                       : guest.noShow
                         ? guest.noShowSource === "host"
                           ? NO_SHOW_COPY.hostLabel

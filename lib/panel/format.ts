@@ -6,6 +6,7 @@ export function formatPanelDateTime(iso: string, timeZone: string): string {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(new Date(iso));
 }
 

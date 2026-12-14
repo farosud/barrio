@@ -15,7 +15,17 @@ describe("Button", () => {
 
   it("applies the secondary variant", () => {
     render(<Button variant="secondary">secundario</Button>);
-    expect(screen.getByRole("button")).toHaveClass("bg-bg-card");
+    expect(screen.getByRole("button")).toHaveClass("bg-bg-raised");
+  });
+
+  it("keeps secondary buttons visible on cards (raised, not card color)", () => {
+    render(<Button variant="secondary">en una card</Button>);
+    expect(screen.getByRole("button")).not.toHaveClass("bg-bg-card");
+  });
+
+  it("applies the requested size", () => {
+    render(<Button size="sm">chico</Button>);
+    expect(screen.getByRole("button")).toHaveClass("h-9");
   });
 
   it("has a visible focus state", () => {
