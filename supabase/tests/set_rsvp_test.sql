@@ -1,9 +1,12 @@
--- Ticket 008: set_rsvp() - verification/membership/published-only gates,
--- capacity sending new "going" requests to the waitlist, and freeing a
--- "going" spot promoting the earliest-waitlisted member in order. Uses a
--- unique community slug ('faro-test-008'), never 'faro' or 'faro-test'.
+-- Ticket 008: set_rsvp() - verification/membership/published-only gates and
+-- capacity sending new "going" requests to the waitlist. Ticket P0G-14
+-- changed what happens when a "going" spot frees up: instead of promoting
+-- the earliest waitlisted member outright, it opens that person's 6h claim
+-- offer (see supabase/tests/waitlist_claims_test.sql for the full offer/
+-- claim/expiry state machine) - claiming it is what actually promotes them.
+-- Uses a unique community slug ('faro-test-008'), never 'faro' or 'faro-test'.
 begin;
-select plan(17);
+select plan(22);
 
 select test_helpers.create_community('faro-test-008') as faro_id \gset
 
@@ -110,27 +113,68 @@ select is(
   'nobody got promoted just from a no-op RSVP'
 );
 
--- member1 cancels - frees a "going" spot, promoting member3 (first on the waitlist), not member4.
+-- member1 cancels - frees a "going" spot. P0G-14: this no longer promotes
+-- member3 (first on the waitlist) outright - it opens a 6h claim offer for
+-- them instead.
 call test_helpers.authenticate_as(:'member1_id'::uuid);
 select is((public.set_rsvp(:'event_id'::uuid, 'not_going')).status::text, 'not_going', 'member1 cancels');
 call test_helpers.clear_authentication();
 
 select is(
   (select status::text from public.rsvps where event_id = :'event_id'::uuid and user_id = :'member3_id'::uuid),
-  'going',
-  'member3 (first on the waitlist) is promoted to going'
+  'waitlist',
+  'member3 (first on the waitlist) stays "waitlist" - not promoted outright'
 );
 
 select is(
-  (select waitlist_position from public.rsvps where event_id = :'event_id'::uuid and user_id = :'member3_id'::uuid),
-  null,
-  'the promoted member no longer has a waitlist position'
+  (select count(*)::int from public.waitlist_offers o
+     join public.rsvps r on r.id = o.rsvp_id
+     where r.event_id = :'event_id'::uuid and r.user_id = :'member3_id'::uuid and o.status = 'pending'),
+  1,
+  'member3 got a pending claim offer instead'
 );
 
 select is(
   (select status::text from public.rsvps where event_id = :'event_id'::uuid and user_id = :'member4_id'::uuid),
   'waitlist',
-  'member4 (second on the waitlist) is not promoted - only one spot freed'
+  'member4 (second on the waitlist) has no offer yet - only one spot freed'
+);
+
+-- Claiming the offer is what actually promotes member3.
+call test_helpers.authenticate_as(:'member3_id'::uuid);
+select is(
+  (public.claim_waitlist_offer(
+    (select o.id from public.waitlist_offers o
+       join public.rsvps r on r.id = o.rsvp_id
+       where r.event_id = :'event_id'::uuid and r.user_id = :'member3_id'::uuid and o.status = 'pending')
+  )).status::text,
+  'going',
+  'member3 claims the offer and becomes going'
+);
+call test_helpers.clear_authentication();
+
+select is(
+  (select waitlist_position from public.rsvps where event_id = :'event_id'::uuid and user_id = :'member3_id'::uuid),
+  null,
+  'the claimed member no longer has a waitlist position'
+);
+
+select is(
+  (select status::text from public.rsvps where event_id = :'event_id'::uuid and user_id = :'member4_id'::uuid),
+  'waitlist',
+  'member4 (second on the waitlist) is still not promoted - only one spot freed'
+);
+
+-- A regular "voy" press from a still-waitlisted member (member4) is a
+-- no-op - promotion only ever happens by claiming an offer.
+call test_helpers.authenticate_as(:'member4_id'::uuid);
+select is((public.set_rsvp(:'event_id'::uuid, 'going')).status::text, 'waitlist', 'member4 pressing "voy" again while waitlisted changes nothing');
+call test_helpers.clear_authentication();
+
+select is(
+  (select waitlist_position from public.rsvps where event_id = :'event_id'::uuid and user_id = :'member4_id'::uuid),
+  2,
+  'member4 keeps the same waitlist position after that no-op'
 );
 
 -- Switching from "maybe" to "not_going" without ever having been "going" promotes nobody.

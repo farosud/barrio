@@ -209,7 +209,7 @@ Spec sections 2 (screen table), 3 (P0 features) and 10 (P0 row) compared with `m
 | Account deletion with 14-day grace (3.1) | missing | No delete button, grace period or restore. |
 | Weekly digest Monday 09:00, digest preview (3.10) | missing | Needs the email (Resend) or push channel decision. |
 | Onboarding (3.2) | differs from spec | 5 screens following Emi's demo instead of 9. No review card with editable chips, no 3 first-week picks, no voice input. Personal-data stripping is regex only (no name or model pass). |
-| Waitlist and confirmations (3.6, 3.9) | partial | The waitlist auto-promotes right away. No 6-hour claim window, no 24-hour "¿seguís yendo?" ask, no reserved seats for new members, no overbooking. |
+| Waitlist and confirmations (3.6, 3.9) | built (#p0g-14) | A freed seat opens a 6-hour "lo quiero" claim window for the next waitlisted member instead of promoting instantly; an unclaimed offer expires to the next person. 24h-before "¿seguís yendo?" (sí/no, 4h to answer) only fires when the plan has a waitlist; silence demotes "going" to "quizás" only if the waitlist is still there. No reserved seats for new members, no overbooking (not asked for by this ticket). |
 | Local time when different (3.21) | built (#61) | A muted "tu hora" line under the time when the device's zone differs from the community's. Computed in the browser; no saved profile zone. |
 | Link import re-sync every 6 hours (3.6) | built (#64) | Hourly job re-reads upcoming imported plans (each about every 6 h) and applies a changed start or end time, only when the source moved since the last sync. Location changes are not synced. |
 | Co-host notice (3.6) | built (#62) | The new co-host gets an in-app (and push) notice. |

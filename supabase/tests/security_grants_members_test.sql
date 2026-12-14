@@ -19,6 +19,7 @@ select is(
   array[
     'accept_conduct',
     'add_event_cohost',
+    'answer_going_confirmation',
     'attach_invite_to_wave',
     'block_user',
     'can_read_event_announcement',
@@ -26,6 +27,7 @@ select is(
     'change_member_role',
     'check_in_by_token',
     'check_in_rsvp',
+    'claim_waitlist_offer',
     'clear_no_show',
     'close_wave',
     'community_slug_available',
@@ -91,6 +93,7 @@ select is(
     'shares_community_with',
     'submit_feedback',
     'suspend_member',
+    'sync_event_waitlist',
     'undo_check_in',
     'unsubscribe_via_token',
     'update_community_settings',

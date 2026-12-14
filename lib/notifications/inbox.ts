@@ -104,6 +104,12 @@ function copyFor(type: string, plan: string, payload: Record<string, unknown>, e
       return { title: `aprobaron tu plan ${plan}`, detail: "ya está publicado." };
     case "cohost_added":
       return { title: "te sumaron como coanfitrión de " + plan, detail: "ya podés editar el plan y ver quién va." };
+    case "waitlist_offer":
+      return { title: `se liberó un lugar en ${plan}`, detail: "tenés unas horas para decirnos. si no contestás, pasa a la próxima persona en espera." };
+    case "going_confirmation_prompt":
+      return { title: `¿seguís yendo a ${plan}?`, detail: "hay gente en espera - contestá así liberás tu lugar si ya no podés ir." };
+    case "going_confirmation_expired":
+      return { title: `te pasamos a "quizás" en ${plan}`, detail: "no contestaste a tiempo y había gente en espera, así que le dimos tu lugar a la próxima persona." };
     case "plan_declined": {
       const reason = textField(payload, "reason");
       return { title: `no aprobaron tu plan ${plan}`, detail: reason ? `nota de quien lo revisó: ${reason}` : null };

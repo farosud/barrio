@@ -30,6 +30,9 @@ describe("buildPushPayload", () => {
       "plan_declined",
       "plan_changes_requested",
       "cohost_added",
+      "waitlist_offer",
+      "going_confirmation_prompt",
+      "going_confirmation_expired",
       "announcement",
       "a_kind_from_the_future",
     ]) {
