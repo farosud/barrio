@@ -24,7 +24,7 @@ import { getGoingCount, getMyRsvp } from "@/lib/rsvp/service";
 import { canAnnounce, canSubmitFeedback, canViewFeedbackAggregate } from "@/lib/policy";
 import { feedbackNotReadyMessage, sortedTagCounts } from "@/lib/feedback/aggregate";
 import { getEventAttendees, getFeedbackAggregate, hasSubmittedFeedback } from "@/lib/feedback/service";
-import { isFeedbackWindowOpen } from "@/lib/feedback/window";
+import { effectiveEndAt, isFeedbackWindowOpen } from "@/lib/feedback/window";
 import { getMyScoutInvite, getScoutInviteSummary } from "@/lib/scout/service";
 import { googleCalendarUrl } from "@/lib/calendar/links";
 import { eventToCalendarInput, locationLabelForCalendar } from "@/lib/calendar/service";
@@ -291,8 +291,10 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         ? "van " + attendeeNames.join(" y ")
         : "van " + attendeeNames.slice(0, 2).join(", ") + " y " + (attendees.length - 2) + " más";
 
+  // A plan that is over is not something to answer "voy" to - the page says so and the feedback row (when open) takes over.
+  const planEnded = renderedAt.getTime() >= effectiveEndAt({ startAt: event.startAt, endAt: event.endAt }).getTime();
   const rsvp =
-    event.status === "published" && !organizesThis ? (
+    event.status === "published" && !organizesThis && !planEnded ? (
       <RsvpButtons
         // P0G-14: a claim/answer form redirects back to this same,
         // still-published page with a freshly-computed myRsvp - without
@@ -557,6 +559,11 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
         <SeriesSection slug={slug} eventId={event.id} timeZone={tz} dates={seriesDates} canManage={managesEvent} now={renderedAt} />
 
         {hasAnswered ? rsvp : null}
+        {event.status === "published" && planEnded ? (
+          <p className="text-body text-text-sub" data-testid="plan-ended">
+            este plan ya terminó.
+          </p>
+        ) : null}
 
         {/* P0G-14: "se liberó un lugar" - a 6h claim window for the next waitlisted member. */}
         {myWaitlistOffer ? (
@@ -605,7 +612,7 @@ export default async function EventDetailPage({ params, searchParams }: EventDet
           </Card>
         ) : null}
 
-        {event.status === "published" && myRsvp === "going" ? (
+        {event.status === "published" && myRsvp === "going" && (!planEnded || isCheckinWindowOpen({ startAt: event.startAt, endAt: event.endAt })) ? (
           <RowLink href={eventPath + "/ticket"} title="mi entrada" sub="ver mi código para el check-in →" />
         ) : null}
 
